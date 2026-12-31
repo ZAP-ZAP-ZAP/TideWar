@@ -526,7 +526,7 @@ const Render = (() => {
       }
     } else if (o.n) await wait(o.n * 150);
     if (e.amb) Tags.pop(over(d, 0.75), "AMBUSH", "bad", { ms: 1.5 });
-    else if (e.fl) Tags.pop(over(d, 0.75), e.fl > 1 ? "FLANKED ×" + e.fl : "FLANKED", "info", { ms: 1.3 });
+    else if (e.fl) Tags.pop(over(d, 0.75), e.fl > 1 ? I18n.t("FLANKED") + " ×" + e.fl : "FLANKED", "info", { ms: 1.3 });
     a.want = o.hA ? 0 : 1;
     // Gezielt wird schon, während die Kamera noch unterwegs ist
     await Promise.all([arrive(480), o.hA ? null : Army.aim(a, d.x, d.z), e.q ? Army.aim(d, a.x, a.z) : null]);
@@ -770,7 +770,7 @@ const Render = (() => {
       if (o.hide) return void (stale = true); // was drin war, weiß nur, wer drin war
       if (e.k == "gold" || e.k == "relic") Fx.burst("coins", p, { size: 1 });
       if (e.k == "cp") Fx.burst("cp", p, { size: 1 });
-      const t = { gold: "+" + e.n, cp: "+" + e.n + " CP", relic: "RELIC", militia: "SURVIVORS", ambush: "IT'S A TRAP", mine: "MINES" }[e.k];
+      const t = { gold: "+" + e.n, cp: "+" + e.n + I18n.pick(" CP", " KP"), relic: "RELIC", militia: "SURVIVORS", ambush: "IT'S A TRAP", mine: "MINES" }[e.k];
       if (t) Tags.pop(at3(e.c, e.r), t, e.k == "gold" || e.k == "relic" ? "gold" : e.k == "cp" ? "cp" : e.k == "militia" ? "info" : "bad", { ms: 1.6 });
       stale = true;
       await wait(480);
@@ -799,7 +799,7 @@ const Render = (() => {
       snd("crate-open", e.c, e.r);
       Fx.burst("box", place3(e.c, e.r, 0.2), { size: 1 });
       if (o.hide) return wait(300);
-      const t = { gold: "+" + e.n, vet: "VETERAN CREW", cp: "+" + e.n + " CP", unit: "REINFORCEMENT", intel: "INTEL", mine: "BOOBY TRAP" }[e.k];
+      const t = { gold: "+" + e.n, vet: "VETERAN CREW", cp: "+" + e.n + I18n.pick(" CP", " KP"), unit: "REINFORCEMENT", intel: "INTEL", mine: "BOOBY TRAP" }[e.k];
       if (t) Tags.pop(at3(e.c, e.r), t, e.k == "gold" ? "gold" : e.k == "cp" ? "cp" : e.k == "mine" ? "bad" : "info", { ms: 1.6 });
       return wait(520);
     },
@@ -871,7 +871,7 @@ const Render = (() => {
     },
     name(e) {
       const f = units.get(e.id);
-      if (f) Tags.pop(over(f, 0.95), "“" + e.nm + "”", "gold", { wait: 700, ms: 2 });
+      if (f) Tags.pop(over(f, 0.95), I18n.pick("“", "„") + I18n.t(e.nm) + I18n.pick("”", "“"), "gold", { wait: 700, ms: 2 });
     },
     dig(e) {
       const f = units.get(e.id);

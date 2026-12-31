@@ -13,6 +13,8 @@
 // Jeder hat vier Richtungen und eine Aktionstaste, mehr nicht. Angetippt tut sie das Naheliegende; mit einer Richtung dazu gibt sie
 // einen von vier Befehlen; gehalten zeigt sie, welche das gerade sind (seat.js, ways).
 const Split = (() => {
+  // Die Tastenbelegung lässt sich auch allein ohne das Spiel prüfen.
+  const de = typeof I18n != "undefined" && I18n.de;
   const BOTH = [1, 2],
     SLIDE = 440, // ms, in denen die Hälften auseinander- oder zusammenfahren (split.css)
     HOLD = [260, 95], // ms, bis eine gehaltene Richtungstaste weiterläuft, und dann je Schritt
@@ -48,6 +50,7 @@ const Split = (() => {
   let layout = null; // was der Browser über die Tastatur sagt
   /** Aufschrift der Taste auf diesem Gerät. */
   function cap(code) {
+    if (de && code == "Space") return "Leertaste";
     const k = code.startsWith("Key") && ((layout && layout.get(code)) || typed.get(code));
     return k ? k.toUpperCase() : land[code] || SIGNS[code] || code.replace("Key", "");
   }
@@ -114,9 +117,9 @@ const Split = (() => {
     box = document.createElement("div");
     box.id = "split";
     box.innerHTML =
-      BOTH.map((p) => `<section class="s-half s-p${p}" data-p="${p}" aria-label="${FACTION[p].s}"><div class="s-card"></div></section>`).join("") +
+      BOTH.map((p) => `<section class="s-half s-p${p}" data-p="${p}" aria-label="${I18n.t(FACTION[p].s)}"><div class="s-card"></div></section>`).join("") +
       `<div class="s-seam" aria-hidden="true"></div>` +
-      `<div class="s-esc"><span>Both of you play on the keyboard.</span>${f11() ? `<span class="s-f11">${kbd("F11")}Full screen</span>` : ""}<button type="button" class="bt" tabindex="-1">${kbd("Esc")}Menu</button></div>`;
+      `<div class="s-esc"><span>${I18n.pick("Both of you play on the keyboard.", "Ihr spielt beide mit der Tastatur.")}</span>${f11() ? `<span class="s-f11">${kbd("F11")}${I18n.pick("Full screen", "Vollbild")}</span>` : ""}<button type="button" class="bt" tabindex="-1">${kbd("Esc")}${I18n.pick("Menu", "Menü")}</button></div>`;
     el(".s-esc button").addEventListener("click", () => HEAR.menu());
     // Die Maus hat hier nichts zu tun. Wer trotzdem klickt oder tippt, erfährt für einen Moment, wie es geht
     box.addEventListener("pointerdown", () => {
@@ -128,10 +131,10 @@ const Split = (() => {
     const q = new URLSearchParams(location.search);
     for (const p of BOTH) {
       const f = (A[p] = none()).f = document.createElement("iframe"),
-        own = new URLSearchParams({ seat: p });
+        own = new URLSearchParams({ seat: p, lang: de ? "de" : "en" });
       for (const k of ["view", "mute"]) if (q.has(k)) own.set(k, q.get(k));
       f.name = luggage();
-      f.title = FACTION[p].s;
+      f.title = I18n.t(FACTION[p].s);
       f.inert = true;
       f.tabIndex = -1;
       f.setAttribute("aria-hidden", "true");
@@ -240,22 +243,25 @@ const Split = (() => {
     const k = caps(p),
       S = Game.S,
       moves = S && S.mp == p,
-      when = S && S.rd > 1 ? "this round" : "first",
+      when = S && S.rd > 1 ? I18n.pick("this round", "diese Runde") : I18n.pick("first", "zuerst"),
+      turn = de
+        ? (moves ? `Du ziehst ${when}, der Gegner greift an.` : `Du greifst ${when} an, der Gegner zieht.`)
+        : (moves ? `You move ${when}, they attack.` : `You attack ${when}, they move.`),
       way = (c, i, t, s) => `<div class="s-w-${c}">${kbd(k[c])}${ic(i)}<span><b>${t}</b><small>${s}</small></span></div>`;
     el(`.s-p${p} .s-card`).innerHTML =
-      `<div class="s-box h-c${p}"><header><span class="s-emb">${Art.emblem(p)}</span><div><h2>${FACTION[p].n}</h2><p>Player ${p}. ${moves ? `You move ${when}, they attack.` : `You attack ${when}, they move.`}</p></div></header>` +
-      `<div class="s-keys"><div class="s-cross">${["up", "left", "down", "right"].map((c) => kbd(k[c], "s-" + c)).join("")}</div><p>Move the cursor</p>` +
-      `<div class="s-act">${kbd(k.go)}</div><p>Select, confirm</p></div>` +
-      `<p class="s-hold">Hold ${kbd(k.go)} and press a direction for the rest:</p>` +
+      `<div class="s-box h-c${p}"><header><span class="s-emb">${Art.emblem(p)}</span><div><h2>${I18n.t(FACTION[p].n)}</h2><p>${I18n.pick("Player", "Spieler")} ${p}. ${turn}</p></div></header>` +
+      `<div class="s-keys"><div class="s-cross">${["up", "left", "down", "right"].map((c) => kbd(k[c], "s-" + c)).join("")}</div><p>${I18n.pick("Move the cursor", "Cursor bewegen")}</p>` +
+      `<div class="s-act">${kbd(k.go)}</div><p>${I18n.pick("Select, confirm", "Wählen, bestätigen")}</p></div>` +
+      `<p class="s-hold">${de ? `Halte ${kbd(k.go)} und drücke eine Richtungstaste.` : `Hold ${kbd(k.go)} and press a direction for the rest:`}</p>` +
       `<div class="s-ways">` +
-      way("up", moves ? "move" : "attack", moves ? "Move" : "Attack", "or the next unit") +
-      way("left", "build", "Build, repair", "and all commands") +
+      way("up", moves ? "move" : "attack", moves ? I18n.pick("Move", "Ziehen") : I18n.pick("Attack", "Angriff"), I18n.pick("or the next unit", "oder nächste Einheit")) +
+      way("left", "build", I18n.pick("Build, repair", "Bau, Reparatur"), I18n.pick("and all commands", "und alle Befehle")) +
       `<i></i>` +
-      way("right", "end", "Ready", "or back a step") +
-      way("down", "map", "Whole map", "and back in") +
+      way("right", "end", I18n.pick("Ready", "Bereit"), I18n.pick("or back a step", "oder zurück")) +
+      way("down", "map", I18n.pick("Whole map", "Ganze Karte"), I18n.pick("and back in", "und zurück")) +
       `</div>` +
-      `<p class="s-rule">Both sides plan at the same time. Once both are ready, strikes land first, then whatever is left moves. After that you swap roles.</p>` +
-      `<footer><div class="s-load"><i></i></div><p class="s-go">Press ${kbd(k.go)} when you are ready.</p><p class="s-in">${ic("check")}Ready. Waiting for ${FACTION[3 - p].s}.</p></footer></div>`;
+      `<p class="s-rule">${I18n.pick("Both sides plan at the same time. Once both are ready, strikes land first, then whatever is left moves. After that you swap roles.", "Ihr plant gleichzeitig. Seid ihr beide bereit, treffen zuerst die Angriffe. Dann ziehen die übrigen Einheiten. Danach tauscht ihr die Rollen.")}</p>` +
+      `<footer><div class="s-load"><i></i></div><p class="s-go">${de ? `Drücke ${kbd(k.go)}, wenn du bereit bist.` : `Press ${kbd(k.go)} when you are ready.`}</p><p class="s-in">${ic("check")}${I18n.pick("Ready. Waiting for ", "Bereit. Warte auf ")}${I18n.t(FACTION[3 - p].s)}.</p></footer></div>`;
     mark(p);
   }
   function mark(p) {
@@ -320,10 +326,10 @@ const Split = (() => {
       if (weak) (Save.prof.weak2 = 1), Save.store();
       for (const p of BOTH) post(p, { k: "flat", t });
     },
-    fail: () => fail("The two halves won’t open here. Try the game in a window of its own."),
+    fail: () => fail(I18n.pick("The two halves won’t open here. Try the game in a window of its own.", "Die beiden Spielhälften lassen sich hier nicht öffnen. Starte das Spiel in einem eigenen Fenster.")),
     menu: () => Menu.page || Menu.open("pause"),
     lost(p) {
-      ++A[p].lost < 4 ? T.deal(p) : fail("Something broke. Your game is saved up to this round.");
+      ++A[p].lost < 4 ? T.deal(p) : fail(I18n.pick("Something broke. Your game is saved up to this round.", "Ein Fehler ist aufgetreten. Deine Partie ist bis zu dieser Runde gespeichert."));
     },
   };
   function heard(e) {
@@ -503,7 +509,7 @@ const Split = (() => {
   /** Zeile unten rechts, während der Tisch die Runde vorführt. */
   function legend() {
     const each = (f) => BOTH.map((p) => kbd(f(caps(p)))).join("");
-    return `<div class="h-legend slate"><span class="h-key">${each((k) => k.go)}<span>Next</span></span><span class="h-key">${each((k) => `${k.go} + ${k.right}`)}<span>Skip the round</span></span><span class="h-key">${kbd("Esc")}<span>Menu</span></span></div>`;
+    return `<div class="h-legend slate"><span class="h-key">${each((k) => k.go)}<span>${I18n.pick("Next", "Weiter")}</span></span><span class="h-key">${each((k) => `${k.go} + ${k.right}`)}<span>${I18n.pick("Skip the round", "Runde überspringen")}</span></span><span class="h-key">${kbd("Esc")}<span>${I18n.pick("Menu", "Menü")}</span></span></div>`;
   }
   return {
     init,

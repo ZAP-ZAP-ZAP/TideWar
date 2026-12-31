@@ -54,7 +54,7 @@ const App = (() => {
     const my = ++wish;
     let v = kind == "2d" ? Classic : Render,
       u = ready(v, tick) || ready((v = Classic), tick);
-    if (!u) throw new Error("No way to draw in this browser.");
+    if (!u) throw new Error(I18n.pick("No way to draw in this browser.", "Dieser Browser unterstützt keine der Kartenansichten."));
     if (open) swap(v), open();
     await u.soon;
     if (v === Render && GL.lost) {
@@ -144,7 +144,7 @@ const App = (() => {
     const m = Gen.list.find((x) => x.id == id);
     if (m) return m.make();
     const o = Gen.parse(String(id));
-    if (!o) throw new Error("Unknown map: " + id);
+    if (!o) throw new Error(I18n.pick("Unknown map: ", "Unbekannte Karte: ") + id);
     return Gen.make(o);
   }
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -373,7 +373,7 @@ const App = (() => {
     if (talk || S.over > 2 || !staged()) await wait(1500);
     else {
       await wait(500);
-      if (Game.id == id) end = await Cinema.finale(S.over, [mode == "hot" ? `${FACTION[S.over].s} wins` : won ? "Victory" : "Defeat", [info.name, `round ${rounds}`].filter(Boolean).join(", ") + "."]);
+      if (Game.id == id) end = await Cinema.finale(S.over, [mode == "hot" ? `${I18n.t(FACTION[S.over].s)} ${I18n.pick("wins", "gewinnt")}` : won ? I18n.pick("Victory", "Sieg") : I18n.pick("Defeat", "Niederlage"), [I18n.t(info.name), `${I18n.pick("round", "Runde")} ${rounds}`].filter(Boolean).join(", ") + "."]);
     }
     if (Game.id == id) Menu.open("result", done.res);
     if (end) end();
@@ -385,7 +385,7 @@ const App = (() => {
   // ---------- Verknüpfungen ----------
   const HOURS = "Morning Morning Morning Noon Noon Noon Afternoon Afternoon Evening Sunset Dusk Night Night Night Dawn Sunrise".split(" ");
   /** Ort und Stunde für den Auftakt: „Dawn. Low tide. Rain.“ */
-  const scenery = (S) => [HOURS[Rules.dayRound(S)], S.tide.on && TIDEN[Rules.tideAt(S)], S.wx && S.wx.k != "clear" && WX[S.wx.k].n].filter(Boolean).map((x) => x + ".").join(" ");
+  const scenery = (S) => [HOURS[Rules.dayRound(S)], S.tide.on && TIDEN[Rules.tideAt(S)], S.wx && S.wx.k != "clear" && WX[S.wx.k].n].filter(Boolean).map((x) => I18n.t(x) + ".").join(" ");
   /** Erster Blick einer Seite auf eine Partie. Ist sie neu, beginnt sie mit einem Bild vom eigenen Hauptquartier (Cinema.intro);
       beim zweiten Anlauf und ohne Szenen nur mit der ganzen Karte und der Fahrt hinunter zu den eigenen Truppen. Wer etwas
       anfasst, übernimmt die Kamera sofort. */
@@ -395,7 +395,7 @@ const App = (() => {
     const film = Game.fresh && !Game.log.length && !document.documentElement.classList.contains("calm");
     if (film && grand && staged()) {
       View.cam.home(p, 0);
-      const run = Cinema.intro(p, [Game.info.name || "Tidewar", scenery(Game.V)]);
+      const run = Cinema.intro(p, [I18n.t(Game.info.name) || "Tidewar", scenery(Game.V)]);
       if (run) return run;
     }
     if (film) View.cam.all(0);
@@ -500,7 +500,7 @@ const App = (() => {
   }
   /** Brief der Gegenseite zu seiner Partie legen, die dafür geöffnet wird. Wirft, wenn sie nicht hier ist. */
   function deliver(text) {
-    if (Net.id != Net.read(text).id && !resume(Net.read(text).id)) throw new Error("These orders belong to a game that is not on this device.");
+    if (Net.id != Net.read(text).id && !resume(Net.read(text).id)) throw new Error(I18n.pick("These orders belong to a game that is not on this device.", "Diese Befehle gehören zu einer Partie, die auf diesem Gerät fehlt."));
     try {
       Net.arrive(text);
       if (Game.phase == "plan") Game.toast("Their letter is here. Seal your orders, then the round is played.");
@@ -829,12 +829,12 @@ const App = (() => {
       GL.less = S.c;
       if (l) turn(l);
     }
-    const NAMES = { low: "Low", mid: "Medium", high: "High", ultra: "Ultra" };
+    const NAMES = I18n.de ? { low: "Niedrig", mid: "Mittel", high: "Hoch", ultra: "Ultra" } : { low: "Low", mid: "Medium", high: "High", ultra: "Ultra" };
     /** Was gerade gilt, für die Einstellungen und die Anzeige der Bildrate. */
     const now = () => ({ level: GL.level, name: NAMES[GL.level], size: GL.dyn, less: GL.less, fps, calm: calm(), flat: !View || View.kind != "3d" }),
       say = () => {
         const o = now();
-        return `${Math.round(fps)} fps${o.calm ? " at rest" : ""}` + (o.flat ? "" : ` · ${o.name}` + (o.size < 1 ? ` ${Math.round(o.size * 100)}%` : ""));
+        return `${Math.round(fps)} fps${o.calm ? I18n.pick(" at rest", " im Leerlauf") : ""}` + (o.flat ? "" : ` · ${o.name}` + (o.size < 1 ? ` ${Math.round(o.size * 100)}%` : ""));
       };
     function init() {
       GL.auto = first;
@@ -1023,7 +1023,7 @@ const App = (() => {
       if (Seat.on) return Seat.fail();
       Tally.hit("fehler");
       boot.classList.add("bad");
-      boot.append(Object.assign(document.createElement("p"), { textContent: "TideWar could not start: " + e.message }));
+      boot.append(Object.assign(document.createElement("p"), { textContent: I18n.pick("TideWar could not start: ", "TideWar konnte nicht starten: ") + e.message }));
     }),
   );
 

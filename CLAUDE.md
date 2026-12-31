@@ -3,7 +3,8 @@
 Rundenbasiertes Hex-Strategiespiel im Browser. Reines HTML, CSS und JavaScript: kein Build-Schritt, keine Abhängigkeiten.
 
 - Vor einer Änderung `docs/ARCHITEKTUR.md` lesen: Dateien, Schnittstellen, Spielregeln, Geschichte und Ton.
-- Spieltexte sind Englisch, Kommentare, Doku und Commits Deutsch.
+- Spieltexte sind Englisch und Deutsch, Kommentare, Doku und Commits Deutsch.
+- Sprache am Titel wählen. Neue Spieltexte in beiden Sprachen pflegen, Bezeichner in Spielständen und Briefen beibehalten. Siehe Bauplan §1 und `tests/language.test.mjs`.
 - Das Spiel läuft per Doppelklick auf `tidewar/index.html` und auf GitHub Pages: klassische `<script>`-Dateien, keine Module,
   nichts aus dem Netz. Einzige Ausnahme ist der Zähler.
 - Der Zähler (`tidewar/js/tally.js`, `tidewar/stats.html`, `.github/workflows/zaehler.yml`) bleibt in jeder neuen Fassung

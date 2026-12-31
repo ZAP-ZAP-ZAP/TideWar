@@ -2195,14 +2195,14 @@ const Terrain = (() => {
     g.strokeRect(tx - 5.48 * k, ty - 1.10 * k, 10.96 * k, 2.20 * k);
     g.fillStyle = "#3a332a";
     g.font = `${Math.round(0.32 * k)}px Georgia, serif`;
-    g.fillText("ADMIRALTY TIDAL SURVEY", tx, ty - 0.64 * k);
+    g.fillText(I18n.pick("ADMIRALTY TIDAL SURVEY", "GEZEITENKARTE DER ADMIRALITÄT"), tx, ty - 0.64 * k);
     let fs = 0.91 * k;
     g.font = `${Math.round(fs)}px Georgia, serif`;
     const tw = g.measureText(name.toUpperCase()).width;
     if (tw > 10 * k) g.font = `${Math.round((fs * 10 * k) / tw)}px Georgia, serif`;
     g.fillText(name.toUpperCase(), tx, ty + 0.34 * k);
     g.font = `italic ${Math.round(0.36 * k)}px Georgia, serif`;
-    g.fillText("Soundings in fathoms · Do not use for navigation after moonrise", tx, ty + 0.87 * k, 10.2 * k);
+    g.fillText(I18n.pick("Soundings in fathoms · Do not use for navigation after moonrise", "Tiefen in Faden · Nach Mondaufgang nicht zur Navigation verwenden"), tx, ty + 0.87 * k, 10.2 * k);
     return cv;
   }
 
@@ -2657,7 +2657,7 @@ const Terrain = (() => {
       // bis 3,54 / (1 - 0,09 - 0,0315) vom Feld. Darunter 3,3 für Rahmen und Gradleiter.
       margin = 4.2 + 3.3 + (w / 2) * Math.sin(a),
       paper = { w, h: bx[3] - bx[1] + 2 * margin, c: Math.cos(a), s: Math.sin(a) };
-    Table.load({ box: bx, paper, img: chart(R, S.n || "Uncharted", paper), seed: 1 + ((R.seed * 1e4) | 0) });
+    Table.load({ box: bx, paper, img: chart(R, I18n.t(S.n || "Uncharted"), paper), seed: 1 + ((R.seed * 1e4) | 0) });
     ocean.set(rings(R));
     R.col = lin3([...look.grass, look.floor, ...look.rock, look.sand, look.mud, ...look.bed, look.road, look.town, look.cap, ...look.water, look.alga, look.lawn, ...look.crop]);
     R.cut = lin3(look.cut);

@@ -111,7 +111,7 @@ const Models = (() => {
     Object.assign(s, {
       soft,
       /** Farbe: Zahl = Spielerfarbe, Name aus C oder "#rrggbb". */
-      c: (k) => (typeof k == "number" ? s.team(k) : C[k] ? s.col(...C[k]) : s.col(k)),
+      c: (k) => (typeof k == "number" ? (s.fabric ? s.col([k * 255, 0, 0], "cloth") : s.team(k)) : C[k] ? s.col(...C[k]) : s.col(k)),
       /** Dünne Auflage aus zwei Dreiecken, Vorderseite nach ax: "y" oben, "z" außen, "x" vorn, "-x" hinten. */
       dec(x, y, z, w, h, ax = "y") {
         const u = w / 2,
@@ -249,8 +249,8 @@ const Models = (() => {
       },
       /** Stange von a nach b. */
       bar: (a, b, r = 0.006, n = 4) => s.tube([a, b], r, n),
-      /** Glied (Arm, Bein, Schlauch): Punkte [x, y, z, Radius], dazwischen Farben. Anfang offen, Ende zu. */
-      limb(l, n = 5) {
+      /** Glied (Arm, Bein, Schlauch): Punkte [x, y, z, Radius], dazwischen Farben. Anfang mit cap geschlossen, Ende immer zu. */
+      limb(l, n = 5, cap = false) {
         const P = l.filter(Array.isArray),
           D = sub(P[P.length - 1], P[0]),
           up = abs(D[1]) > hypot(D[0], D[2]) ? [1, 0, 0] : [0, 1, 0],
@@ -275,6 +275,7 @@ const Models = (() => {
             }),
             B = A,
             c = i && mid([P[i - 1], p]);
+          if (!B && cap) soft(() => s.plate(R, d.map((x) => -x)), g);
           if (B)
             soft(() => {
               for (let j = 0; j < n; j++) {
@@ -1011,6 +1012,8 @@ const Models = (() => {
     web: ["#6e6a4c", "canvas"], // Koppelzeug, Taschen
     pack: ["#5e5f45", "canvas"],
     trouser: ["#74705c", "canvas"],
+    field: ["#525b54", "canvas"], // dunkle Feldhose zu beiden Waffenröcken
+    glove: ["#564334", "canvas"],
     leather: ["#4b3728"],
   });
   /** Waagerechter Ring aus n Punkten: f nach vorn, b nach hinten, w zur Seite. */
@@ -1024,11 +1027,11 @@ const Models = (() => {
   const HATS = {
     /** Stahlhelm: Krempe, Kinnriemen, Tarnband. */
     helm(s, v, hi) {
-      s.push().move(-0.002, 0.034, 0).turn("z", -0.05).size(1.14, 1, 1);
+      s.push().move(-0.002, 0.033, 0).turn("z", -0.07).size(1.1, 0.87, 0.97);
       s.lathe(0, 0, 0, hi
         ? ["pit", [0.004, 0.0165], [0, 0.0222], v, [0.0002, 0.0238], [0.0022, 0.0249], [0.0085, 0.0234], [0.0185, 0.0205], [0.0265, 0.0125], [0.0298, 0]]
-        : [v, [0, 0.0245], [0.013, 0.0228], [0.0245, 0.014], [0.029, 0]], hi ? 12 : 8, "y");
-      if (hi) s.lathe(0, 0, 0, ["web", [0.0075, 0.0242], [0.0115, 0.0234]], 12, "y", { open: 1 });
+        : [v, [0, 0.0245], [0.013, 0.0228], [0.0245, 0.014], [0.029, 0]], hi ? 10 : 8, "y");
+      if (hi) s.lathe(0, 0, 0, ["web", [0.006, 0.0247], [0.0125, 0.0235]], 10, "y", { open: 1 });
       s.pop();
       if (hi) s.c("leather").both((e) => s.plate([[0.002, 0.034, e * 0.0172], [0.006, 0.034, e * 0.0172], [0.0118, 0.009, e * 0.0055], [0.0085, 0.0085, e * 0.0055]], [0, 0, e]));
     },
@@ -1074,14 +1077,19 @@ const Models = (() => {
     const hi = fein() && !lite,
       n = 8;
     s.c(skin).shell([oval(6, -0.004, 0.0115, 0.0115, 0.012), oval(6, 0.014, 0.0095, 0.0125, 0.0112)], { cap: [0, 0], g: 1 });
-    s.shell([[0.0095, 0.0128, 0.003, 0.0068], ...(hi ? [[0.0135, 0.0158, 0.009, 0.0106]] : []), [0.0195, 0.0168, 0.0145, 0.0134], [0.031, 0.0172, 0.0195, 0.0158], [0.042, 0.0184, 0.0205, 0.016]].map((r) => oval(n, ...r)), { cap: [1, 0], g: 1 });
+    s.shell([[0.009, 0.0142, 0.005, 0.0082], ...(hi ? [[0.0135, 0.017, 0.0102, 0.012]] : []), [0.0195, 0.0178, 0.0155, 0.0145], [0.029, 0.0178, 0.0195, 0.016], [0.042, 0.0184, 0.0205, 0.016]].map((r) => oval(n, ...r)), { cap: [1, 0], g: 1 });
+    // Schläfen unter dem Helm und ein schmaler Haaransatz unter dem Barett.
+    if (hi && (hat == "helm" || hat == "beret")) {
+      s.c("#49382c").both((e) => s.plate([[-0.014, 0.019, e * 0.008], [0.003, 0.028, e * 0.0165], [0.008, 0.041, e * 0.016], [-0.016, 0.04, e * 0.012]], [-0.4, 0, e]));
+      s.plate([[-0.014, 0.019, -0.008], [-0.014, 0.019, 0.008], [-0.016, 0.04, 0.012], [-0.016, 0.04, -0.012]], [-1, 0, 0]);
+    }
     // Nase, Augen, Ohren
     for (const e of [1, -1]) {
       s.c(skin).plate([[0.0162, 0.0225, e * 0.0036], [0.0222, 0.0238, 0], [0.0172, 0.0345, 0]], [0.3, 0, e]);
-      s.c("pit").plate([[0.0172, 0.0302, e * 0.0034], [0.0147, 0.0302, e * 0.0086], [0.0147, 0.0333, e * 0.0086], [0.0174, 0.0336, e * 0.0034]], [1, 0, e * 0.4]);
+      s.c("#4d3327").plate([[0.0172, 0.0288, e * 0.003], [0.0147, 0.029, e * 0.009], [0.0147, 0.031, e * 0.009], [0.0174, 0.0306, e * 0.003]], [1, 0, e * 0.4]);
       if (hi) s.c(skin).tube([[0.0005, 0.0205, e * 0.0148], [-0.0025, 0.0285, e * 0.0172], [0, 0.0345, e * 0.0155]], 0.0027, 3, { cap: false });
     }
-    s.plate([[0.0162, 0.0225, 0.0036], [0.0162, 0.0225, -0.0036], [0.0222, 0.0238, 0]], [0, -1, 0]);
+    s.c(skin).plate([[0.0162, 0.0225, 0.0036], [0.0162, 0.0225, -0.0036], [0.0222, 0.0238, 0]], [0, -1, 0]);
     if (hi) s.c("#8d5a45").plate([[0.0174, 0.0168, 0.0042], [0.0174, 0.0168, -0.0042], [0.0178, 0.0184, -0.0036], [0.0178, 0.0184, 0.0036]], DIR.x);
     HATS[hat](s, v, hi);
     return s;
@@ -1113,18 +1121,25 @@ const Models = (() => {
   function jacket(s, { coat, web = "web", vest, pouch = 1, legs = "trouser", jit = 0.05 }) {
     const hi = fein(),
       n = hi ? 9 : 8,
-      R = [[-0.026, 0.0185, 0.0205, 0.0285], ...(hi ? [[-0.012, 0.0208, 0.0232, 0.0302]] : []), [0.006, 0.0192, 0.0195, 0.0272], [0.03, 0.0222, 0.0205, 0.0298], [0.058, 0.0258, 0.0226, 0.0352], ...(hi ? [[0.076, 0.0238, 0.0224, 0.0378]] : []), [0.088, 0.0178, 0.0188, 0.034], [0.0985, 0.0112, 0.0128, 0.0142]],
+      R = [[-0.026, 0.0215, 0.023, 0.0345], ...(hi ? [[-0.012, 0.0225, 0.025, 0.035]] : []), [0.006, 0.0192, 0.0195, 0.0272], [0.03, 0.025, 0.023, 0.0345], [0.058, 0.027, 0.025, 0.039], ...(hi ? [[0.076, 0.0255, 0.024, 0.044]] : []), [0.088, 0.021, 0.021, 0.0405], [0.1, 0.014, 0.016, 0.02]],
       k = R.map(() => Array.from({ length: n }, () => 1 + (hi ? (s.rnd() - 0.5) * 2 * jit : 0)));
     s.c(coat).shell(R.map((r, i) => oval(n, ...r).map(([x, y, z], j) => [x * k[i][j], y + (hi && i && i < R.length - 1 ? (s.rnd() - 0.5) * 0.004 : 0), z * k[i][j]])), { g: 1, cap: [1, 0], paint: (i) => (i < (hi ? 2 : 1) ? legs : vest != null && R[i] && R[i][0] < 0.07 ? vest : coat) });
     // Kragen, Koppel mit Schloss
-    s.c(tone(coat, -0.14)).shell([oval(6, 0.092, 0.0142, 0.0158, 0.0168), oval(6, 0.1045, 0.0135, 0.0158, 0.0148)], { cap: [0, 0] });
-    s.c("leather").shell([oval(n, 0.0015, 0.0206, 0.0211, 0.0288), oval(n, 0.0115, 0.0206, 0.0211, 0.0288)], { cap: [0, 0] });
+    s.c(tone(coat, -0.55)).shell([oval(6, 0.09, 0.0185, 0.021, 0.024), oval(6, 0.106, 0.016, 0.018, 0.018)], { cap: [0, 0] });
+    s.c("leather").shell([oval(n, 0.0005, 0.022, 0.023, 0.032), oval(n, 0.014, 0.022, 0.023, 0.032)], { cap: [0, 0] });
     if (web) {
       s.c(web).both((e) => {
-        if (hi) s.tube([[0.0205, 0.012, e * 0.013], [0.0262, 0.056, e * 0.0155], [0.0172, 0.0895, e * 0.0185], [-0.007, 0.0948, e * 0.018], [-0.0225, 0.07, e * 0.0135]], 0.0034, 4, { cap: false });
-        if (pouch) for (const q of hi ? [0.0095, 0.0215] : [0.0155]) s.slab(0.0225 - (q > 0.02 ? 0.006 : 0), 0.0035, e * q, 0.0115, 0.0205, hi ? 0.0108 : 0.021, "r", [0.9, 0.94]);
+        if (hi) s.tube([[0.0205, 0.012, e * 0.013], [0.0285, 0.056, e * 0.0155], [0.021, 0.0895, e * 0.0185], [-0.007, 0.0948, e * 0.018], [-0.0225, 0.07, e * 0.0135]], 0.0045, 4, { cap: false });
+        if (pouch) for (const q of hi ? [0.0095, 0.0215] : [0.0155]) s.slab(0.0225 - (q > 0.02 ? 0.006 : 0), 0.006, e * q, 0.014, 0.022, hi ? 0.0125 : 0.024, "r", [0.9, 0.94]);
       });
-      if (hi) s.c("brass").slab(0.0205, 0.0035, 0, 0.004, 0.006, 0.007, "r");
+      if (hi) {
+        // Aufgesetzte Brusttaschen und schräg laufende Patten, mit den Gurten im selben Netz.
+        s.both((e) => {
+          s.c(tone(coat, -0.25)).plate([[0.027, 0.041, e * 0.008], [0.022, 0.04, e * 0.024], [0.024, 0.063, e * 0.025], [0.029, 0.064, e * 0.008]], [1, 0, e * 0.3]);
+          s.c(web).plate([[0.0295, 0.064, e * 0.008], [0.0245, 0.063, e * 0.025], [0.024, 0.057, e * 0.025], [0.03, 0.055, e * 0.008]], [1, 0, e * 0.3]);
+        });
+      }
+      if (hi) s.c("brass").slab(0.022, 0.0035, 0, 0.004, 0.006, 0.007, "r");
     }
     return s;
   }
@@ -1156,30 +1171,37 @@ const Models = (() => {
       n = hi ? 6 : 5,
       two = (y, z) => [[0, y, -z], [0, y, z]];
     part("torso", { at: [0, 0.172, 0], bone: "torso" }, (s) => {
+      // Seitenfarbe auf Stoff statt auf Fahrzeuglack. Metall und Werkzeuge bleiben getrennt.
+      s.fabric = true;
       jacket(s, o);
+      s.fabric = false;
       o.back && o.back(s, hi);
     });
     part("head", { at: [0.002, 0.2675, 0], bone: "head", who: o.chief && squad.map((_, i) => i).slice(1) }, (s) => head(s, hat, hatv, skin));
+    const uniform = (draw) => (s) => {
+      s.fabric = true;
+      draw(s);
+    };
     const pick = (l) => l.filter((p) => hi || !p[4]).map((p) => (Array.isArray(p) ? p.slice(0, 4) : p)); // fünfter Wert 1: nur ab high
-    part("thigh", { at: two(0.172, 0.0185), bone: "thigh" }, (s) => s.limb(pick([legs, [0, 0.008, 0, 0.0145, 1], [0, -0.004, 0, 0.0195], [-0.001, -0.034, 0, 0.0182, 1], [0.001, -0.064, 0, 0.0143], [0, -0.0855, 0, 0.0095]]), n));
-    part("shin", { at: two(0.093, 0.0185), bone: "shin" }, (s) => {
-      s.limb(pick([legs, [0.001, 0.007, 0, 0.0112], [-0.003, -0.022, 0, 0.0143], [-0.001, -0.041, 0, 0.0132, 1], [-0.0005, -0.044, 0, 0.0112]]), n);
+    part("thigh", { at: two(0.172, 0.0185), bone: "thigh" }, uniform((s) => s.limb(pick([legs, [0, 0.008, 0, 0.0145, 1], [0, -0.004, 0, 0.021], [0.001, -0.033, 0, 0.021, 1], [0.002, -0.064, 0, 0.017], [0, -0.0875, 0, 0.013]]), n)));
+    part("shin", { at: two(0.093, 0.0185), bone: "shin" }, uniform((s) => {
+      s.limb(pick([legs, [0.001, 0.008, 0, 0.0142], [-0.0025, -0.023, 0, 0.017], [-0.001, -0.037, 0, 0.0165, 1], [-0.0005, -0.043, 0, 0.0122]]), n);
       s.limb(pick([boots, [-0.0005, -0.039, 0, 0.0136], [-0.0005, -0.06, 0, 0.0114, 1], [0, -0.0785, 0, 0.0108]]), n);
-      if (o.knee && hi) s.c(o.knee).shell([oval(6, 0.0095, 0.0145, 0, 0.0105, 0.003), oval(6, -0.0145, 0.016, 0, 0.0112, 0.003)], { cap: [1, 1] });
-    });
+      if (o.knee && hi) s.c(o.knee).shell([oval(6, 0.0095, 0.0175, 0, 0.0135, 0.003), oval(6, -0.0145, 0.0175, 0, 0.014, 0.003)], { cap: [1, 1] });
+    }));
     part("foot", { at: two(0.0165, 0.0185), bone: "foot" }, (s) => {
       if (!hi) return s.wedge([[-0.0165, -0.0165, 0.0094, "pit"], [0.035, -0.0165, 0.0098, boots], [0.032, -0.0068, 0.0094, boots], [0.0085, 0.006, 0.0094, ""], [-0.0125, 0.006, 0.0092, boots]], boots);
       const P = [[-0.0155, -0.0125, 0.0082], [-0.0165, -0.003, 0.0088], [-0.0095, 0.0065, 0.0092], [0.0075, 0.0065, 0.0094], [0.0205, -0.0025, 0.0102], [0.0325, -0.0062, 0.0092], [0.0345, -0.0125, 0.0088]];
       s.wedge(P.map((p, i) => [...p, i == 6 || i == 2 ? "" : boots]), boots);
       s.wedge([[-0.0165, -0.0165, 0.0096, "pit"], [0.035, -0.0165, 0.0102, "pit"], [0.0355, -0.0122, 0.0102, ""], [-0.0168, -0.0122, 0.0096, "pit"]], "pit");
     });
-    part("arm", { at: two(0.262, 0.0405), bone: "arm" }, (s) => s.limb(pick([sleeve, [0, 0.0095, 0, 0.0085, 1], [0, 0.0035, 0, 0.0138], [0, -0.012, 0, 0.0146], [0.0005, -0.037, 0, 0.0114, 1], [0, -0.0555, 0, 0.0092]]), n));
-    part("fore", { at: two(0.211, 0.0405), bone: "fore" }, (s) => {
-      s.limb(pick([sleeve, [0, 0.0055, 0, 0.0085, 1], [0, -0.002, 0, 0.0112], [0, -0.0385, 0, 0.0094], [0, -0.0395, 0, 0.0072, 1]]), n);
+    part("arm", { at: two(0.262, 0.0405), bone: "arm" }, uniform((s) => s.limb(pick([sleeve, [0, 0.013, 0, 0.0085, 1], [0, 0.0045, 0, 0.016], [0, -0.014, 0, 0.017], [0.001, -0.036, 0, 0.0145, 1], [0, -0.058, 0, 0.0118]]), n, true)));
+    part("fore", { at: two(0.211, 0.0405), bone: "fore" }, uniform((s) => {
+      s.limb(pick([sleeve, [0, 0.007, 0, 0.011, 1], [0, 0.0005, 0, 0.014], [0, -0.03, 0, 0.012], tone(sleeve, -0.55), [0, -0.041, 0, 0.0102, 1]]), n);
       // Hand als Faust: Rücken, Finger, Daumen
       s.limb([hand, [0, -0.037, 0, 0.0068], [0.0015, -0.0525, 0, 0.009], [0.0015, -0.0635, 0, 0.0064]], hi ? 6 : 5);
       if (hi) s.tube([[0.0045, -0.0475, 0.0052], [0.0085, -0.0535, 0.0042], [0.0095, -0.0605, 0.0008]], 0.0033, 4);
-    });
+    }));
     if (o.gun) part("gun", { at: [0.045, 0.236, 0.012], bone: "gun", who: o.armed, when: o.calm && "calm" }, (s) => o.gun(s, hi));
     for (const [id, p, f] of o.more || []) part(id, p, (s) => f(s, hi));
     return { squad, men: { hold, hold2: o.hold2 || hold, tip, run: o.run || "port" }, muz: [[0, 0.045 + tip[0], 0.085, 0]] };
@@ -1210,7 +1232,8 @@ const Models = (() => {
   M.T = (part) =>
     figure(part, {
       coat: 0.6,
-      legs: 0.3,
+      legs: "field",
+      hand: "glove",
       hatv: 0.96,
       knee: "web",
       chief: 1,
@@ -1234,7 +1257,8 @@ const Models = (() => {
     };
     return figure(part, {
       coat: 0.5,
-      legs: 0.2,
+      legs: "field",
+      hand: "glove",
       hatv: 0.9,
       knee: "web",
       pouch: 0,
@@ -1262,7 +1286,8 @@ const Models = (() => {
   M.E = (part) =>
     figure(part, {
       coat: 0.66,
-      legs: 0.26,
+      legs: 0.13,
+      hand: "leather",
       hat: "hard",
       hatv: "haz",
       web: "leather",

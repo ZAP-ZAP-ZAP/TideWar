@@ -12,6 +12,16 @@
 // ein einziger Zuhörer verteilt die Klicks. Darstellung, Porträts, Klang und Netz dürfen fehlen (lib liefert dann null).
 const Menu = (() => {
   // ---------- Werkzeug ----------
+  const { pick: tr, t: local, de } = I18n;
+  // Nur sichtbare Bezeichnungen übersetzen. Namen in Spielständen und Nachrichten bleiben unverändert.
+  const forms = {
+    round: ["Runde", "Runden"], medal: ["Orden", "Orden"], star: ["Stern", "Sterne"],
+    city: ["Stadt", "Städte"], factory: ["Fabrik", "Fabriken"], harbour: ["Hafen", "Häfen"],
+    airfield: ["Flugplatz", "Flugplätze"], "radar station": ["Radarstation", "Radarstationen"],
+    "oil rig": ["Bohrinsel", "Bohrinseln"], ruin: ["Ruine", "Ruinen"], unit: ["Einheit", "Einheiten"],
+    hex: ["Feld", "Feldern"], "finished mission": ["abgeschlossene Mission", "abgeschlossene Missionen"],
+    "online game": ["Onlinepartie", "Onlinepartien"],
+  };
   const lib = {
     get art() {
       return typeof Art == "undefined" ? null : Art;
@@ -43,13 +53,14 @@ const Menu = (() => {
       return typeof Film == "undefined" || !Film.able() ? null : Film;
     },
   };
-  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
-    num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ","),
-    pl = (n, w, ws = w + "s") => `${num(n)} ${n == 1 ? w : ws}`,
+  const escapeHtml = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
+    esc = (s) => escapeHtml(local(s ?? "")),
+    num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, tr(",", ".")),
+    pl = (n, w, ws = w + "s") => `${num(n)} ${de && forms[w] ? forms[w][n == 1 ? 0 : 1] : n == 1 ? w : ws}`,
     cap = (s) => s[0].toUpperCase() + s.slice(1),
     unit = (x) => Math.max(0, Math.min(1, x)),
     mix = (a, b, t) => a + (b - a) * t,
-    WORD = "no one two three four five six seven eight nine ten eleven twelve".split(" "),
+    WORD = tr("no one two three four five six seven eight nine ten eleven twelve", "keine eine zwei drei vier fünf sechs sieben acht neun zehn elf zwölf").split(" "),
     word = (n) => WORD[n] || num(n);
   const ic = (n) => (lib.art && lib.art.icon ? `<span class="ic" aria-hidden="true">${lib.art.icon(n)}</span>` : ""),
     say = (n, o) => lib.sfx && lib.sfx.play && lib.sfx.play(n, o);
@@ -219,27 +230,27 @@ const Menu = (() => {
         `<button class="bt" data-do="no" data-s="close" data-first>${no}</button></div>`,
       { label: t, cls: "m-ask", on: { yes: () => drop(true), no: () => drop(false) } },
     );
-  const KEPT = { camp: "mission", ai: "skirmish", hot: "two-player battle" }; // je Art ein Platz, siehe save.js
+  const KEPT = de ? { camp: "Kampagne", ai: "Gefecht", hot: "Zweierpartie" } : { camp: "mission", ai: "skirmish", hot: "two-player battle" }; // je Art ein Platz, siehe save.js
   /** Vor dem Überschreiben fragen, wenn im Platz dieser Art schon etwas Angefangenes liegt, sonst gleich go(). */
   function spare(kind, go) {
     const g = Save.game(kind);
     if (!g || g.S.rd < 2) return go();
-    ask("Give up the saved battle?", `${esc(title(g))} is waiting in round ${num(g.S.rd)}. One ${KEPT[kind]} is kept at a time, and the new one takes its place.`, "Start the new one", "Keep it", true).then((ok) => ok && go());
+    ask(tr("Give up the saved battle?", "Gespeichertes Gefecht aufgeben?"), de ? `${esc(title(g))} wartet in Runde ${num(g.S.rd)}. Pro Spielart gibt es nur einen Speicherplatz. Die neue Partie ersetzt die bisherige.` : `${esc(title(g))} is waiting in round ${num(g.S.rd)}. One ${KEPT[kind]} is kept at a time, and the new one takes its place.`, tr("Start the new one", "Neu beginnen"), tr("Keep it", "Behalten"), true).then((ok) => ok && go());
   }
   /** Setzt eine gespeicherte Partie fort; id: camp, ai, hot oder die Kennung einer Fernpartie. Ist sie inzwischen in einem
       anderen Fenster zu Ende gegangen, zeigt die Seite sich neu. */
   function carryOn(id) {
     if (lib.app.resume(id)) return;
     open(cur.name, cur.arg);
-    tell("That battle ended in your other window.");
+    tell(tr("That battle ended in your other window.", "Dieses Gefecht ist im anderen Fenster schon beendet."));
   }
   const title = (s) => (s.info && s.info.name) || s.S.n,
-    whereAt = (s) => `${esc(title(s))}, round ${num(s.S.rd)}`;
+    whereAt = (s) => (de ? `${esc(title(s))}, Runde ${num(s.S.rd)}` : `${esc(title(s))}, round ${num(s.S.rd)}`);
   /** Knopf, der die gespeicherte Partie der Art kind fortsetzt; ohne eine nichts. */
   function kept(kind) {
     const s = Save.game(kind);
     return s
-      ? `<button class="bt main m-kept" data-do="resume" data-v="${kind}" data-k="resume" data-s="confirm" data-first aria-label="Continue ${whereAt(s)}"><b>Continue</b><span><i>${esc(title(s))}, </i>round ${num(s.S.rd)}</span></button>`
+      ? `<button class="bt main m-kept" data-do="resume" data-v="${kind}" data-k="resume" data-s="confirm" data-first aria-label="${tr("Continue ", "Fortsetzen · ")}${whereAt(s)}"><b>${tr("Continue", "Fortsetzen")}</b><span><i>${esc(title(s))}, </i>${tr("round ", "Runde ")}${num(s.S.rd)}</span></button>`
       : "";
   }
   let hush = 0;
@@ -248,13 +259,13 @@ const Menu = (() => {
     const e = root.querySelector(".m-tell") || document.createElement("p");
     e.className = "m-tell slate";
     e.setAttribute("role", "status");
-    e.textContent = t;
+    e.textContent = local(t);
     root.append(e);
     clearTimeout(hush);
     hush = setTimeout(() => e.remove(), 2600);
   }
   /** In die Zwischenablage; ohne sichere Verbindung (file://) über ein verstecktes Feld. */
-  async function copy(t, ok = "Copied.") {
+  async function copy(t, ok = tr("Copied.", "Kopiert.")) {
     let done = false;
     try {
       await navigator.clipboard.writeText(t);
@@ -270,7 +281,7 @@ const Menu = (() => {
       f.remove();
       a && a.focus({ preventScroll: true });
     }
-    tell(done ? ok : "This browser won’t copy. Select the text and copy it yourself.");
+    tell(done ? ok : tr("This browser won’t copy. Select the text and copy it yourself.", "Kopieren nicht möglich. Markiere den Text und kopiere ihn selbst."));
     return done;
   }
 
@@ -723,17 +734,17 @@ const Menu = (() => {
 
     // Beschriftung [Text, x, y, Größe, Art]: s Wasser, b Bank, l Land, t Ort mit Signatur
     const NAMES = [
-      ["Western Approaches", 196, 520, 17, "s"],
-      ["Cinder Sound", 1036, 300, 17, "s"],
-      ["Long Reach", 930, 858, 17, "s"],
-      ["Kettle Bay", 420, 892, 16, "s"],
-      ["Widow’s Bank", 838, 626, 14, "b"],
-      ["The Sisters", 420, 472, 15, "l"],
-      ["Old Tom", 822, 410, 14, "l"],
-      ["Parson’s Mistake", 1046, 690, 15, "l"],
-      ["Nobody’s Rock", 1160, 500, 14, "l"],
-      ["Gull Rock", 520, 676, 14, "l"],
-      ["Anvil Head", 852, 320, 15, "l"],
+      [tr("Western Approaches", "Westliche Zufahrt"), 196, 520, 17, "s"],
+      [tr("Cinder Sound", "Aschesund"), 1036, 300, 17, "s"],
+      [tr("Long Reach", "Lange Rinne"), 930, 858, 17, "s"],
+      [tr("Kettle Bay", "Kesselbucht"), 420, 892, 16, "s"],
+      [tr("Widow’s Bank", "Witwenbank"), 838, 626, 14, "b"],
+      [tr("The Sisters", "Die Schwestern"), 420, 472, 15, "l"],
+      [tr("Old Tom", "Alter Tom"), 822, 410, 14, "l"],
+      [tr("Parson’s Mistake", "Pfarrers Irrtum"), 1046, 690, 15, "l"],
+      [tr("Nobody’s Rock", "Niemandsfels"), 1160, 500, 14, "l"],
+      [tr("Gull Rock", "Möwenfels"), 520, 676, 14, "l"],
+      [tr("Anvil Head", "Ambosskap"), 852, 320, 15, "l"],
       ["Penny Quay", 96, 700, 14, "t", 128, 716],
       ["Lowry", 262, 940, 14, "t", 292, 926],
       ["Marl", 1196, 898, 14, "t", 1172, 886],
@@ -802,7 +813,7 @@ const Menu = (() => {
         .join("");
       return (
         `<g class="over" transform="translate(${x} ${y})"><path class="line" d="${ring(r, 2, 0, (i) => (i % 10 ? 4 : 10))}${ring(q, 3, -9, (i) => (i % 30 ? 3 : 8))}"/>` +
-        `<circle class="line" r="${r}"/><circle class="line" r="${q}"/>${star}<path d="M0 ${-r - 26}l5 12h-10z"/><g class="tiny">${t}<text x="${-q * 0.48}" y="${q * 0.4}">VAR</text><text x="${q * 0.5}" y="${q * 0.4}">9°10′ W</text></g></g>`
+        `<circle class="line" r="${r}"/><circle class="line" r="${q}"/>${star}<path d="M0 ${-r - 26}l5 12h-10z"/><g class="tiny">${t}<text x="${-q * 0.48}" y="${q * 0.4}">${tr("VAR", "Mw")}</text><text x="${q * 0.5}" y="${q * 0.4}">9°10′ W</text></g></g>`
       );
     }
     /** Lotungen: Faden groß, Fuß klein und tief; wo Schrift oder Zeichen stehen, bleibt Platz. */
@@ -824,16 +835,16 @@ const Menu = (() => {
     }
     // Kartentitel im Nordwesten und Maßstab im Südosten
     const TITLE =
-      `<g class="title"><rect class="land" x="92" y="58" width="262" height="112"/><text x="223" y="86" class="t1">Meridian Strait</text>` +
-      `<text x="223" y="106">Penny Quay to Cinder Sound</text><path class="fine" d="M173 117h100"/><text x="223" y="134">Soundings in fathoms at low water</text>` +
-      `<text x="223" y="151">Fourteenth edition. The others are under water.</text></g>`;
+      `<g class="title"><rect class="land" x="92" y="58" width="262" height="112"/><text x="223" y="86" class="t1">${tr("Meridian Strait", "Meridianstraße")}</text>` +
+      `<text x="223" y="106">${tr("Penny Quay to Cinder Sound", "Von Penny Quay zum Aschesund")}</text><path class="fine" d="M173 117h100"/><text x="223" y="134">${tr("Soundings in fathoms at low water", "Tiefen bei Niedrigwasser in Faden")}</text>` +
+      `<text x="223" y="151">${tr("Fourteenth edition. The others are under water.", "14. Auflage. Die anderen liegen unter Wasser.")}</text></g>`;
     function ruler(x, y) {
       const u = 40.4;
       let b = "",
         t = "";
       for (let i = 0; i < 6; i++) b += i % 2 ? "" : `M${(x + i * u).toFixed(1)} ${y}h${u}v5h-${u}z`;
       for (let i = 0; i <= 6; i += 2) t += `<text x="${(x + i * u).toFixed(1)}" y="${y - 6}">${i}</text>`;
-      return `<g class="title"><path class="bar" d="${b}"/><path class="fine" d="M${x} ${y}h${6 * u}v5h-${6 * u}z"/>${t}<text x="${x + 3 * u}" y="${y + 20}">Nautical miles</text></g>`;
+      return `<g class="title"><path class="bar" d="${b}"/><path class="fine" d="M${x} ${y}h${6 * u}v5h-${6 * u}z"/>${t}<text x="${x + 3 * u}" y="${y + 20}">${tr("Nautical miles", "Seemeilen")}</text></g>`;
     }
 
     const mem = {};
@@ -865,8 +876,8 @@ const Menu = (() => {
         `<path class="hill" d="${[34, 62, 92, 122, 150].map((w) => trace(F.L, w, 0.8)).join("")}"/></g>${net}` +
         `<path class="road" d="M1062 226C1096 216 1112 190 1148 186S1206 160 1262 168"/>` +
         `<g class="lots">${lots(F, free)}</g>${rose(196, 386, 84)}${TITLE}${ruler(840, 916)}` +
-        `<path id="m-lane" d="M392 556Q700 470 1010 452" fill="none"/><text class="strait"><textPath href="#m-lane">MERIDIAN STRAIT</textPath></text>` +
-        `<text class="state" x="1108" y="100">CINDER</text><text class="state" x="1108" y="126">PACT</text><text class="state" x="140" y="862">MERIDIAN</text><text class="state" x="140" y="888">LEAGUE</text>` +
+        `<path id="m-lane" d="M392 556Q700 470 1010 452" fill="none"/><text class="strait"><textPath href="#m-lane">${tr("MERIDIAN STRAIT", "MERIDIANSTRASSE")}</textPath></text>` +
+        `<text class="state" x="1108" y="100">${tr("CINDER", "ASCHE")}</text><text class="state" x="1108" y="126">${tr("PACT", "PAKT")}</text><text class="state" x="140" y="862">MERIDIAN</text><text class="state" x="140" y="888">${tr("LEAGUE", "LIGA")}</text>` +
         names.map(
           ([t, x, y, s, k, a, b]) =>
             (a ? `<path class="town" d="M${a - 3} ${b - 3}h6v6h-6z"/>` : "") + `<text class="n-${k}" x="${x}" y="${y}" font-size="${s}">${t}</text>`,
@@ -889,10 +900,14 @@ const Menu = (() => {
     const l = lib.list,
       n = l.filter((m) => doneOf(m.id)).length,
       m = nextUp();
-    if (!l.length) return "No orders yet.";
-    if (!n) return "New here? Start with this one.";
-    if (!m) return `All ${word(l.length)} done. ${pl(l.reduce((a, x) => a + medalsOf(x.id), 0), "medal")} of ${l.length * 3}.`;
-    return `${cap(word(n))} of ${word(l.length)} done. Next: ${esc(m.n)}.`;
+    if (!l.length) return tr("No orders yet.", "Noch keine Befehle.");
+    if (!n) return tr("New here? Start with this one.", "Zum ersten Mal hier? Fang hier an.");
+    if (!m) return (de
+      ? `Alle ${word(l.length)} geschafft. ${pl(l.reduce((a, x) => a + medalsOf(x.id), 0), "medal")} von ${l.length * 3}.`
+      : `All ${word(l.length)} done. ${pl(l.reduce((a, x) => a + medalsOf(x.id), 0), "medal")} of ${l.length * 3}.`);
+    return (de
+      ? `${cap(word(n))} von ${word(l.length)} geschafft. Als Nächstes folgt ${esc(m.n)}.`
+      : `${cap(word(n))} of ${word(l.length)} done. Next: ${esc(m.n)}.`);
   }
   const GRID = 240; // Abstand der beschrifteten Striche am Rahmen in CSS-Punkten
   let edge = null;
@@ -912,22 +927,25 @@ const Menu = (() => {
       /** Wartet hier noch eine Partie, die „Continue“ nicht schon anbietet? */
       const wait = (kind) => {
         const s = kind != id && Save.game(kind);
-        return s ? `Round ${num(s.S.rd)} waiting` : "";
+        return s ? (de ? `Runde ${num(s.S.rd)} wartet` : `Round ${num(s.S.rd)} waiting`) : "";
       };
       const side = (c) => `<div class="m-edge ${c}" aria-hidden="true"><i></i></div>`;
       return (
         `<div class="m-shade"></div>${side("t")}${side("b")}${side("l")}${side("r")}` +
-        `<header class="m-mast"><h1 class="m-logo" aria-label="TideWar">${logo()}</h1><p>Twice a day the sea leaves the door open.</p></header>` +
-        `<nav class="m-toc" aria-label="Main menu"><div class="m-staff" aria-hidden="true"><i></i></div><b class="m-hand" aria-hidden="true"></b><ul>` +
-        (g ? item("resume", "Continue", "", `${whereAt(g)}.${g.net ? ` <em>${turnOf(g).due}.</em>` : ""}`) : "") +
-        item("campaign", "Campaign", campNote(), wait("camp")) +
-        item("skirmish", "Skirmish", `${cap(word(maps))} charts, and one more whenever you like.`, wait("ai")) +
-        item("hotseat", "Two players", "One keyboard, half the screen each, both at once.", wait("hot")) +
-        item("online", "Online", mail.length ? `${cap(word(mail.length))} ${mail.length == 1 ? "game" : "games"} by letter in progress.` : "Two screens, sealed orders.", mine.length ? mine[0].due : "") +
-        `</ul><div class="m-more"><button data-do="go" data-k="manual">Field manual</button><button data-do="go" data-k="settings">Settings</button>` +
-        `<button data-do="go" data-k="credits">Credits</button></div></nav>` +
+        `<header class="m-mast"><h1 class="m-logo" aria-label="TideWar">${logo()}</h1><p>${tr("Twice a day the sea leaves the door open.", "Zweimal am Tag lässt das Meer den Weg frei.")}</p></header>` +
+        `<nav class="m-toc" aria-label="${tr("Main menu", "Hauptmenü")}"><div class="m-staff" aria-hidden="true"><i></i></div><b class="m-hand" aria-hidden="true"></b><ul>` +
+        (g ? item("resume", tr("Continue", "Fortsetzen"), "", `${whereAt(g)}.${g.net ? ` <em>${turnOf(g).due}.</em>` : ""}`) : "") +
+        item("campaign", tr("Campaign", "Kampagne"), campNote(), wait("camp")) +
+        item("skirmish", tr("Skirmish", "Gefecht"), (de ? `${cap(word(maps))} Karten und auf Wunsch immer eine neue.` : `${cap(word(maps))} charts, and one more whenever you like.`), wait("ai")) +
+        item("hotseat", tr("Two players", "Zwei Spieler"), tr("One keyboard, half the screen each, both at once.", "Eine Tastatur, je ein halber Bildschirm. Ihr plant gleichzeitig."), wait("hot")) +
+        item("online", "Online", mail.length ? `${cap(word(mail.length))} ${mail.length == 1 ? tr("game", "Briefpartie") : tr("games", "Briefpartien")}${tr(" by letter in progress.", " im Gange.")}` : tr("Two screens, sealed orders.", "Zwei Bildschirme, versiegelte Befehle."), mine.length ? mine[0].due : "") +
+        `</ul><div class="m-more"><button data-do="go" data-k="manual">${tr("Field manual", "Handbuch")}</button><button data-do="go" data-k="settings">${tr("Settings", "Einstellungen")}</button>` +
+        `<button data-do="go" data-k="credits">${tr("Credits", "Mitwirkende")}</button></div></nav>` +
+        `<div class="m-lang" role="group" aria-label="${tr("Language", "Sprache")}">` +
+        `<button data-do="language" data-k="en" lang="en" aria-pressed="${!de}">English</button>` +
+        `<button data-do="language" data-k="de" lang="de" aria-pressed="${de}">Deutsch</button></div>` +
         `<p class="m-live" aria-hidden="true"></p>` +
-        (Save.ok ? "" : `<p class="m-warn">${ic("warn")} This browser won’t keep your progress. Private windows forget.</p>`)
+        (Save.ok ? "" : `<p class="m-warn">${ic("warn")}${tr(" This browser won’t keep your progress. Private windows forget.", " Dieser Browser speichert deinen Fortschritt nicht. Private Fenster vergessen alles.")}</p>`)
       );
     },
     ready() {
@@ -956,6 +974,9 @@ const Menu = (() => {
     },
     gone: () => (edge = null),
     on: {
+      language(b) {
+        I18n.change(b.dataset.k);
+      },
       go(b) {
         const k = b.dataset.k,
           g = k == "resume" && Save.last();
@@ -975,7 +996,9 @@ const Menu = (() => {
       if (edge.t > 0) return;
       edge.t = 0.4;
       const lvl = S ? Rules.lvl(S) : 0,
-        text = S ? `${(g.info && g.info.name) || S.n}, round ${S.rd}. ${TIDEN[lvl]}.` : ""; // geht als textContent hinein
+        text = S ? (de
+          ? `${local((g.info && g.info.name) || S.n)}, Runde ${S.rd}. ${local(TIDEN[lvl])}.`
+          : `${local((g.info && g.info.name) || S.n)}, round ${S.rd}. ${local(TIDEN[lvl])}.`) : ""; // geht als textContent hinein
       if (lvl !== edge.tide) $(".m-toc").style.setProperty("--level", [0.2, 0.52, 0.84][lvl + 1]), (edge.tide = lvl);
       if (text != edge.live) $(".m-live").textContent = edge.live = text;
     },
@@ -1010,23 +1033,23 @@ const Menu = (() => {
   const WRECK = (x, y) => `<path class="line" d="M${x - 9} ${y}h18m-14-4v8m5-9.500v11m5-9.500v8"/><circle class="line dots" cx="${x}" cy="${y}" r="13"/>`;
   const STORY = {
     light: {
-      note: "Keeper’s Point, light relit.",
+      note: tr("Keeper’s Point, light relit.", "Keeper’s Point, Leuchtfeuer wieder in Betrieb."),
       draw: (x, y) =>
         `<path d="M${x} ${y}c-14 7-36 9-54 28c22 6 46-6 54-28z" opacity=".78"/><circle class="line dots" cx="${x}" cy="${y}" r="78"/><text x="${x - 52}" y="${y + 46}">Fl 10s 14M</text>`,
     },
     causeway: {
-      note: "Broom Sands, track passable at low water only.",
+      note: tr("Broom Sands, track passable at low water only.", "Broom Sands, Weg nur bei Niedrigwasser passierbar."),
       draw(x, y, at) {
         const [u, v] = at("saltgate") || [x + 170, y - 90];
-        return `<path class="line dash" d="M${x + 6} ${y + 4}C${x + 60} ${y + 52} ${u - 40} ${v + 96} ${u - 4} ${v + 14}"/><text x="${(x + u) / 2 + 22}" y="${y + 52}">dries</text>`;
+        return `<path class="line dash" d="M${x + 6} ${y + 4}C${x + 60} ${y + 52} ${u - 40} ${v + 96} ${u - 4} ${v + 14}"/><text x="${(x + u) / 2 + 22}" y="${y + 52}">${tr("dries", "fällt trocken")}</text>`;
       },
     },
     landing: {
-      note: "Port Varrow, three wrecks, new.",
+      note: tr("Port Varrow, three wrecks, new.", "Port Varrow, drei neue Wracks."),
       draw: (x, y) => WRECK(x + 34, y + 52) + WRECK(x + 64, y + 62) + WRECK(x + 94, y + 50),
     },
     saltgate: {
-      note: "Saltgate, still there.",
+      note: tr("Saltgate, still there.", "Saltgate steht noch."),
       // neunzehn Striche, je fünf gebündelt
       draw: (x, y) =>
         `<path class="line" stroke-width="1.6" d="${Array.from({ length: 19 }, (_, i) => {
@@ -1035,25 +1058,25 @@ const Menu = (() => {
         }).join("")}"/>`,
     },
     kestrel: {
-      note: "Harrow Wood, one Kestrel, not salvageable.",
+      note: tr("Harrow Wood, one Kestrel, not salvageable.", "Harrow Wood, eine Kestrel, Bergung unmöglich."),
       draw: (x, y) =>
         `<g transform="translate(${x - 46} ${y - 46}) rotate(-38)"><path d="M0-12l2.500 8 12 5v3l-12-2.500-1.500 7 4 3v2l-5-1.300-5 1.300v-2l4-3-1.500-7-12 2.500v-3l12-5z"/></g><circle class="line dots" cx="${x - 46}" cy="${y - 46}" r="20"/>`,
     },
     below: {
-      note: "Tern Bank, monster, existence no longer doubtful.",
+      note: tr("Tern Bank, monster, existence no longer doubtful.", "Tern Bank, Existenz des Ungeheuers bestätigt."),
       // Seeschlange, wie sie auf alten Karten steht
       draw: (x, y) =>
         `<g transform="translate(${x - 14} ${y + 74})"><path class="line snake" d="M-34 0C-41-12-39-27-26-27M-18 0C-18-20 4-20 4 0M12 0C12-14 28-14 28 0M35 0C35-9 45-9 45 0"/>` +
         `<path fill-rule="evenodd" d="M-31-30Q-24-37-12-32Q-5-29-3-26L-13-25L-5-21Q-16-17-27-23zM-20.500-29a2 2 0 1 0 .1 0zM52 0q5-8 2-15l8 5q-1 7-5 10z"/><path class="line" d="M-46 6q5-4 10 0t10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0"/></g>`,
     },
     ironclad: {
-      note: "The Ashfall Road, Fourth Regiment, not missing.",
+      note: tr("The Ashfall Road, Fourth Regiment, not missing.", "Straße nach Ashfall, viertes Regiment wieder aufgetaucht."),
       // Zeichen eines Panzerregiments, wie es auf Lagekarten steht
       draw: (x, y) =>
         `<g transform="translate(${x + 60} ${y - 2})"><path class="line" d="M0 0h34v22H0zM13-3v-7M17-3v-7M21-3v-7"/><rect class="line" x="7" y="6" width="20" height="10" rx="5"/><text x="40" y="16">4</text></g>`,
     },
     slack: {
-      note: "The Tidebreaker, three gates open, depth over the sill one knee.",
+      note: tr("The Tidebreaker, three gates open, depth over the sill one knee.", "Tidebreaker, drei Tore offen, Wasser über der Schwelle knietief."),
       // Sperrwerk mit drei offenen Toren, vom Festland bis Nobody’s Rock
       draw: (x, y) =>
         `<path class="line snake" d="M${x + 32} ${y - 84}v18m0 16v18m0 16v18m0 16v18"/><path class="line" d="${[-58, -24, 10].map((d) => `M${x + 18} ${y + d}h28m-7-4l7 4-7 4`).join("")}"/>`,
@@ -1070,7 +1093,7 @@ const Menu = (() => {
     spots() {
       const l = lib.list.map((m) => {
           const p = Sea.at(m.at);
-          return [Math.round(p[0]), Math.round(p[1]), m.wet ? 0 : 1, m.place.length * (m.at[0] > 0.8 ? -1 : 1)];
+          return [Math.round(p[0]), Math.round(p[1]), m.wet ? 0 : 1, local(m.place).length * (m.at[0] > 0.8 ? -1 : 1)];
         }),
         box = ([x, y, , n]) => [x + Math.min(0, n * 9.5) - 16, y - 14, x + Math.max(0, n * 9.5) + 16, y + 34],
         free = (p) =>
@@ -1125,7 +1148,7 @@ const Menu = (() => {
     for (let i = 0; i < last; i++) {
       const s = STORY[l[i].id] || {};
       art += (s.draw || RING)(P[i][0], P[i][1], (id) => P[l.findIndex((m) => m.id == id)]);
-      notes.push(s.note || `${l[i].place}, see ${l[i].n}.`);
+      notes.push(s.note || (de ? `${local(l[i].place)}, siehe ${local(l[i].n)}.` : `${local(l[i].place)}, see ${local(l[i].n)}.`));
       if (!i) continue;
       const [a, b] = [P[i - 1], P[i]];
       thread += `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 + 9} ${b[0]} ${b[1]}`;
@@ -1133,11 +1156,11 @@ const Menu = (() => {
     while (notes.join(" ").length > 170) notes.shift(); // der Rand fasst nur die neuesten
     // Alles gewonnen: die Ausgabe ist überholt
     if (n < 0)
-      art += `<g class="stale" transform="translate(223 196) rotate(-7)"><path class="line" d="M-118-24h236v48h-236zM-112-18h224v36h-224z"/><text y="10" textLength="198" lengthAdjust="spacingAndGlyphs">SUPERSEDED</text></g>`;
+      art += `<g class="stale" transform="translate(223 196) rotate(-7)"><path class="line" d="M-118-24h236v48h-236zM-112-18h224v36h-224z"/><text y="10" textLength="198" lengthAdjust="spacingAndGlyphs">${tr("SUPERSEDED", "VERALTET")}</text></g>`;
     return (
       `<g class="over story">${art}</g>` +
       `<path class="thread low" d="${thread}" transform="translate(3 4)"/><path class="thread" d="${thread}"/>` +
-      `<text class="fix" x="${Sea.B}" y="${Sea.H - 9}">Small corrections: ${notes.length ? esc(notes.join(" ")) : "none yet."}</text>`
+      `<text class="fix" x="${Sea.B}" y="${Sea.H - 9}">${tr("Small corrections: ", "Berichtigungen · ")}${notes.length ? esc(notes.join(" ")) : tr("none yet.", "bisher keine.")}</text>`
     );
   }
   const HOME = [128, 716]; // Penny Quay: hier beginnt der Kurs
@@ -1158,11 +1181,11 @@ const Menu = (() => {
       st = camp.state(i),
       d = doneOf(m.id);
     if (st == "shut")
-      return `<h2>Sealed</h2><p>These orders are opened when ${esc(lib.list[i - 1].n)} is done.</p>`;
+      return `<h2>${tr("Sealed", "Versiegelt")}</h2><p>${tr("These orders are opened when ", "Dieser Befehl wird entsiegelt, sobald du ")}${esc(lib.list[i - 1].n)}${tr(" is done.", " abgeschlossen hast.")}</p>`;
     return (
-      `<p class="m-place">${esc(m.place)}${m.me == 2 ? ", for the Pact" : ""}</p><h2>${esc(m.n)}</h2><p class="m-lead">${esc(m.d)}</p>` +
+      `<p class="m-place">${esc(m.place)}${m.me == 2 ? tr(", for the Pact", ", für den Pakt") : ""}</p><h2>${esc(m.n)}</h2><p class="m-lead">${esc(m.d)}</p>` +
       medals(m, d) +
-      `<p class="dim">${d ? `Done ${d.n == 1 ? "once" : d.n == 2 ? "twice" : word(d.n) + " times"}, best in ${pl(d.rounds, "round")}.` : `Against ${esc(who(m.co[2 - m.me]).n)}.`}</p>`
+      `<p class="dim">${d ? `${tr("Done ", "Mission abgeschlossen · ")}${d.n == 1 ? tr("once", "einmal") : d.n == 2 ? tr("twice", "zweimal") : word(d.n) + tr(" times", " Mal")}${tr(", best in ", ", Bestzeit ")}${pl(d.rounds, "round")}.` : (de ? `Gegen ${esc(who(m.co[2 - m.me]).n)}.` : `Against ${esc(who(m.co[2 - m.me]).n)}.`)}</p>`
     );
   }
   /** Knöpfe zum Zettel: den Befehl öffnen, bei der ersten Mission auch den Film, der davor spielt. */
@@ -1170,15 +1193,15 @@ const Menu = (() => {
     const m = lib.list[i];
     if (camp.state(i) == "shut") return "";
     return (
-      goTo("orders", "map", doneOf(m.id) ? "Read the orders again" : "Open the orders", m.n, { s: "page", on: $(".m-kept") }) +
-      (i || !lib.film ? "" : `<button class="bt m-film" data-do="film" data-k="film" data-s="page" aria-label="Film: watch the opening">${ic("play")}Film</button>`)
+      goTo("orders", "map", doneOf(m.id) ? tr("Read the orders again", "Befehl erneut lesen") : tr("Open the orders", "Befehl öffnen"), m.n, { s: "page", on: $(".m-kept") }) +
+      (i || !lib.film ? "" : `<button class="bt m-film" data-do="film" data-k="film" data-s="page" aria-label="${tr("Film: watch the opening", "Vorspann ansehen")}">${ic("play")}Film</button>`)
     );
   }
   const medals = (m, d, now) =>
     `<ul class="m-medals">${m.medals
       .map((t, k) => {
         const on = d && d.medals[k];
-        return `<li class="${on ? "on" : ""}${now && now[k] ? " new" : ""}">${medal(k, on)}<span>${esc(t)}<i class="sr">${on ? " (earned)" : " (not yet)"}</i></span></li>`;
+        return `<li class="${on ? "on" : ""}${now && now[k] ? " new" : ""}">${medal(k, on)}<span>${esc(t)}<i class="sr">${on ? tr(" (earned)", " (erhalten)") : tr(" (not yet)", " (noch offen)")}</i></span></li>`;
       })
       .join("")}</ul>`;
   /** Orden Nummer k (0 Auftrag, 1 Tempo, 2 Zusatz) als Bild. */
@@ -1213,7 +1236,7 @@ const Menu = (() => {
     });
   }
   PAGES.campaign = {
-    label: "Campaign",
+    label: tr("Campaign", "Kampagne"),
     up: "title",
     html(arg) {
       const l = lib.list,
@@ -1232,7 +1255,7 @@ const Menu = (() => {
             d = doneOf(m.id);
           return (
             `<button class="m-pin ${st}${P[i][3] < 0 ? " left" : ""}" style="left:${(x / Sea.W) * 100}%;top:${(y / Sea.H) * 100}%" data-do="pin" data-k="${m.id}" data-i="${i}"` +
-            `${st == "shut" ? ' aria-disabled="true"' : ""} aria-label="${st == "shut" ? "Sealed orders" : `${esc(m.n)}, ${esc(m.place)}${d ? `, done, ${medalsOf(m.id)} of 3 medals` : ", next"}`}">` +
+            `${st == "shut" ? ' aria-disabled="true"' : ""} aria-label="${st == "shut" ? tr("Sealed orders", "Versiegelter Befehl") : `${esc(m.n)}, ${esc(m.place)}${d ? (de ? `, geschafft, ${medalsOf(m.id)} von 3 Orden` : `, done, ${medalsOf(m.id)} of 3 medals`) : tr(", next", ", als Nächstes")}`}">` +
             PIN[st](m.me) +
             (st == "shut" ? "" : `<span>${esc(m.place)}${d ? `<i>${d.medals.map((x) => `<b class="${x ? "on" : ""}"></b>`).join("")}</i>` : ""}</span>`) +
             "</button>"
@@ -1240,11 +1263,15 @@ const Menu = (() => {
         })
         .join("");
       return (
-        `<div class="m-desk m-camp"><div class="m-chart" tabindex="-1"><div class="m-blatt"><svg class="m-sea" viewBox="0 0 ${Sea.W} ${Sea.H}" role="img" aria-label="Chart of the Meridian Strait with the course so far">` +
+        `<div class="m-desk m-camp"><div class="m-chart" tabindex="-1"><div class="m-blatt"><svg class="m-sea" viewBox="0 0 ${Sea.W} ${Sea.H}" role="img" aria-label="${tr("Chart of the Meridian Strait with the course so far", "Bisheriger Kurs auf der Karte der Meridianstraße")}">` +
         `<defs><clipPath id="m-clip"><path d="M${Sea.B} ${Sea.B}H${Sea.W - Sea.B}V${Sea.y1}H${Sea.B}z"/></clipPath></defs>${Sea.base(P)}${overlay()}` +
         `</svg><div class="m-pins">${pins}</div><svg class="m-zirkel" viewBox="0 0 ${Sea.W} ${Sea.H}" aria-hidden="true">${zirkel("shadow")}${zirkel("real")}</svg></div></div>` +
-        `<div class="m-side"><header class="m-head${on ? " m-has" : ""}">${upTo("Title")}<h1>Campaign</h1>` +
-        `<p>${n ? `${cap(word(n))} of ${word(l.length)} missions, ${got} of ${l.length * 3} medals.` : `${cap(word(l.length))} orders in sealed envelopes. Open the first.`}</p>${on}</header>` +
+        `<div class="m-side"><header class="m-head${on ? " m-has" : ""}">${upTo(tr("Title", "Hauptmenü"))}<h1>${tr("Campaign", "Kampagne")}</h1>` +
+        `<p>${n ? (de
+          ? `${cap(word(n))} von ${word(l.length)} Missionen, ${got} von ${l.length * 3} Orden.`
+          : `${cap(word(n))} of ${word(l.length)} missions, ${got} of ${l.length * 3} medals.`) : (de
+          ? `${cap(word(l.length))} versiegelte Befehle. Öffne den ersten.`
+          : `${cap(word(l.length))} orders in sealed envelopes. Open the first.`)}</p>${on}</header>` +
         `<article class="m-slip sheet scroll" aria-live="polite"></article><footer class="m-go"></footer></div></div>`
       );
     },
@@ -1370,17 +1397,17 @@ const Menu = (() => {
     d += `H${W}`;
     const runs = [];
     l.forEach((v, i) => (i && v == l[i - 1] ? runs[runs.length - 1].n++ : runs.push({ v, n: 1, i })));
-    const say = runs.slice(0, 5).map((r) => `${TIDEN[r.v].toLowerCase()} for ${r.n} from round ${r.i + 1}`).join(", ");
+    const say = runs.slice(0, 5).map((r) => de ? `ab Runde ${r.i + 1} ${local(TIDEN[r.v])} für ${pl(r.n, "round")}` : `${TIDEN[r.v].toLowerCase()} for ${r.n} from round ${r.i + 1}`).join(", ");
     return (
-      `<svg class="m-tides" viewBox="0 0 ${W} 54" role="img" aria-label="Tide table: ${say}"><path class="dark" d="${dark}"/><path class="wet" d="${d}V40H0z"/>` +
+      `<svg class="m-tides" viewBox="0 0 ${W} 54" role="img" aria-label="${tr("Tide table: ", "Gezeitentafel · ")}${say}"><path class="dark" d="${dark}"/><path class="wet" d="${d}V40H0z"/>` +
       `<path class="line" d="${d}"/><path class="base" d="M0 40H${W}M${l.map((_, i) => `${i * 14} 40v${i % 2 ? 2 : 4}`).join("M")}"/>${num}</svg>`
     );
   }
   const LVL = [
-    ["Cadet", "Overlooks threats, forgets units and sometimes the point."],
-    ["Officer", "Plays by the book. Now and then something slips past."],
-    ["Commander", "Sees what you see and plans around the tide."],
-    ["Admiral", "Thinks every round through three times. No extra money."],
+    [tr("Cadet", "Kadett"), tr("Overlooks threats, forgets units and sometimes the point.", "Übersieht Gefahren, vergisst Einheiten und manchmal auch das Ziel.")],
+    [tr("Officer", "Offizier"), tr("Plays by the book. Now and then something slips past.", "Hält sich ans Lehrbuch. Ab und zu entgeht ihm etwas.")],
+    [tr("Commander", "Kommandant"), tr("Sees what you see and plans around the tide.", "Sieht, was du siehst, und plant mit den Gezeiten.")],
+    ["Admiral", tr("Thinks every round through three times. No extra money.", "Denkt jede Runde dreimal durch. Kein zusätzliches Geld.")],
   ];
   /** Auswahl aus wenigen Punkten nebeneinander. l = [[wert, text], …]; vier lange brechen auf schmalen Schirmen zwei zu zwei um */
   const radio = (act, l, v, label) =>
@@ -1391,16 +1418,16 @@ const Menu = (() => {
       )
       .join("")}</div>`;
   const levels = (v) =>
-    `${radio("lvl", LVL.map((x, i) => [i + 1, x[0]]), v, "Opponent")}<p class="m-note" aria-live="polite">${LVL[v - 1][1]}</p>`;
+    `${radio("lvl", LVL.map((x, i) => [i + 1, x[0]]), v, tr("Opponent", "Gegner"))}<p class="m-note" aria-live="polite">${LVL[v - 1][1]}</p>`;
 
   /** Wasserstand der Kartenansicht und Tidentafel darunter; v = gezeigter Stand. */
   const gauge = (S, v) =>
-    `<div class="m-level">${radio("lvl-map", [[-1, `${ic("tide-low")}Low`], [0, `${ic("tide-mid")}Mid`], [1, `${ic("tide-high")}High`]], v, "Show the chart at")}${tides(S, 24)}</div>`;
+    `<div class="m-level">${radio("lvl-map", [[-1, (de ? `${ic("tide-low")}Niedrig` : `${ic("tide-low")}Low`)], [0, (de ? `${ic("tide-mid")}Mittel` : `${ic("tide-mid")}Mid`)], [1, (de ? `${ic("tide-high")}Hoch` : `${ic("tide-high")}High`)]], v, tr("Show the chart at", "Wasserstand auf der Karte"))}${tides(S, 24)}</div>`;
 
   // ---------- Einsatzbefehl ----------
   let job = null; // { m, S, co, lvl, tide }
   PAGES.mission = {
-    label: "Orders",
+    label: tr("Orders", "Einsatzbefehl"),
     up: "campaign",
     upArg: () => job && job.m.id,
     html(id) {
@@ -1411,14 +1438,14 @@ const Menu = (() => {
       job = { m, S: Sim.create(M, opt), co: pick[0] || null, pick, lvl: m.lvl || 2, tide: 0 };
       const obj = ((opt.mis && opt.mis.obj) || []).filter((o) => o.st != "hidden");
       return (
-        `<div class="m-desk m-orders"><header class="m-bar">${upTo("Chart")}<h1>Orders</h1></header>` +
-        `<article class="m-folder sheet"><section class="m-leaf scroll" tabindex="0" aria-label="Briefing"><header><h2 class="m-name">${esc(m.n)}</h2><p class="m-lead">${esc(m.place)}. ${esc(m.d)}</p></header>${talk(m.brief, m.me)}</section>` +
-        `<section class="m-leaf scroll" tabindex="0" aria-label="Chart, objectives and medals">${plan()}<div class="m-water">${water()}</div>` +
-        `<h2>Objectives</h2><ul class="m-tasks">${obj.map((o) => `<li>${esc(o.t)}${o.of > 1 ? ` <span class="dim">(${o.of})</span>` : ""}${o.main ? "" : ` <span class="dim">if you can</span>`}</li>`).join("")}</ul>` +
-        (pick.length > 1 ? `<h2>Commander</h2><div class="m-picks">${choice()}</div>` : "") +
-        `<h2>Medals <span class="dim">kept from every attempt</span></h2>${medals(m, doneOf(m.id))}</section></article>` +
+        `<div class="m-desk m-orders"><header class="m-bar">${upTo(tr("Chart", "Karte"))}<h1>${tr("Orders", "Einsatzbefehl")}</h1></header>` +
+        `<article class="m-folder sheet"><section class="m-leaf scroll" tabindex="0" aria-label="${tr("Briefing", "Lagebesprechung")}"><header><h2 class="m-name">${esc(m.n)}</h2><p class="m-lead">${esc(m.place)}. ${esc(m.d)}</p></header>${talk(m.brief, m.me)}</section>` +
+        `<section class="m-leaf scroll" tabindex="0" aria-label="${tr("Chart, objectives and medals", "Karte, Ziele und Orden")}">${plan()}<div class="m-water">${water()}</div>` +
+        `<h2>${tr("Objectives", "Ziele")}</h2><ul class="m-tasks">${obj.map((o) => `<li>${esc(o.t)}${o.of > 1 ? ` <span class="dim">(${o.of})</span>` : ""}${o.main ? "" : ` <span class="dim">${tr("if you can", "optional")}</span>`}</li>`).join("")}</ul>` +
+        (pick.length > 1 ? `<h2>${tr("Commander", "Kommandant")}</h2><div class="m-picks">${choice()}</div>` : "") +
+        `<h2>${tr("Medals ", "Orden ")}<span class="dim">${tr("kept from every attempt", "bleiben nach jedem Versuch erhalten")}</span></h2>${medals(m, doneOf(m.id))}</section></article>` +
         `<aside class="m-cast scroll"><div class="m-both">${both()}</div><div class="m-lvl">${levels(job.lvl)}</div></aside>` +
-        `<footer class="m-go">${goTo("start", "move", "Start the mission", m.n, { x: " data-first" })}</footer></div>`
+        `<footer class="m-go">${goTo("start", "move", tr("Start the mission", "Mission starten"), m.n, { x: " data-first" })}</footer></div>`
       );
     },
     ready: () => PAGES.mission.resize(),
@@ -1453,11 +1480,11 @@ const Menu = (() => {
   const both = () => {
     const { m, co } = job,
       k = (p) => (p == m.me && co) || [].concat(m.co[p - 1])[0];
-    return [m.me, 3 - m.me].map((p, i) => CO[k(p)] ? dossier(k(p), p, i ? "Opponent" : "You", `<span class="m-clip">${photo(k(p), i ? "grim" : "calm")}</span>`) : "").join("");
+    return [m.me, 3 - m.me].map((p, i) => CO[k(p)] ? dossier(k(p), p, i ? tr("Opponent", "Gegner") : tr("You", "Du"), `<span class="m-clip">${photo(k(p), i ? "grim" : "calm")}</span>`) : "").join("");
   };
-  const water = () => (job.S.tide.on ? gauge(job.S, job.tide) : `<p class="dim">The sea stays where it is.</p>`),
+  const water = () => (job.S.tide.on ? gauge(job.S, job.tide) : `<p class="dim">${tr("The sea stays where it is.", "Der Wasserstand bleibt gleich.")}</p>`),
     choice = () =>
-    `<div class="m-faces" role="radiogroup" aria-label="Commander">${job.pick
+    `<div class="m-faces" role="radiogroup" aria-label="${tr("Commander", "Kommandant")}">${job.pick
       .map(
         (k) =>
           `<button role="radio" aria-checked="${k == job.co}" tabindex="${k == job.co ? 0 : -1}" data-do="co" data-v="${k}" data-k="co-${k}" data-s="tab">${photo(k, k == job.co ? "grin" : "calm")}<b>${esc(CO[k].n)}</b><span>${esc(CO[k].pd)}</span></button>`,
@@ -1471,33 +1498,37 @@ const Menu = (() => {
   /** Siegbedingung eines Gefechts in einem Satz; o wie S.opt. Dieselben Worte stehen im Aufbau und in der Pause. */
   const stakes = (o) =>
       o.mode == "domination"
-        ? `Every radar station you hold scores ${SIGNAL} points each time both sides have moved. First to ${num(o.goal)} wins. Headquarters still count.`
-        : "Take the enemy headquarters, or leave them with no units and no way to build any.",
-    overtime = (o) => `After round ${num(o.limit)} the ${o.mode == "domination" ? "side with more points" : "stronger side"} wins.`;
-  const YES = [[1, "On"], [0, "Off"]],
-    num0 = (l, f = num) => l.map((n) => [n, n ? f(n) : "None"]);
+        ? (de
+          ? `Jede deiner Radarstationen bringt ${SIGNAL} Punkte, sobald beide Seiten gezogen haben. Wer zuerst ${num(o.goal)} Punkte hat, gewinnt. Hauptquartiere zählen weiterhin.`
+          : `Every radar station you hold scores ${SIGNAL} points each time both sides have moved. First to ${num(o.goal)} wins. Headquarters still count.`)
+        : tr("Take the enemy headquarters, or leave them with no units and no way to build any.", "Erobere das gegnerische Hauptquartier oder vernichte alle feindlichen Einheiten und verhindere den Nachschub."),
+    overtime = (o) => `${tr("After round ", "Nach Runde ")}${num(o.limit)}${tr(" the ", " gewinnt die ")}${o.mode == "domination" ? tr("side with more points", "Seite mit mehr Punkten") : tr("stronger side", "stärkere Seite")}${tr(" wins.", ".")}`;
+  const YES = [[1, tr("On", "An")], [0, tr("Off", "Aus")]],
+    num0 = (l, f = num) => l.map((n) => [n, n ? f(n) : tr("None", "–")]);
   // k: Name in opt · n: Beschriftung · o: Werte · d(wert, alle): Erklärung · if: nur unter dieser Bedingung
   const RULE = [
     {
       k: "mode",
-      n: "Victory",
-      o: [["conquest", "Conquest"], ["domination", "Domination"]],
+      n: tr("Victory", "Sieg"),
+      o: [["conquest", tr("Conquest", "Eroberung")], ["domination", tr("Domination", "Vorherrschaft")]],
       d: (v, r) => stakes(r),
     },
-    { k: "goal", n: "Points to win", o: num0([30, 60, 80, 100, 150]), if: (r) => r.mode == "domination", d: () => "Points from radar stations that end the game." },
-    { k: "fund", n: "Starting money", o: num0([0, 150, 300, 400, 500, 600, 700, 900, 1500, 3000]), d: () => "What each side can spend in its first building round." },
-    { k: "limit", n: "Round limit", o: num0([0, 16, 24, 32, 40, 48, 64]), d: (v, r) => (v ? overtime(r) : "It ends when somebody loses.") },
+    { k: "goal", n: tr("Points to win", "Punktziel"), o: num0([30, 60, 80, 100, 150]), if: (r) => r.mode == "domination", d: () => tr("Points from radar stations that end the game.", "So viele Punkte musst du mit Radarstationen erreichen, um zu gewinnen.") },
+    { k: "fund", n: tr("Starting money", "Startkapital"), o: num0([0, 150, 300, 400, 500, 600, 700, 900, 1500, 3000]), d: () => tr("What each side can spend in its first building round.", "Diesen Betrag hat jede Seite für ihre erste Baurunde.") },
+    { k: "limit", n: tr("Round limit", "Rundenlimit"), o: num0([0, 16, 24, 32, 40, 48, 64]), d: (v, r) => (v ? overtime(r) : tr("It ends when somebody loses.", "Es endet, sobald jemand verliert.")) },
     {
       k: "fog",
-      n: "Fog of war",
+      n: tr("Fog of war", "Kriegsnebel"),
       o: YES,
-      d: (v) => (v ? `You only see what your own people see. ${G.mode == "hot" ? "On one screen, that is a matter of honour." : "Ambushes hurt."}` : "Everybody sees everything, except submarines."),
+      d: (v) => (v ? `${tr("You only see what your own people see. ", "Du siehst nur, was deine Leute sehen. ")}${G.mode == "hot" ? tr("On one screen, that is a matter of honour.", "Am selben Bildschirm ist das Ehrensache.") : tr("Ambushes hurt.", "Hinterhalte tun weh.")}` : tr("Everybody sees everything, except submarines.", "Alle sehen alles, außer U-Booten.")),
     },
-    { k: "tide", n: "Tides", o: YES, d: (v) => (v ? "The sea keeps its timetable. So should you." : "The sea stays at mid tide. Simpler, and a little sad.") },
-    { k: "wx", n: "Weather", o: YES, d: (v) => (v ? "Rain, storms and fog, with a forecast." : "Clear skies all day.") },
-    { k: "dawn", n: "Starts at", o: [[0, "Morning"], [5, "Afternoon"], [8, "Dusk"], [10, "Night"]], d: (v) => (v == 10 ? "Units see one hex less in the dark." : `A day lasts ${DAY} rounds. ${NIGHT[1] - NIGHT[0]} of them are dark.`) },
-    { k: "drops", n: "Supply drops", o: YES, d: (v) => (v ? "Crates come down by parachute. Most of them are good news." : "Nothing falls from the sky except shells.") },
-    { k: "wild", n: "Leviathan", o: YES, if: () => deep() >= 14, d: (v) => (v ? "Something large lives in the deep water. It takes no sides." : "The deep water is only water.") },
+    { k: "tide", n: tr("Tides", "Gezeiten"), o: YES, d: (v) => (v ? tr("The sea keeps its timetable. So should you.", "Das Meer hält sich an den Zeitplan. Tu es ihm gleich.") : tr("The sea stays at mid tide. Simpler, and a little sad.", "Der Pegel bleibt auf Mittelwasser. Einfacher und ein bisschen traurig.")) },
+    { k: "wx", n: tr("Weather", "Wetter"), o: YES, d: (v) => (v ? tr("Rain, storms and fog, with a forecast.", "Regen, Sturm und Nebel mit Vorhersage.") : tr("Clear skies all day.", "Den ganzen Tag klarer Himmel.")) },
+    { k: "dawn", n: tr("Starts at", "Beginn"), o: [[0, tr("Morning", "Morgen")], [5, tr("Afternoon", "Nachmittag")], [8, tr("Dusk", "Dämmerung")], [10, tr("Night", "Nacht")]], d: (v) => (v == 10 ? tr("Units see one hex less in the dark.", "Im Dunkeln sehen Einheiten ein Feld weniger weit.") : (de
+      ? `Ein Tag dauert ${DAY} Runden. ${NIGHT[1] - NIGHT[0]} davon sind dunkel.`
+      : `A day lasts ${DAY} rounds. ${NIGHT[1] - NIGHT[0]} of them are dark.`)) },
+    { k: "drops", n: tr("Supply drops", "Nachschub"), o: YES, d: (v) => (v ? tr("Crates come down by parachute. Most of them are good news.", "Kisten schweben am Fallschirm herab. Meist ist das ein gutes Zeichen.") : tr("Nothing falls from the sky except shells.", "Vom Himmel fallen nur Granaten.")) },
+    { k: "wild", n: "Leviathan", o: YES, if: () => deep() >= 14, d: (v) => (v ? tr("Something large lives in the deep water. It takes no sides.", "Etwas Großes lebt in der Tiefe. Es steht auf keiner Seite.") : tr("The deep water is only water.", "Das tiefe Wasser ist nur Wasser.")) },
   ];
   const BASE = { mode: "conquest", goal: 60, limit: 0, fog: 0, tide: 1, wx: 1, dawn: 0, drops: 1, wild: 0 };
   const deep = () => (board ? board.M.T.filter((t) => t.t == "d").length : 0);
@@ -1575,11 +1606,11 @@ const Menu = (() => {
     const row = (k, n, d) =>
       `<button role="radio" aria-checked="${k == G.map}" tabindex="${k == G.map ? 0 : -1}" data-do="map" data-v="${k}" data-k="map-${k}" data-s="page"><b>${esc(n)}</b><span>${d}</span></button>`;
     return (
-      row("rnd", "Uncharted", "drawn for you") +
+      row("rnd", tr("Uncharted", "Zufallskarte"), tr("drawn for you", "für dich gezeichnet")) +
       Gen.list
         .map((m) => {
           const b = Save.prof.best[m.id];
-          return row(m.id, m.n, b && G.mode == "ai" ? `<i title="Won in ${num(b.rounds)} rounds against ${(LVL[b.lvl - 1] || LVL[0])[0]}">${ic("star")}${num(b.rounds)}</i>` : `${m.w} × ${m.h}`);
+          return row(m.id, m.n, b && G.mode == "ai" ? `<i title="${tr("Won in ", "Sieg in ")}${num(b.rounds)}${tr(" rounds against ", " Runden gegen ")}${(LVL[b.lvl - 1] || LVL[0])[0]}">${ic("star")}${num(b.rounds)}</i>` : `${m.w} × ${m.h}`);
         })
         .join("")
     );
@@ -1592,7 +1623,7 @@ const Menu = (() => {
       l = [["c", "city", "cities"], ["F", "factory", "factories"], ["P", "harbour"], ["A", "airfield"], ["L", "radar station"], ["O", "oil rig"], ["R", "ruin"]]
         .filter(([k]) => n(k))
         .map(([k, a, b]) => pl(n(k), a, b));
-    return `${BIOME[board.biome].n}, ${board.M.w} × ${board.M.h}. ${l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l.join("")}. ${u ? `Each side starts with ${pl(u, "unit")}.` : "You start with nothing but money."}`;
+    return `${local(BIOME[board.biome].n)}, ${board.M.w} × ${board.M.h}. ${l.length > 1 ? l.slice(0, -1).join(", ") + tr(" and ", " und ") + l[l.length - 1] : l.join("")}. ${u ? (de ? `Jede Seite beginnt mit ${pl(u, "unit")}.` : `Each side starts with ${pl(u, "unit")}.`) : tr("You start with nothing but money.", "Ihr startet nur mit Geld.")}`;
   }
   const step = (k, label, text, was, i, n) =>
     `<div class="m-rule${was ? " off" : ""}"><span id="r-${k}">${label}</span><div class="m-step"><button data-do="step" data-v="${k}" data-d="-1" data-s="tick" tabindex="-1" aria-hidden="true">${ic("back") || "‹"}</button>` +
@@ -1612,17 +1643,17 @@ const Menu = (() => {
     ).join("");
   }
   const RND = [
-    ["type", "Shape", () => Object.keys(Gen.TYPES).map((k) => [k, Gen.TYPES[k].n])],
-    ["size", "Size", () => Object.keys(Gen.SIZES).map((k) => [k, `${Gen.SIZES[k].n}, ${Gen.SIZES[k].w} × ${Gen.SIZES[k].h}`])],
-    ["biome", "Landscape", () => Object.keys(BIOME).map((k) => [k, BIOME[k].n])],
+    ["type", tr("Shape", "Form"), () => Object.keys(Gen.TYPES).map((k) => [k, Gen.TYPES[k].n])],
+    ["size", tr("Size", "Größe"), () => Object.keys(Gen.SIZES).map((k) => [k, `${local(Gen.SIZES[k].n)}, ${Gen.SIZES[k].w} × ${Gen.SIZES[k].h}`])],
+    ["biome", tr("Landscape", "Landschaft"), () => Object.keys(BIOME).map((k) => [k, BIOME[k].n])],
   ];
   const dice = () =>
     `<div class="m-dice"><div class="m-terms">${RND.map(([k, n, l]) => {
       const o = l(),
         i = o.findIndex((x) => x[0] == G.rnd[k]);
       return step("rnd." + k, n, o[i][1], "", i, o.length);
-    }).join("")}</div><div class="m-code"><label for="m-code">Chart code</label><input id="m-code" data-k="code" value="${board.id}" maxlength="14" spellcheck="false" autocomplete="off" autocapitalize="characters">` +
-    `<button class="bt" data-do="copy" data-k="copy">${ic("copy")}Copy</button><button class="bt" data-do="roll" data-k="roll" data-s="page">${ic("rotate")}Draw another</button></div></div>`;
+    }).join("")}</div><div class="m-code"><label for="m-code">${tr("Chart code", "Kartencode")}</label><input id="m-code" data-k="code" value="${board.id}" maxlength="14" spellcheck="false" autocomplete="off" autocapitalize="characters">` +
+    `<button class="bt" data-do="copy" data-k="copy">${ic("copy")}${tr("Copy", "Kopieren")}</button><button class="bt" data-do="roll" data-k="roll" data-s="page">${ic("rotate")}${tr("Draw another", "Neu zeichnen")}</button></div></div>`;
   const about = () =>
     `<div><h2>${esc(board.n)}</h2><p class="m-lead">${esc(board.d)}</p>${isRnd() ? `<p class="dim">${facts()}</p>` : ""}</div>${isRnd() ? dice() : `<p class="dim">${facts()}</p>`}`;
   /** Erklärt die zuletzt verstellte Regel; sonst, worum es geht, und erst danach, was auf der Karte steht. */
@@ -1631,26 +1662,26 @@ const Menu = (() => {
       s = std(),
       q = RULE.find((x) => x.k == G.note && (!x.if || x.if(r))),
       n = RULE.filter((x) => r[x.k] !== s[x.k] && (!x.if || x.if(r))).length,
-      rest = n ? `${cap(word(n))} ${n == 1 ? "rule differs" : "rules differ"} from the printed ones.` : "Printed rules for this chart. Change what you like.";
-    return `<p aria-live="polite">${q ? q.d(r[q.k], r) : `${stakes(r)} <span class="dim">${rest}</span>`}</p>${n ? `<button class="m-link" data-do="reset" data-k="reset" data-s="page">Back to the printed rules</button>` : ""}`;
+      rest = n ? `${cap(word(n))} ${n == 1 ? tr("rule differs", "Regel weicht") : tr("rules differ", "Regeln weichen")}${tr(" from the printed ones.", " von der Vorgabe ab.")}` : tr("Printed rules for this chart. Change what you like.", "Hier gelten die Kartenregeln. Ändere sie nach Belieben.");
+    return `<p aria-live="polite">${q ? q.d(r[q.k], r) : `${stakes(r)} <span class="dim">${rest}</span>`}</p>${n ? `<button class="m-link" data-do="reset" data-k="reset" data-s="page">${tr("Back to the printed rules", "Kartenregeln wiederherstellen")}</button>` : ""}`;
   }
   // ---- Rechte Spalte: Seiten und Kommandeure ----
   const emblem = (p) => `<span class="m-emblem" data-f="${p}" aria-hidden="true">${(lib.art && lib.art.emblem && lib.art.emblem(p)) || ""}</span>`;
   /** Personalblatt von k auf Seite p: Foto unter der Klammer, wer das ist und was er kann; more steht darunter. */
   const dossier = (k, p, t, pic, more = "", cls = "") =>
-    `<article class="m-co sheet${cls}">${pic}<div><p class="m-side-of">${emblem(p)}${t}, ${FACTION[p].n}</p><h3>${esc(CO[k].n)}</h3><p>${esc(CO[k].pd)}</p></div>${more}</article>`;
-  const ROLE = { M: "when you move", A: "when you strike", "*": "any round" };
+    `<article class="m-co sheet${cls}">${pic}<div><p class="m-side-of">${emblem(p)}${t}, ${local(FACTION[p].n)}</p><h3>${esc(CO[k].n)}</h3><p>${esc(CO[k].pd)}</p></div>${more}</article>`;
+  const ROLE = { M: tr("when you move", "in deiner Bewegungsrunde"), A: tr("when you strike", "in deiner Angriffsrunde"), "*": tr("any round", "in jeder Runde") };
   function officer(i, big) {
     const k = G.co[i],
       c = CO[k],
       p = i + 1,
       mine = G.mode == "hot" || p == G.me,
-      t = G.mode == "hot" ? `Player ${p}` : mine ? "You" : G.mode == "net" ? "Your friend" : "Opponent";
+      t = G.mode == "hot" ? (de ? `Spieler ${p}` : `Player ${p}`) : mine ? tr("You", "Du") : G.mode == "net" ? tr("Your friend", "Dein Gegenüber") : tr("Opponent", "Gegner");
     return dossier(
       k,
       p,
       t,
-      `<button class="m-swap m-clip" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}. Choose another commander">${photo(k, mine ? "calm" : "grim")}</button>`,
+      `<button class="m-swap m-clip" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}.${tr(" Choose another commander", " Anderen Kommandanten wählen")}">${photo(k, mine ? "calm" : "grim")}</button>`,
       (G.mode == "ai" && !mine ? `<p class="m-way">${esc(c.way)}</p>` : "") +
         (G.mode == "hot" ? hand(p) : "") +
         (big ? `<ul class="m-powers">${c.pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)}</span></li>`).join("")}</ul>` : ""),
@@ -1661,29 +1692,29 @@ const Menu = (() => {
   /** Zu zweit: welche Hälfte des Schirms und der Tastatur Spieler p bekommt. */
   function hand(p) {
     const k = lib.split && lib.split.caps(p);
-    return k ? `<p class="m-hand-of"><span>${p == 1 ? "Left" : "Right"} half</span><span>${kbd([k.up, k.left, k.down, k.right])}</span><span>${kbd([k.go])}</span></p>` : "";
+    return k ? `<p class="m-hand-of"><span>${p == 1 ? tr("Left", "Linke") : tr("Right", "Rechte")}${tr(" half", " Hälfte")}</span><span>${kbd([k.up, k.left, k.down, k.right])}</span><span>${kbd([k.go])}</span></p>` : "";
   }
   /** Ohne Tastatur geht es zu zweit nur mit zwei Geräten. Ob eine da ist, verrät kein Browser; ein Touchschirm ohne Maus lässt es ahnen. */
   const bare = () =>
-    `<p class="m-bare">${ic("warn")}<span>The two of you share one keyboard. Without one, take a device each and play <button class="m-link" data-do="online" data-k="online">Online</button>.</span></p>`;
+    `<p class="m-bare">${ic("warn")}<span>${tr("The two of you share one keyboard. Without one, take a device each and play ", "Ihr teilt euch eine Tastatur. Ohne Tastatur braucht ihr je ein Gerät und spielt ")}<button class="m-link" data-do="online" data-k="online">Online</button>.</span></p>`;
   function sides() {
     const hot = G.mode == "hot",
       me = hot ? 0 : G.me - 1;
     return (
       (hot
         ? ""
-        : radio("me", [[1, "Meridian moves first"], [2, "Cinder strikes first"]], G.me, "Your side")) +
+        : radio("me", [[1, tr("Meridian moves first", "Meridian zieht zuerst")], [2, tr("Cinder strikes first", "Asche greift zuerst an")]], G.me, tr("Your side", "Deine Seite"))) +
       (hot ? officer(0, true) + officer(1, true) : officer(me, true) + officer(1 - me, false)) +
       (G.mode == "ai" ? `<div class="m-lvl">${levels(G.lvl)}</div>` : "")
     );
   }
-  const GO = { ai: "Start", hot: "Start", net: "Write the invitation" };
+  const GO = { ai: "Start", hot: "Start", net: tr("Write the invitation", "Einladung schreiben") };
   function draft(name, up) {
     const on = kept(G.mode), // wartet schon eine, ist „Continue“ der Hauptknopf
       lone = G.mode == "hot" && touch();
     return (
       `<div class="m-desk m-setup${lone ? " m-lone" : ""}"><header class="m-bar">${upTo(up)}<h1>${name}</h1>${on}</header>${lone ? bare() : ""}` +
-      `<div class="m-index scroll" role="radiogroup" aria-label="Charts">${index()}</div>` +
+      `<div class="m-index scroll" role="radiogroup" aria-label="${tr("Charts", "Karten")}">${index()}</div>` +
       `<article class="m-table sheet scroll"><div class="m-view">${plan("big")}<div class="m-water">${levelBar()}</div></div><div class="m-about">${about()}</div>` +
       `<div class="m-terms m-rules">${terms()}</div><div class="m-hint">${hint()}</div></article>` +
       `<aside class="m-cast scroll">${sides()}</aside><footer class="m-go">${goTo("start", "move", GO[G.mode], board.n, { on, x: " data-first" })}</footer></div>`
@@ -1693,7 +1724,7 @@ const Menu = (() => {
   const levelBar = () =>
     rules().tide
       ? gauge(tideS(), G.tide)
-      : `<p class="dim">The sea stays where it is.</p>`;
+      : `<p class="dim">${tr("The sea stays where it is.", "Der Wasserstand bleibt gleich.")}</p>`;
   const tideS = () => ({ ...board.S, dawn: rules().dawn });
   /** Zeichnet alles neu, was von der Karte oder den Regeln abhängt. what: "map" | "rule" | "cast" */
   function redraw(what) {
@@ -1704,7 +1735,7 @@ const Menu = (() => {
       if (isRnd()) $$(".m-index [aria-checked]").forEach((b) => check(b, b.dataset.v == "rnd"));
       fill(".m-about", about());
       wire();
-      $(".m-go .bt > span:last-child").textContent = board.n;
+      $(".m-go .bt > span:last-child").textContent = local(board.n);
       const c = $(".m-plan");
       c.classList.remove("m-fresh");
       void c.offsetWidth;
@@ -1752,16 +1783,16 @@ const Menu = (() => {
     const other = G.co[1 - i],
       l = Object.keys(CO).sort((a, b) => (CO[a].f != i + 1) - (CO[b].f != i + 1));
     sheet(
-      `<header class="m-bar"><h2>${G.mode == "hot" ? `Player ${i + 1}` : i + 1 == G.me ? "Your commander" : "Their commander"}</h2><button class="bt icon" data-do="shut" data-s="close" aria-label="Close">${ic("cross") || "×"}</button></header>` +
-        `<div class="m-files" role="radiogroup" aria-label="Commanders">${l
+      `<header class="m-bar"><h2>${G.mode == "hot" ? (de ? `Spieler ${i + 1}` : `Player ${i + 1}`) : i + 1 == G.me ? tr("Your commander", "Dein Kommandant") : tr("Their commander", "Gegnerischer Kommandant")}</h2><button class="bt icon" data-do="shut" data-s="close" aria-label="${tr("Close", "Schließen")}">${ic("cross") || "×"}</button></header>` +
+        `<div class="m-files" role="radiogroup" aria-label="${tr("Commanders", "Kommandanten")}">${l
           .map(
             (k) =>
-              `<button role="radio" aria-checked="${k == G.co[i]}" data-do="take" data-v="${k}" data-s="confirm"${k == G.co[i] ? " data-first" : ""}>${photo(k, k == G.co[i] ? "grin" : "calm")}<span class="m-file"><b>${esc(CO[k].n)}</b><i>${esc(CO[k].rank)}, “${esc(CO[k].t)}”${k == other ? ". Already on the other side" : ""}</i><span>${esc(CO[k].bio)}</span><span class="pas">${esc(CO[k].pd)}</span>${G.mode == "ai" && i + 1 != G.me ? `<span class="way">${esc(CO[k].way)}</span>` : ""}` +
+              `<button role="radio" aria-checked="${k == G.co[i]}" data-do="take" data-v="${k}" data-s="confirm"${k == G.co[i] ? " data-first" : ""}>${photo(k, k == G.co[i] ? "grin" : "calm")}<span class="m-file"><b>${esc(CO[k].n)}</b><i>${esc(CO[k].rank)}, “${esc(CO[k].t)}”${k == other ? tr(". Already on the other side", ". Bereits bei der Gegenseite") : ""}</i><span>${esc(CO[k].bio)}</span><span class="pas">${esc(CO[k].pd)}</span>${G.mode == "ai" && i + 1 != G.me ? `<span class="way">${esc(CO[k].way)}</span>` : ""}` +
               `<span class="pw">${CO[k].pw.map((w) => `<b>${esc(w.n)}</b> ${esc(w.d)}`).join("<br>")}</span></span></button>`,
           )
           .join("")}</div>`,
       {
-        label: "Commanders",
+        label: tr("Commanders", "Kommandanten"),
         cls: "m-wide",
         on: {
           shut: () => drop(),
@@ -1810,7 +1841,7 @@ const Menu = (() => {
         G.rnd.seed = seed();
         redraw("map");
       },
-      copy: () => copy(board.id, "Chart code copied."),
+      copy: () => copy(board.id, tr("Chart code copied.", "Kartencode kopiert.")),
       me(b) {
         G.me = +b.dataset.v;
         redraw("cast");
@@ -1856,15 +1887,15 @@ const Menu = (() => {
   }
   PAGES.skirmish = {
     ...SETUP,
-    label: "Skirmish",
+    label: tr("Skirmish", "Gefecht"),
     up: "title",
-    html: () => (recall("ai"), draft("Skirmish", "Title")),
+    html: () => (recall("ai"), draft(tr("Skirmish", "Gefecht"), tr("Title", "Hauptmenü"))),
   };
   PAGES.hotseat = {
     ...SETUP,
-    label: "Two players",
+    label: tr("Two players", "Zwei Spieler"),
     up: "title",
-    html: () => (recall("hot"), draft("Two players", "Title")),
+    html: () => (recall("hot"), draft(tr("Two players", "Zwei Spieler"), tr("Title", "Hauptmenü"))),
   };
 
   // ---------- Online ----------
@@ -1876,28 +1907,28 @@ const Menu = (() => {
       net.sent gehört zu der Runde, deren Befehle schon versiegelt sind; out: Der Brief damit ist hinaus. */
   function turnOf(s) {
     const { kind, sent, got } = s.net;
-    if (!sent || sent.rd != s.S.rd) return { mine: 1, due: "Your orders are due", t: `${got ? "Their letter is here. " : ""}Your orders are due.` };
+    if (!sent || sent.rd != s.S.rd) return { mine: 1, due: tr("Your orders are due", "Deine Befehle fehlen"), t: `${got ? tr("Their letter is here. ", "Der gegnerische Brief ist da. ") : ""}${tr("Your orders are due.", "Deine Befehle fehlen noch.")}` };
     if (kind == "letter" && !sent.out)
-      return { mine: 1, due: "Your letter is due", t: got ? "Your orders are sealed and their letter is here. Send them yours." : "Your orders are sealed. The letter has not gone out yet." };
-    return { mine: 0, due: "Waiting for their orders", t: "Your orders are sealed, theirs are due." };
+      return { mine: 1, due: tr("Your letter is due", "Sende deinen Brief"), t: got ? tr("Your orders are sealed and their letter is here. Send them yours.", "Deine Befehle sind versiegelt, der gegnerische Brief ist da. Schick deinen ab.") : tr("Your orders are sealed. The letter has not gone out yet.", "Deine Befehle sind versiegelt. Der Brief ist noch nicht verschickt.") };
+    return { mine: 0, due: tr("Waiting for their orders", "Warte auf gegnerische Befehle"), t: tr("Your orders are sealed, theirs are due.", "Deine Befehle sind versiegelt, die der Gegenseite fehlen noch.") };
   }
   /** Laufende Fernpartien. */
   function running() {
     const l = nets().sort((a, b) => turnOf(b).mine - turnOf(a).mine); // wo man selbst dran ist, zuerst
     if (!l.length) return "";
     const row = (s, i) => {
-      const id = esc(s.net.id),
+      const id = escapeHtml(s.net.id),
         n = whereAt(s);
       return (
-        `<li><h3>${esc(title(s))}</h3><p>Round ${num(s.S.rd)}, you command ${FACTION[s.me].s}. ${turnOf(s).t}</p><div class="m-row">` +
-        `<button class="bt main" data-do="resume" data-v="${id}" data-k="net-${id}" data-s="confirm"${i || post.got ? "" : " data-first"} aria-label="Continue ${n}">Continue</button>` +
+        `<li><h3>${esc(title(s))}</h3><p>${tr("Round ", "Runde ")}${num(s.S.rd)}${tr(", you command ", ", du führst ")}${local(FACTION[s.me].s)}. ${turnOf(s).t}</p><div class="m-row">` +
+        `<button class="bt main" data-do="resume" data-v="${id}" data-k="net-${id}" data-s="confirm"${i || post.got ? "" : " data-first"} aria-label="${tr("Continue ", "Fortsetzen · ")}${n}">${tr("Continue", "Fortsetzen")}</button>` +
         letters(s.net, s.S.rd)
-          .map((x, i) => `<button class="bt" data-do="resend" data-v="${id}" data-i="${i}" data-k="mail-${id}-${i}" data-s="" aria-label="Copy the ${x.n}: ${n}">${ic("copy")}Copy the ${x.n}</button>`)
+          .map((x, i) => `<button class="bt" data-do="resend" data-v="${id}" data-i="${i}" data-k="mail-${id}-${i}" data-s="" aria-label="${tr("Copy the ", "Kopieren · ")}${local(x.n)}: ${n}">${ic("copy")}${tr("Copy the ", "Kopieren · ")}${local(x.n)}</button>`)
           .join("") +
-        `<button class="bt" data-do="scrap" data-v="${id}" data-k="scrap-${id}" data-s="open" aria-label="Delete ${n}">Delete</button></div></li>`
+        `<button class="bt" data-do="scrap" data-v="${id}" data-k="scrap-${id}" data-s="open" aria-label="${tr("Delete ", "Löschen ")}${n}">${tr("Delete", "Löschen")}</button></div></li>`
       );
     };
-    return `<h2>Games in progress</h2><ul>${l.map(row).join("")}</ul>`;
+    return `<h2>${tr("Games in progress", "Laufende Partien")}</h2><ul>${l.map(row).join("")}</ul>`;
   }
   /** Einladung und letzter eigener Brief einer Fernpartie, zum erneuten Kopieren: [{ n, code, now }] */
   const letters = (net, rd) => (lib.net && lib.net.mail && net ? lib.net.mail(net, rd) : []);
@@ -1906,23 +1937,23 @@ const Menu = (() => {
       k = l.find((x) => x.id == post.kind) || l.find((x) => x.ok) || {};
     post.kind = k.id;
     return (
-      `<div class="m-desk m-online"><header class="m-bar">${upTo("Title")}<h1>Online</h1></header>` +
+      `<div class="m-desk m-online"><header class="m-bar">${upTo(tr("Title", "Hauptmenü"))}<h1>Online</h1></header>` +
       // Laufende Partien zuerst: Ihretwegen kommt man meistens, und auf dem Handy läge die Liste sonst unter dem Rand
       `<article class="m-folder sheet scroll"><section class="m-leaf m-running">${running()}</section>` +
-      `<section class="m-leaf"><h2>Open a message</h2><label for="m-in">Paste all of it: an invitation, or orders for a game in progress.</label>` +
-      `<textarea id="m-in" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" data-k="in">${esc(post.text || "")}</textarea><div class="m-got" aria-live="polite">${got()}</div>` +
-      (l.some((x) => x.id == "direct" && x.ok) ? `<button class="bt" data-do="direct" data-k="direct" data-s="confirm">Join the open direct game</button>` : "") +
-      `</section></article><aside class="m-cast scroll"><h2>Invite someone</h2>` +
+      `<section class="m-leaf"><h2>${tr("Open a message", "Nachricht öffnen")}</h2><label for="m-in">${tr("Paste all of it: an invitation, or orders for a game in progress.", "Füge die ganze Einladung oder die Befehle für eine laufende Partie ein.")}</label>` +
+      `<textarea id="m-in" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" data-k="in">${escapeHtml(post.text || "")}</textarea><div class="m-got" aria-live="polite">${got()}</div>` +
+      (l.some((x) => x.id == "direct" && x.ok) ? `<button class="bt" data-do="direct" data-k="direct" data-s="confirm">${tr("Join the open direct game", "Offener Direktpartie beitreten")}</button>` : "") +
+      `</section></article><aside class="m-cast scroll"><h2>${tr("Invite someone", "Jemanden einladen")}</h2>` +
       (l.length
-        ? `<div class="m-ways" role="radiogroup" aria-label="How orders travel">${l
+        ? `<div class="m-ways" role="radiogroup" aria-label="${tr("How orders travel", "Übermittlung der Befehle")}">${l
             .map(
               (x) =>
-                `<button role="radio" aria-checked="${x.id == k.id}" data-do="kind" data-v="${x.id}" data-k="kind-${x.id}" data-s="tab" tabindex="${x.id == k.id ? 0 : -1}"${x.ok ? "" : " disabled"}><b>${esc(x.n)}</b><span>${esc(x.d)}${x.ok ? "" : " Not available in this window."}</span></button>`,
+                `<button role="radio" aria-checked="${x.id == k.id}" data-do="kind" data-v="${x.id}" data-k="kind-${x.id}" data-s="tab" tabindex="${x.id == k.id ? 0 : -1}"${x.ok ? "" : " disabled"}><b>${esc(x.n)}</b><span>${esc(x.d)}${x.ok ? "" : tr(" Not available in this window.", " In diesem Fenster nicht verfügbar.")}</span></button>`,
             )
             .join("")}</div>`
-        : `<p>This copy of the game cannot reach other people yet.</p>`) +
+        : `<p>${tr("This copy of the game cannot reach other people yet.", "Diese Spielversion kann noch keine Verbindung zu anderen herstellen.")}</p>`) +
       // Messing trägt, was gerade ansteht: Läuft schon etwas oder liegt eine Nachricht da, ist das nicht die nächste Einladung
-      `</aside><footer class="m-go">${goTo("setup", "map", "Set up a game", k.n || "", { s: "page", on: post.got || nets().length, x: (k.id ? "" : " disabled") + (post.got ? "" : " data-first") })}</footer></div>`
+      `</aside><footer class="m-go">${goTo("setup", "map", tr("Set up a game", "Partie einrichten"), k.n || "", { s: "page", on: post.got || nets().length, x: (k.id ? "" : " disabled") + (post.got ? "" : " data-first") })}</footer></div>`
     );
   }
   function got() {
@@ -1930,48 +1961,48 @@ const Menu = (() => {
     if (!g) return "";
     if (g.err) return `<p class="m-err">${ic("warn")}${esc(g.err)}</p>`;
     if (g.game)
-      return `<p>Orders for round ${num(g.rd)} of ${esc(title(g.game))}.</p><button class="bt main" data-do="deliver" data-k="deliver" data-s="confirm">Open the game</button>`;
+      return `<p>${tr("Orders for round ", "Befehle für Runde ")}${num(g.rd)}${tr(" of ", " von ")}${esc(title(g.game))}.</p><button class="bt main" data-do="deliver" data-k="deliver" data-s="confirm">${tr("Open the game", "Partie öffnen")}</button>`;
     const s = g.setup,
       e = Gen.list.find((m) => m.id == s.map),
       o = s.opt || {},
       me = 3 - s.host,
       n = esc(s.name || (e && e.n) || s.map),
       x = [
-        o.mode == "domination" && `domination to ${num(+o.goal || BASE.goal)} points`,
-        +o.limit > 0 && `${num(o.limit)} rounds at most`,
-        o.fog && "fog of war",
-        o.tide === 0 && "no tides",
-        o.wx === 0 && "clear skies all day",
-        o.wild && "a Leviathan",
+        o.mode == "domination" && (de ? `Vorherrschaft bis ${num(+o.goal || BASE.goal)} Punkte` : `domination to ${num(+o.goal || BASE.goal)} points`),
+        +o.limit > 0 && (de ? `${num(o.limit)} Runden höchstens` : `${num(o.limit)} rounds at most`),
+        o.fog && tr("fog of war", "Kriegsnebel"),
+        o.tide === 0 && tr("no tides", "keine Gezeiten"),
+        o.wx === 0 && tr("clear skies all day", "durchgehend klarer Himmel"),
+        o.wild && tr("a Leviathan", "ein Leviathan"),
       ].filter(Boolean),
-      d = `${me == 1 ? "You move first, they strike." : "You strike first, they move."}${x.length ? ` ${cap(x.join(", "))}.` : ""}`,
+      d = `${me == 1 ? tr("You move first, they strike.", "Du ziehst zuerst, die Gegenseite greift an.") : tr("You strike first, they move.", "Du greifst zuerst an, die Gegenseite zieht.")}${x.length ? ` ${cap(x.join(", "))}.` : ""}`,
       co = (p) => (o.co && CO[o.co[p - 1]] ? o.co[p - 1] : null);
     if (post.step == "guest")
       return (
         `<div class="m-offer">${plan()}</div><h2>${n}</h2><div class="m-pair">` +
-        [me, 3 - me].map((p) => `<figure>${co(p) ? photo(co(p), "calm") : ""}<figcaption>${p == me ? "You" : "They"} command ${co(p) ? `${esc(CO[co(p)].n)}, ` : ""}${FACTION[p].s}</figcaption></figure>`).join("") +
-        `</div><p>${d}</p><p>Each round you both seal your orders and swap them by message. Nobody can peek, and nobody has to hurry.</p>`
+        [me, 3 - me].map((p) => `<figure>${co(p) ? photo(co(p), "calm") : ""}<figcaption>${p == me ? tr("You", "Du") : tr("They", "Gegenseite")}${tr(" command ", " · ")}${co(p) ? `${esc(CO[co(p)].n)}, ` : ""}${local(FACTION[p].s)}</figcaption></figure>`).join("") +
+        `</div><p>${d}</p><p>${tr("Each round you both seal your orders and swap them by message. Nobody can peek, and nobody has to hurry.", "Ihr versiegelt jede Runde eure Befehle und tauscht sie per Nachricht aus. Niemand kann spicken, niemand muss sich beeilen.")}</p>`
       );
     return (
-      `<div class="m-offer">${plan()}<div><h3>${n}</h3><p>You command the ${FACTION[me].n}${co(me) ? `, ${esc(CO[co(me)].n)}` : ""}. ${d}</p></div></div>` +
-      `<button class="bt main" data-do="accept" data-k="accept" data-s="stamp">Accept and start</button>`
+      `<div class="m-offer">${plan()}<div><h3>${n}</h3><p>${tr("You command the ", "Deine Seite · ")}${local(FACTION[me].n)}${co(me) ? `, ${esc(CO[co(me)].n)}` : ""}. ${d}</p></div></div>` +
+      `<button class="bt main" data-do="accept" data-k="accept" data-s="stamp">${tr("Accept and start", "Annehmen und starten")}</button>`
     );
   }
   /** Einladung, die jemand über ihren Link geöffnet hat: erst ansehen, dann annehmen. */
   const guest = () =>
-    `<div class="m-desk m-mail"><header class="m-bar">${upTo("Online")}<h1>You are invited</h1></header>` +
+    `<div class="m-desk m-mail"><header class="m-bar">${upTo("Online")}<h1>${tr("You are invited", "Du bist eingeladen")}</h1></header>` +
     `<article class="m-letter sheet"><div class="m-got">${got()}</div>` +
-    `<div class="m-row"><button class="bt main" data-do="accept" data-k="accept" data-s="stamp" data-first>Accept and start</button><button class="bt" data-do="back" data-k="no" data-s="">Not now</button></div></article></div>`;
+    `<div class="m-row"><button class="bt main" data-do="accept" data-k="accept" data-s="stamp" data-first>${tr("Accept and start", "Annehmen und starten")}</button><button class="bt" data-do="back" data-k="no" data-s="">${tr("Not now", "Jetzt nicht")}</button></div></article></div>`;
   const letter = () =>
-    `<div class="m-desk m-mail"><header class="m-bar">${upTo("Back")}<h1>Invitation</h1></header>` +
-    `<article class="m-letter sheet"><h2>${esc(board.n)} is ready.</h2>` +
+    `<div class="m-desk m-mail"><header class="m-bar">${upTo(tr("Back", "Zurück"))}<h1>${tr("Invitation", "Einladung")}</h1></header>` +
+    `<article class="m-letter sheet"><h2>${esc(board.n)}${tr(" is ready.", " ist bereit.")}</h2>` +
     (post.kind == "direct"
-      ? `<p class="m-lead">The game is open. Ask your friend to choose Online and join the direct game.</p>`
-      : `<p class="m-lead">Send this to one person, over any messenger. They ${/^http/.test(post.url) ? "open the link" : "paste it under Online"}, and you both start planning at once.</p>` +
-        `<label for="m-out">Invitation</label><textarea id="m-out" readonly rows="4" spellcheck="false" data-k="out">${esc(post.url || post.code)}</textarea>` +
-        `<div class="m-row"><button class="bt" data-do="copy" data-k="copy" data-first>${ic("copy")}Copy the invitation</button>${navigator.share ? `<button class="bt" data-do="share" data-k="share">${ic("share")}Share</button>` : ""}</div>`) +
-    `<p>Each round you seal your orders and swap them the same way. Nobody can peek, and nobody has to hurry.</p>` +
-    `<button class="bt main" data-do="begin" data-k="begin" data-s="confirm">Plan round 1</button></article></div>`;
+      ? `<p class="m-lead">${tr("The game is open. Ask your friend to choose Online and join the direct game.", "Die Partie ist offen. Bitte dein Gegenüber, unter „Online“ der Direktpartie beizutreten.")}</p>`
+      : `<p class="m-lead">${tr("Send this to one person, over any messenger. They ", "Schicke die Einladung an eine Person deiner Wahl. Sobald sie ")}${/^http/.test(post.url) ? tr("open the link", "den Link öffnet") : tr("paste it under Online", "sie unter „Online“ einfügt")}${tr(", and you both start planning at once.", ", könnt ihr beide sofort planen.")}</p>` +
+        `<label for="m-out">${tr("Invitation", "Einladung")}</label><textarea id="m-out" readonly rows="4" spellcheck="false" data-k="out">${escapeHtml(post.url || post.code)}</textarea>` +
+        `<div class="m-row"><button class="bt" data-do="copy" data-k="copy" data-first>${ic("copy")}${tr("Copy the invitation", "Einladung kopieren")}</button>${navigator.share ? `<button class="bt" data-do="share" data-k="share">${ic("share")}${tr("Share", "Teilen")}</button>` : ""}</div>`) +
+    `<p>${tr("Each round you seal your orders and swap them the same way. Nobody can peek, and nobody has to hurry.", "Versiegelt eure Befehle jede Runde und tauscht sie genauso aus. Niemand kann spicken, niemand muss sich beeilen.")}</p>` +
+    `<button class="bt main" data-do="begin" data-k="begin" data-s="confirm">${tr("Plan round 1", "Runde 1 planen")}</button></article></div>`;
   async function offer() {
     try {
       const s = setup(),
@@ -2003,7 +2034,7 @@ const Menu = (() => {
       try {
         const q = lib.net.read(t),
           g = q.kind == "orders" && nets().find((s) => s.net.id == q.id);
-        post.got = q.kind == "invite" ? q : g ? { game: g, rd: q.rd } : { err: "These orders belong to a game that is not on this device." };
+        post.got = q.kind == "invite" ? q : g ? { game: g, rd: q.rd } : { err: tr("These orders belong to a game that is not on this device.", "Diese Befehle gehören zu einer Partie, die auf diesem Gerät fehlt.") };
       } catch (x) {
         post.got = { err: x.message };
       }
@@ -2018,7 +2049,7 @@ const Menu = (() => {
     try {
       M = lib.app && lib.app.mapOf ? lib.app.mapOf(s.map) : (Gen.list.find((m) => m.id == s.map) || { make: () => Gen.make(Gen.parse(s.map)) }).make();
     } catch (x) {
-      post.got = { err: "This invitation uses a chart your version doesn’t have." };
+      post.got = { err: tr("This invitation uses a chart your version doesn’t have.", "Deine Version kennt die Karte dieser Einladung nicht.") };
       return fill(".m-got", got());
     }
     chart(Mini.of(M), {}, ".m-offer canvas");
@@ -2058,7 +2089,7 @@ const Menu = (() => {
       if (post.step == "sent" && !post.out) Save.keepNet(post.id, null);
       if (post.step == "guest") post.text = "";
       post.step = post.step == "sent" ? "setup" : "";
-      swap(post.step ? draft("Set up the game", "Online") : desk(), -1);
+      swap(post.step ? draft(tr("Set up the game", "Partie einrichten"), "Online") : desk(), -1);
       say("page");
       return true;
     },
@@ -2067,20 +2098,20 @@ const Menu = (() => {
       kind(b) {
         post.kind = b.dataset.v;
         $$(".m-ways [role=radio]").forEach((x) => check(x, x === b));
-        $(".m-go .bt > span:last-child").textContent = ways().find((x) => x.id == post.kind).n;
+        $(".m-go .bt > span:last-child").textContent = local(ways().find((x) => x.id == post.kind).n);
       },
       setup() {
         post.step = "setup";
-        swap(draft("Set up the game", "Online"), 1);
+        swap(draft(tr("Set up the game", "Partie einrichten"), "Online"), 1);
       },
       copy() {
         if (post.step != "sent") return SETUP.on.copy();
         post.out = 1;
-        copy(post.url || post.code, "Invitation copied.");
+        copy(post.url || post.code, tr("Invitation copied.", "Einladung kopiert."));
       },
       share() {
         const u = post.url || post.code;
-        navigator.share({ title: "TideWar", text: `TideWar: ${board.n}`, ...(/^http/.test(u) ? { url: u } : { text: u }) }).then(
+        navigator.share({ title: "TideWar", text: `TideWar: ${local(board.n)}`, ...(/^http/.test(u) ? { url: u } : { text: u }) }).then(
           () => (post.out = 1),
           () => {},
         );
@@ -2101,7 +2132,7 @@ const Menu = (() => {
         const s = nets().find((x) => x.net.id == b.dataset.v),
           x = s && letters(s.net, s.S.rd)[+b.dataset.i];
         if (!x) return;
-        if (!(await copy(x.code, `Copied the ${x.n}.`)) || !x.now) return;
+        if (!(await copy(x.code, (de ? `Kopiert · ${local(x.n)}.` : `Copied the ${local(x.n)}.`))) || !x.now) return;
         s.net.sent.out = 1;
         s.at = Date.now();
         Save.keepNet(s.net.id, s);
@@ -2118,17 +2149,19 @@ const Menu = (() => {
         const s = nets().find((x) => x.net.id == b.dataset.v);
         if (!s) return;
         const yes = await ask(
-          "Delete this game?",
-          `${esc(title(s))}, round ${num(s.S.rd)}. It ends on this device only. The other side will keep waiting for your letter, so tell them.`,
-          "Delete it",
-          "Keep it",
+          tr("Delete this game?", "Diese Partie löschen?"),
+          (de
+            ? `${esc(title(s))}, Runde ${num(s.S.rd)}. Damit beendest du sie nur auf diesem Gerät. Sag der Gegenseite Bescheid, sonst wartet sie weiter auf deinen Brief.`
+            : `${esc(title(s))}, round ${num(s.S.rd)}. It ends on this device only. The other side will keep waiting for your letter, so tell them.`),
+          tr("Delete it", "Löschen"),
+          tr("Keep it", "Behalten"),
           true,
         );
         if (!yes) return;
         Save.end(s.net.id, "net");
         fill(".m-running", running());
         ($(".m-running button") || $("[data-k=setup]")).focus({ preventScroll: true });
-        tell("Deleted.");
+        tell(tr("Deleted.", "Gelöscht."));
       },
     },
   };
@@ -2210,31 +2243,35 @@ const Menu = (() => {
     const sea = (lvl, U, x) => tableau([".==.", "b==b", ".~~."], U, x, { lvl });
     const P = [
       [
-        "One side moves, the other strikes",
+        tr("One side moves, the other strikes", "Eine Seite zieht, die andere greift an"),
         tableau([".......", "......f", "......."], [["K", 1, 1, 1], ["A", 2, 5, 1]], shot([5, 1], [1, 1], "p2") + no(3, 0, 1, 0, -14) + arrow([[1, 1], [2, 2], [4, 2]], "p1") + no(3, 2, 2, 0, 15)),
-        "You both plan in secret. The strikes land first, on whoever stood there. Whatever is left then moves. Next round you swap jobs.",
+        tr("You both plan in secret. The strikes land first, on whoever stood there. Whatever is left then moves. Next round you swap jobs.", "Ihr plant beide verdeckt. Zuerst treffen die Angriffe alle, die auf den Zielfeldern standen. Danach zieht, was übrig ist. In der nächsten Runde tauscht ihr die Rollen."),
       ],
       [
-        "The sea keeps a timetable",
-        `<div class="m-three"><figure>${sea(-1, [["R", 1, 1, 0], ["P", 2, 2, 1]], arrow([[1, 0], [2, 0], [3, 0]], "p1"))}<figcaption>Low tide: the flats are a road. Ships on them are stuck.</figcaption></figure>` +
-          `<figure>${sea(0, [["R", 1, 0, 0], ["P", 2, 1, 1]], arrow([[1, 1], [2, 1], [2, 2]], "p2"))}<figcaption>Mid tide: water again. Ships pass.</figcaption></figure>` +
-          `<figure>${sea(1, [["T", 1, 0, 1], ["P", 2, 2, 0]], tag(0, 1, "−" + FLOOD, "p1"))}<figcaption>High tide: beaches flood. Wading units can’t fight and lose ${FLOOD} HP in every round you move, even standing still.</figcaption></figure></div>`,
-        "The next change is always on the gauge, to the round. Nobody drowns by surprise. They drown by not looking.",
+        tr("The sea keeps a timetable", "Das Meer hat einen Fahrplan"),
+        `<div class="m-three"><figure>${sea(-1, [["R", 1, 1, 0], ["P", 2, 2, 1]], arrow([[1, 0], [2, 0], [3, 0]], "p1"))}<figcaption>${tr("Low tide: the flats are a road. Ships on them are stuck.", "Niedrigwasser. Das Watt ist befahrbar. Schiffe sitzen fest.")}</figcaption></figure>` +
+          `<figure>${sea(0, [["R", 1, 0, 0], ["P", 2, 1, 1]], arrow([[1, 1], [2, 1], [2, 2]], "p2"))}<figcaption>${tr("Mid tide: water again. Ships pass.", "Mittelwasser. Das Wasser ist zurück. Schiffe kommen durch.")}</figcaption></figure>` +
+          `<figure>${sea(1, [["T", 1, 0, 1], ["P", 2, 2, 0]], tag(0, 1, "−" + FLOOD, "p1"))}<figcaption>${tr("High tide: beaches flood. Wading units can’t fight and lose ", "Hochwasser. Strände stehen unter Wasser. Watende Einheiten können nicht kämpfen und verlieren ")}${FLOOD}${tr(" HP in every round you move, even standing still.", " TP in jeder Bewegungsrunde, auch im Stand.")}</figcaption></figure></div>`,
+        tr("The next change is always on the gauge, to the round. Nobody drowns by surprise. They drown by not looking.", "Die Pegelkurve zeigt dir auf die Runde genau, wann sich das Wasser ändert. Niemand ertrinkt überraschend. Nur wer nicht hinsieht."),
       ],
       [
-        "What you read is what you get",
+        tr("What you read is what you get", "Verlass dich auf die Zahlen"),
         tableau(wood, duel, tag(3, 1, "−" + f.n, "p2", -30) + tag(2, 1, "−" + f.q, "p1", -30)),
-        `There are no dice. This tank does ${f.n} damage and takes ${f.q} in return. The forest is worth ${TR.f.d} points of cover, and that is already in the number. Only an order from their commander can still change it. In fog, so can somebody you can’t see.`,
+        (de
+          ? `Hier würfelt niemand. Dieser Panzer verursacht ${f.n} Schaden und erleidet ${f.q} durch Gegenfeuer. Der Wald gibt ${TR.f.d} Punkte Deckung. Die sind schon eingerechnet. Nur ein Befehl des gegnerischen Kommandanten kann das noch ändern. Bei Nebel auch eine Einheit, die du nicht siehst.`
+          : `There are no dice. This tank does ${f.n} damage and takes ${f.q} in return. The forest is worth ${TR.f.d} points of cover, and that is already in the number. Only an order from their commander can still change it. In fog, so can somebody you can’t see.`),
       ],
       [
-        "Stand around them",
+        tr("Stand around them", "Nimm sie in die Zange"),
         tableau(flat, ring, tag(4.4, 1, `−${a} → −${b}`, "p2", 0)),
-        `Every other armed unit of yours next to the target adds ${HIT.flank * 100}% to an attack, for up to ${word(HIT.flankMax)} of them. Aircraft don’t count, and neither does a submarine nobody has heard. Alone this tank does ${a} damage. In company it does ${b}.`,
+        (de
+          ? `Jede weitere eigene bewaffnete Einheit neben dem Ziel verstärkt deinen Angriff um ${HIT.flank * 100} %. Das gilt für bis zu ${word(HIT.flankMax)} Einheiten. Flugzeuge und unentdeckte U-Boote zählen nicht. Allein verursacht dieser Panzer ${a} Schaden, mit Unterstützung ${b}.`
+          : `Every other armed unit of yours next to the target adds ${HIT.flank * 100}% to an attack, for up to ${word(HIT.flankMax)} of them. Aircraft don’t count, and neither does a submarine nobody has heard. Alone this tank does ${a} damage. In company it does ${b}.`),
       ],
       [
-        "Somebody has to stand there",
-        tableau([".......", "...H...", "......."], [["T", 1, 3, 1]], tag(3, 1, "hold", "p1", -34)),
-        "Infantry takes a building by walking in. A headquarters takes longer: the same soldiers must still be standing there when it is your turn to move again. Then the war is over.",
+        tr("Somebody has to stand there", "Jemand muss bleiben"),
+        tableau([".......", "...H...", "......."], [["T", 1, 3, 1]], tag(3, 1, tr("hold", "halten"), "p1", -34)),
+        tr("Infantry takes a building by walking in. A headquarters takes longer: the same soldiers must still be standing there when it is your turn to move again. Then the war is over.", "Infanterie erobert ein Gebäude, indem sie einrückt. Beim Hauptquartier dauert es länger. Dieselben Soldaten müssen noch dort stehen, wenn du wieder ziehen darfst. Dann ist der Krieg vorbei."),
       ],
     ];
     // Was keine Zeichnung braucht: [Überschrift, Text, weitere Suchwörter]. Punkte je Stern und Höchstzahl der Sterne sagt
@@ -2243,74 +2280,84 @@ const Menu = (() => {
       top = Rules.stars({ x: 999 });
     const FINE = [
       [
-        "Several on one target",
-        "Strikes go off in the order you gave them. The moment a target is destroyed, everybody still waiting to shoot at it holds fire: no shot, no return fire, nothing lost. So put the guns nobody can answer first, and keep a unit in reserve in case an enemy order saves the target.",
-        "attack order overkill reserve combat fight queue sequence",
+        tr("Several on one target", "Mehrere Angriffe auf ein Ziel"),
+        tr("Strikes go off in the order you gave them. The moment a target is destroyed, everybody still waiting to shoot at it holds fire: no shot, no return fire, nothing lost. So put the guns nobody can answer first, and keep a unit in reserve in case an enemy order saves the target.", "Die Angriffe erfolgen in der Reihenfolge deiner Befehle. Sobald ein Ziel zerstört ist, stellen alle, die es noch angreifen sollten, das Feuer ein. Kein Schuss, kein Gegenfeuer, keine Verluste. Lass zuerst die Geschütze feuern, die kein Gegenfeuer fürchten müssen. Halte eine Einheit in Reserve, falls ein gegnerischer Befehl das Ziel rettet."),
+        tr("attack order overkill reserve combat fight queue sequence", "Angriff Reihenfolge Kampf Reserve Befehl Übermacht"),
       ],
       [
-        "Victory",
-        `Conquest: take the enemy headquarters, or leave them with no units and no way to build any. Domination: the same, and every radar station you hold scores ${word(SIGNAL)} points each time both sides have moved; first to the target wins. If there is a round limit, whoever has more points or the stronger army when it runs out wins. A mission comes with objectives of its own.`,
-        "win lose defeat goal",
+        tr("Victory", "Sieg"),
+        (de
+          ? `Bei der Eroberung nimmst du das gegnerische Hauptquartier ein oder vernichtest alle feindlichen Einheiten und verhinderst den Nachschub. Bei der Vorherrschaft gilt dasselbe. Außerdem bringt dir jede deiner Radarstationen ${word(SIGNAL)} Punkte, sobald beide Seiten gezogen haben. Wer zuerst das Punktziel erreicht, gewinnt. Bei einem Rundenlimit siegt am Ende die Seite mit mehr Punkten oder der stärkeren Armee. Missionen haben eigene Ziele.`
+          : `Conquest: take the enemy headquarters, or leave them with no units and no way to build any. Domination: the same, and every radar station you hold scores ${word(SIGNAL)} points each time both sides have moved; first to the target wins. If there is a round limit, whoever has more points or the stronger army when it runs out wins. A mission comes with objectives of its own.`),
+        tr("win lose defeat goal", "gewinnen verlieren Niederlage Ziel"),
       ],
       [
-        "Healing and repairs",
-        "Units recover at the end of every round. Whoever held still and held fire gets 2 HP back in your headquarters or on your airfield, 1 in your city, factory or radar station. Help reaches the busy as well: 2 HP for land units next to an engineer, for ships in your harbour or next to an oil rig, for aircraft on your airfield, on an oil rig or next to a carrier. Only the best of these counts. The oil rig must not be theirs, and a land unit in the water recovers nothing.",
-        "heal repair mend health hp",
+        tr("Healing and repairs", "Heilung und Reparatur"),
+        tr("Units recover at the end of every round. Whoever held still and held fire gets 2 HP back in your headquarters or on your airfield, 1 in your city, factory or radar station. Help reaches the busy as well: 2 HP for land units next to an engineer, for ships in your harbour or next to an oil rig, for aircraft on your airfield, on an oil rig or next to a carrier. Only the best of these counts. The oil rig must not be theirs, and a land unit in the water recovers nothing.", "Am Ende jeder Runde erholen sich deine Einheiten. Wer weder gezogen ist noch geschossen hat, erhält im Hauptquartier oder auf dem Flugplatz 2 TP zurück, in einer Stadt, Fabrik oder Radarstation 1 TP. Auch aktive Einheiten erhalten unter bestimmten Bedingungen 2 TP. Das gilt für Landeinheiten neben einem Pionier, Schiffe im eigenen Hafen oder neben einer Bohrinsel und Flugzeuge auf dem eigenen Flugplatz, auf einer Bohrinsel oder neben einem Träger. Nur der höchste Wert zählt. Die Bohrinsel darf dem Gegner nicht gehören. Landeinheiten im Wasser erholen sich nie."),
+        tr("heal repair mend health hp", "heilen reparieren Gesundheit Trefferpunkte TP"),
       ],
       [
-        "Digging in",
-        `A land unit that stays put while your side moves digs in: one level a round, up to ${word(DIG.foot)} on foot and ${word(DIG.other)} on wheels or tracks. Every level is a point of defence. One step, and all of it is gone. Hovercraft and mobile bridges don’t dig.`,
+        tr("Digging in", "Eingraben"),
+        (de
+          ? `Bleibt eine Landeinheit in deiner Bewegungsrunde stehen, gräbt sie sich um eine Stufe ein. Zu Fuß sind bis zu ${word(DIG.foot)} Stufen möglich, auf Rädern oder Ketten ${word(DIG.other)}. Jede Stufe gibt einen Verteidigungspunkt. Ein Schritt und alles ist weg. Luftkissenfahrzeuge und mobile Brücken graben sich nicht ein.`
+          : `A land unit that stays put while your side moves digs in: one level a round, up to ${word(DIG.foot)} on foot and ${word(DIG.other)} on wheels or tracks. Every level is a point of defence. One step, and all of it is gone. Hovercraft and mobile bridges don’t dig.`),
       ],
       [
-        "Experience",
-        `Every ${word(per)} points of damage a unit deals earn it a star, and a kill counts one point extra. A star adds ${HIT.star * 100}% attack and ${HIT.starD} defence. ${cap(word(top))} is the most, and from the third on the unit has a name.`,
-        "veteran rank",
+        tr("Experience", "Erfahrung"),
+        (de
+          ? `Für je ${word(per)} verursachte Schadenspunkte erhält eine Einheit einen Stern. Ein Abschuss zählt einen Punkt extra. Jeder Stern bringt ${HIT.star * 100} % mehr Angriff und ${String(HIT.starD).replace(".", ",")} zusätzliche Verteidigung. ${cap(word(top))} Sterne sind das Maximum. Ab dem dritten trägt die Einheit einen Namen.`
+          : `Every ${word(per)} points of damage a unit deals earn it a star, and a kill counts one point extra. A star adds ${HIT.star * 100}% attack and ${HIT.starD} defence. ${cap(word(top))} is the most, and from the third on the unit has a name.`),
+        tr("veteran rank", "Veteran Rang"),
       ],
       [
-        "Transports",
-        `An APC or a Skylifter takes ${word(UN.G.carry.n)} infantry units, a landing ship any ${word(UN.C.carry.n)} land units except a Behemoth or another transport. To board, move a unit onto the transport. Every round goes in this order: everybody boards, then the transport moves, then passengers get off. So give the transport its move first, then choose Unload and a free hex next to where it will stop. Lose the transport, and you lose everyone aboard.`,
-        "load loading unloading boarding embark disembark ferry carry carries carrying cargo ashore",
+        tr("Transports", "Transporte"),
+        (de
+          ? `Ein Transportpanzer oder Transportheli fasst ${word(UN.G.carry.n)} Infanterieeinheiten, ein Landungsschiff ${word(UN.C.carry.n)} beliebige Landeinheiten außer einem Behemoth oder einem weiteren Transporter. Zum Einsteigen ziehst du die Einheit auf den Transporter. Erst steigen alle ein, dann fährt der Transporter, anschließend steigen alle aus. Gib dem Transporter also zuerst sein Ziel. Wähle dann „Ausladen“ und ein freies Nachbarfeld am Ziel. Geht der Transporter verloren, verlierst du auch alle an Bord.`
+          : `An APC or a Skylifter takes ${word(UN.G.carry.n)} infantry units, a landing ship any ${word(UN.C.carry.n)} land units except a Behemoth or another transport. To board, move a unit onto the transport. Every round goes in this order: everybody boards, then the transport moves, then passengers get off. So give the transport its move first, then choose Unload and a free hex next to where it will stop. Lose the transport, and you lose everyone aboard.`),
+        tr("load loading unloading boarding embark disembark ferry carry carries carrying cargo ashore", "Beladen Einsteigen Ausladen Aussteigen Fähre Ladung Tragen"),
       ],
       [
-        "Zones of control",
-        "A move ends next to any armed enemy you can see on the ground or at sea. Whoever starts next to two of them has a single movement point. Aircraft fly on regardless.",
+        tr("Zones of control", "Kontrollzonen"),
+        tr("A move ends next to any armed enemy you can see on the ground or at sea. Whoever starts next to two of them has a single movement point. Aircraft fly on regardless.", "Neben einem sichtbaren bewaffneten Gegner an Land oder auf See endet dein Zug. Wer neben zweien startet, hat nur einen Bewegungspunkt. Flugzeuge fliegen einfach weiter."),
       ],
       [
-        "What both sides know",
-        "Fog hides units. It doesn’t hide who owns a building, which ruins have been searched, or where the supply crates come down.",
+        tr("What both sides know", "Was beide Seiten wissen"),
+        tr("Fog hides units. It doesn’t hide who owns a building, which ruins have been searched, or where the supply crates come down.", "Nebel verbirgt Einheiten. Wem Gebäude gehören, welche Ruinen durchsucht sind und wo Nachschub landet, sehen beide Seiten."),
       ],
       [
-        "Rescue",
-        "Some missions ask you to pull Pact squads out of the water. Move any unit next to them, onto dry ground. They leave the battle, and nobody minds.",
-        "save swim drown sailor",
+        tr("Rescue", "Rettung"),
+        tr("Some missions ask you to pull Pact squads out of the water. Move any unit next to them, onto dry ground. They leave the battle, and nobody minds.", "In einigen Missionen musst du Trupps des Pakts aus dem Wasser retten. Ziehe eine beliebige Einheit neben sie aufs Trockene. Sie verlassen das Gefecht und niemand hat etwas dagegen."),
+        tr("save swim drown sailor", "retten schwimmen ertrinken Matrose"),
       ],
     ];
     return (
       `<ol class="m-plates">${P.map(([h, pic, t], i) => `<li class="${["side", "wide", "", "", "side"][i]}" data-find>${i == 1 ? `<div><h3>${h}</h3><p>${t}</p></div>${pic}` : `${pic}<div><h3>${h}</h3><p>${t}</p></div>`}</li>`).join("")}</ol>` +
-      `<section class="m-fine" data-group><h2>The small print</h2>${entries(FINE)}</section>`
+      `<section class="m-fine" data-group><h2>${tr("The small print", "Das Kleingedruckte")}</h2>${entries(FINE)}</section>`
     );
   }
   // ---- Einheiten ----
   const KIND = Object.keys(CLS),
-    list = (l, w = "and") => (l.length > 1 ? l.slice(0, -1).join(", ") + ` ${w} ` + l[l.length - 1] : l[0] || "");
+    list = (l, w = tr("and", "und")) => (l.length > 1 ? l.slice(0, -1).join(", ") + ` ${w} ` + l[l.length - 1] : l[0] || "");
   // Eigenschaft in data.js oder eine Bedingung, und was dazu im Handbuch steht
   const TRAIT = [
-    ["cap", () => "Takes buildings."],
-    ["fix", () => "Repairs land units next to it, 2 HP a round."],
-    [(d) => d === UN.V, () => "Repairs aircraft next to it, 2 HP a round."],
-    ["carry", (d) => `Carries ${word(d.carry.n)} ${d.carry.cl == "i" ? "infantry" : "land"} ${d.carry.n == 1 ? "unit" : "units"}.`],
-    ["ind", (d) => (d.mr > 1 ? `Can’t fire at anything closer than ${d.mr} hexes.` : "Fires in an arc, over anything.")],
-    ["ag", () => "Against ground targets only at arm’s length."],
-    ["big", () => "Takes up two hexes."],
-    ["bridge", () => "Parks in shallow water and lets others drive across."],
-    ["det", (d) => `Hears submarines ${pl(d.det, "hex", "hexes")} away.`],
-    ["spot", () => `Artillery hits ${HIT.spot * 100}% harder within 2 hexes of it.`],
-    ["pio", () => "Takes harbours and oil rigs from the water."],
+    ["cap", () => tr("Takes buildings.", "Erobert Gebäude.")],
+    ["fix", () => tr("Repairs land units next to it, 2 HP a round.", "Repariert benachbarte Landeinheiten um 2 TP je Runde.")],
+    [(d) => d === UN.V, () => tr("Repairs aircraft next to it, 2 HP a round.", "Repariert benachbarte Flugzeuge um 2 TP je Runde.")],
+    ["carry", (d) => de ? `Transportiert ${word(d.carry.n)} ${d.carry.cl == "i" ? "Infanterie" : "Land"}einheit${d.carry.n == 1 ? "" : "en"}.` : `Carries ${word(d.carry.n)} ${d.carry.cl == "i" ? "infantry" : "land"} ${d.carry.n == 1 ? "unit" : "units"}.`],
+    ["ind", (d) => (d.mr > 1 ? (de ? `Feuert erst ab ${d.mr} Feldern Entfernung.` : `Can’t fire at anything closer than ${d.mr} hexes.`) : tr("Fires in an arc, over anything.", "Schießt im Bogen über Hindernisse."))],
+    ["ag", () => tr("Against ground targets only at arm’s length.", "Greift Bodenziele nur im Nahkampf an.")],
+    ["big", () => tr("Takes up two hexes.", "Belegt zwei Felder.")],
+    ["bridge", () => tr("Parks in shallow water and lets others drive across.", "Bildet im flachen Wasser eine Brücke für andere Einheiten.")],
+    ["det", (d) => (de ? `Ortet U-Boote aus ${pl(d.det, "hex", "hexes")} Entfernung.` : `Hears submarines ${pl(d.det, "hex", "hexes")} away.`)],
+    ["spot", () => (de
+      ? `Artillerie verursacht im Umkreis von zwei Feldern ${HIT.spot * 100} % mehr Schaden.`
+      : `Artillery hits ${HIT.spot * 100}% harder within 2 hexes of it.`)],
+    ["pio", () => tr("Takes harbours and oil rigs from the water.", "Erobert Häfen und Bohrinseln vom Wasser aus.")],
   ];
-  const MOVES = { swim: "Swims through shallow water.", hover: "Crosses flats and shallows, never floods.", sub: "Invisible without sonar. Deep water only, shallows at high tide." };
+  const MOVES = { swim: tr("Swims through shallow water.", "Schwimmt durch flaches Wasser."), hover: tr("Crosses flats and shallows, never floods.", "Überquert Watt und flaches Wasser bei jedem Pegel."), sub: tr("Invisible without sonar. Deep water only, shallows at high tide.", "Ohne Sonar unsichtbar. Nur in tiefem Wasser, bei Hochwasser auch im flachen.") };
   function unitCard(k) {
     const d = UN[k],
-      names = (f) => KIND.filter((_, i) => f(d.at[i])).map((c) => CLS[c]),
+      names = (f) => KIND.filter((_, i) => f(d.at[i])).map((c) => local(CLS[c])),
       top = Math.max(...d.at),
       good = names((v) => v >= Math.max(6, top - 2)),
       weak = names((v) => v > 0 && v < Math.min(5, top - 1)),
@@ -2319,60 +2366,60 @@ const Menu = (() => {
         .filter((x) => !UN[x].off && AT(x, k) >= 7)
         .sort((a, b) => AT(b, k) - AT(a, k) || UN[a].c - UN[b].c)
         .slice(0, 3)
-        .map((x) => UN[x].n.toLowerCase().replace(/^sam/, "SAM").replace(/^apc/, "APC")),
+        .map((x) => de ? local(UN[x].n) : UN[x].n.toLowerCase().replace(/^sam/, "SAM").replace(/^apc/, "APC")),
       say = TRAIT.filter(([f]) => (f.call ? f(d) : d[f])).map(([, f]) => f(d)).concat(MOVES[d.mc] || []);
     const stat = (n, v) => `<div><dt>${n}</dt><dd class="num">${v}</dd></div>`;
     return (
       `<li class="m-entry" data-find="${esc(CLS[d.cl])}" data-u="${k}">${pic(k, 1, 92)}<div><h3>${esc(d.n)}${d.off ? "" : `<span class="num">${num(d.c)}</span>`}</h3>` +
-      `<dl class="m-stats">${stat("Move", d.mv)}${stat("Range", d.mr > 1 ? `${d.mr}–${d.r}` : d.r)}${stat("Defence", d.d)}${stat("HP", d.hp)}${stat("Sight", d.vis)}</dl>` +
+      `<dl class="m-stats">${stat(tr("Move", "Zug"), d.mv)}${stat(tr("Range", "Reichweite"), d.mr > 1 ? `${d.mr}–${d.r}` : d.r)}${stat(tr("Defence", "Abwehr"), d.d)}${stat(tr("HP", "TP"), d.hp)}${stat(tr("Sight", "Sicht"), d.vis)}</dl>` +
       (d.armed
-        ? `<p>${good.length ? `Good against ${list(good)}.` : ""}${weak.length ? ` Weak against ${list(weak)}.` : ""}${none.length && none.length < 7 ? ` Can’t hit ${list(none, "or")}.` : ""}</p>`
-        : "<p>Unarmed.</p>") +
-      `${fear.length ? `<p>Fears the ${list(fear)}.</p>` : ""}${say.length ? `<p class="dim">${say.join(" ")}</p>` : ""}` +
-      (d.armed ? `<ul class="m-power" aria-label="Attack values">${KIND.map((c, i) => `<li${d.at[i] ? "" : ' class="nil"'} style="--v:${d.at[i] / 11}"><b class="num">${d.at[i] || "–"}</b><span>${cap(CLS[c])}</span></li>`).join("")}</ul>` : "") +
+        ? `<p>${good.length ? (de ? `Stark gegen ${list(good)}.` : `Good against ${list(good)}.`) : ""}${weak.length ? (de ? ` Schwach gegen ${list(weak)}.` : ` Weak against ${list(weak)}.`) : ""}${none.length && none.length < 7 ? `${tr(" Can’t hit ", " Kein Angriff möglich gegen ")}${list(none, tr("or", "oder"))}.` : ""}</p>`
+        : tr("<p>Unarmed.</p>", "<p>Unbewaffnet.</p>")) +
+      `${fear.length ? `<p>${tr("Fears the ", "Besonders gefährlich · ")}${list(fear)}.</p>` : ""}${say.length ? `<p class="dim">${say.join(" ")}</p>` : ""}` +
+      (d.armed ? `<ul class="m-power" aria-label="${tr("Attack values", "Angriffswerte")}">${KIND.map((c, i) => `<li${d.at[i] ? "" : ' class="nil"'} style="--v:${d.at[i] / 11}"><b class="num">${d.at[i] || "–"}</b><span>${cap(local(CLS[c]))}</span></li>`).join("")}</ul>` : "") +
       `</div></li>`
     );
   }
   function units() {
     const g = [
-      ["From the factory", (k) => YARD.F(UN[k]) && !UN[k].off],
-      ["From the airfield", (k) => YARD.A(UN[k]) && !UN[k].off],
-      ["From the harbour", (k) => YARD.P(UN[k]) && !UN[k].off],
-      ["Not for sale", (k) => UN[k].off],
+      [tr("From the factory", "Aus der Fabrik"), (k) => YARD.F(UN[k]) && !UN[k].off],
+      [tr("From the airfield", "Vom Flugplatz"), (k) => YARD.A(UN[k]) && !UN[k].off],
+      [tr("From the harbour", "Aus dem Hafen"), (k) => YARD.P(UN[k]) && !UN[k].off],
+      [tr("Not for sale", "Nicht zu kaufen"), (k) => UN[k].off],
     ];
     return (
-      `<p class="m-lead">Attack values run from 0 to 11 against each kind of target. Damage is that value, scaled by the health of the attacker, minus half the defender’s defence and cover.</p>` +
+      `<p class="m-lead">${tr("Attack values run from 0 to 11 against each kind of target. Damage is that value, scaled by the health of the attacker, minus half the defender’s defence and cover.", "Je nach Ziel liegen die Angriffswerte zwischen 0 und 11. Die verbleibenden Trefferpunkte des Angreifers bestimmen, wie viel davon als Schaden ankommt. Abgezogen wird die Hälfte der gegnerischen Verteidigung samt Deckung.")}</p>` +
       g.map(([h, f]) => `<section data-group><h2>${h}</h2><ul class="m-entries">${Object.keys(UN).filter(f).map(unitCard).join("")}</ul></section>`).join("")
     );
   }
   // ---- Gelände, Gezeiten, Wetter ----
   function ground() {
-    const kinds = [["foot", "Foot"], ["wheel", "Wheels"], ["track", "Tracks"], ["hover", "Hover"], ["sea", "Ships"]],
+    const kinds = [["foot", tr("Foot", "Zu Fuß")], ["wheel", tr("Wheels", "Räder")], ["track", tr("Tracks", "Ketten")], ["hover", tr("Hover", "Luftkissen")], ["sea", tr("Ships", "Schiffe")]],
       SAY = {
-        s: "Only at low tide. The rest of the time it is shallow water.",
-        b: "Under water at high tide.",
-        R: "Infantry can search each ruin once. Money, militia, a relic, or an ambush.",
-        L: "Sees far through fog. Scores points in Domination.",
-        F: "Builds land units.",
-        A: "Builds and repairs aircraft.",
-        P: "Builds and repairs ships.",
-        H: "Lose it and you lose.",
-        O: "Taken from the water by a pioneer ship.",
-        m: "Infantry sees two hexes further from up here.",
-        f: "Hides infantry in the fog of war.",
-        c: "Hides infantry in the fog of war, and pays for the war.",
+        s: tr("Only at low tide. The rest of the time it is shallow water.", "Nur bei Niedrigwasser trocken, sonst flaches Wasser."),
+        b: tr("Under water at high tide.", "Bei Hochwasser überflutet."),
+        R: tr("Infantry can search each ruin once. Money, militia, a relic, or an ambush.", "Infanterie kann jede Ruine einmal durchsuchen. Dort warten Geld, Miliz, ein Relikt oder ein Hinterhalt."),
+        L: tr("Sees far through fog. Scores points in Domination.", "Sieht weit durch den Nebel. Bringt Punkte bei Vorherrschaft."),
+        F: tr("Builds land units.", "Baut Landeinheiten."),
+        A: tr("Builds and repairs aircraft.", "Baut und repariert Flugzeuge."),
+        P: tr("Builds and repairs ships.", "Baut und repariert Schiffe."),
+        H: tr("Lose it and you lose.", "Wenn es fällt, verlierst du."),
+        O: tr("Taken from the water by a pioneer ship.", "Ein Pionierschiff kann sie vom Wasser aus erobern."),
+        m: tr("Infantry sees two hexes further from up here.", "Von hier oben sieht Infanterie zwei Felder weiter."),
+        f: tr("Hides infantry in the fog of war.", "Verbirgt Infanterie im Kriegsnebel."),
+        c: tr("Hides infantry in the fog of war, and pays for the war.", "Verbirgt Infanterie im Kriegsnebel und finanziert den Krieg."),
       };
     const rows = Object.keys(TR).map(
       (k) =>
-        `<tr data-find><th scope="row"><i class="sw" style="--c:${TINT[k] || "#dcc88f"}"></i>${TR[k].n}</th><td class="num">${TR[k].d || "–"}</td><td class="num">${TR[k].inc || "–"}</td>${kinds
+        `<tr data-find><th scope="row"><i class="sw" style="--c:${TINT[k] || "#dcc88f"}"></i>${local(TR[k].n)}</th><td class="num">${TR[k].d || "–"}</td><td class="num">${TR[k].inc || "–"}</td>${kinds
           .map(([m]) => `<td class="num">${(MC[m][k] ?? 99) < 90 ? MC[m][k] : "–"}</td>`)
           .join("")}<td class="say">${SAY[k] || ""}</td></tr>`,
     );
     return (
-      `<p class="m-lead">Cover is added to the defence of whoever stands there. Aircraft get none and need none.</p><div class="m-wide-table scroll" tabindex="-1"><table><thead><tr><th scope="col">Ground</th><th scope="col">Cover</th><th scope="col">Income</th>${kinds
+      `<p class="m-lead">${tr("Cover is added to the defence of whoever stands there. Aircraft get none and need none.", "Die Deckung erhöht die Verteidigung auf dem Feld. Flugzeuge haben und brauchen keine Deckung.")}</p><div class="m-wide-table scroll" tabindex="-1"><table><thead><tr><th scope="col">${tr("Ground", "Gelände")}</th><th scope="col">${tr("Cover", "Deckung")}</th><th scope="col">${tr("Income", "Einkommen")}</th>${kinds
         .map((x) => `<th scope="col">${x[1]}</th>`)
-        .join("")}<th scope="col"><span class="sr">Notes</span></th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` +
-      `<p>The columns under the vehicles are the movement points one hex costs. On roads, wheels and tracks pay ${ROAD}.</p>`
+        .join("")}<th scope="col"><span class="sr">${tr("Notes", "Hinweise")}</span></th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` +
+      `<p>${tr("The columns under the vehicles are the movement points one hex costs. On roads, wheels and tracks pay ", "Die Spalten unter den Fahrzeugen zeigen, wie viele Bewegungspunkte ein Feld kostet. Auf Straßen kosten Räder und Ketten ")}${ROAD}.</p>`
     );
   }
   function tideChapter() {
@@ -2380,14 +2427,20 @@ const Menu = (() => {
       len = TIDES.loop.reduce((a, x) => a + x[1], 0),
       intro = TIDES.intro.reduce((a, x) => a + x[1], 0);
     return (
-      `<p class="m-lead">The moon came closer forty years ago. Since then the tide turns in hours, and it keeps to the table.</p>${tides(S, 28)}` +
-      `<p>On the chart above the battlefield, the red dot marks the current tide. Underlined rounds are yours to move. Select the curve for the full table. On wide screens, select Show flats or Show beaches to see which hexes the tide will change.</p>` +
-      `<p>The usual table: ${TIDES.loop.map(([v, n]) => `${pl(n, "round")} of ${TIDEN[v].toLowerCase()}`).join(", ")}. Then again, every ${len} rounds. The first ${word(intro)} rounds of a battle are calm. Some charts have a table of their own.</p>` +
+      `<p class="m-lead">${tr("The moon came closer forty years ago. Since then the tide turns in hours, and it keeps to the table.", "Vor vierzig Jahren kam der Mond näher. Seither ändern sich die Gezeiten binnen Stunden, genau nach Plan.")}</p>${tides(S, 28)}` +
+      `<p>${tr("On the chart above the battlefield, the red dot marks the current tide. Underlined rounds are yours to move. Select the curve for the full table. On wide screens, select Show flats or Show beaches to see which hexes the tide will change.", "Der rote Punkt auf der Kurve über dem Schlachtfeld zeigt den aktuellen Pegel. In den unterstrichenen Runden ziehst du. Wähle die Kurve für die ganze Gezeitentafel. Auf breiten Bildschirmen markieren „Watt zeigen“ und „Strand zeigen“ die Felder, die sich mit dem Pegel ändern.")}</p>` +
+      `<p>${tr("The usual table: ", "So wechseln die Pegel · ")}${TIDES.loop.map(([v, n]) => (de
+        ? `${pl(n, "round")} ${local(TIDEN[v])}`
+        : `${pl(n, "round")} of ${TIDEN[v].toLowerCase()}`)).join(", ")}${tr(". Then again, every ", ". Der Zyklus wiederholt sich alle ")}${len}${tr(" rounds. The first ", " Runden. Die ersten ")}${word(intro)}${tr(" rounds of a battle are calm. Some charts have a table of their own.", " Runden eines Gefechts sind ruhig. Manche Karten haben ihre eigene Gezeitentafel.")}</p>` +
       `<dl class="m-list">` +
       [
-        ["Low tide", `The tidal flats fall dry. Land units cross them. Ships on them run aground: they can’t move, and everybody hits them ${HIT.aground * 100}% harder.`],
-        ["Mid tide", "Flats are shallow water. Beaches are beaches."],
-        ["High tide", `Beaches and flats are under water. Land units caught there can’t fight, wade one hex a round, and lose ${FLOOD} HP in every round you move, even standing still. Submarines slip into the shallows.`],
+        [tr("Low tide", "Niedrigwasser"), (de
+          ? `Das Watt fällt trocken. Landeinheiten können es überqueren. Schiffe laufen auf Grund, sitzen fest und erleiden ${HIT.aground * 100} % mehr Schaden.`
+          : `The tidal flats fall dry. Land units cross them. Ships on them run aground: they can’t move, and everybody hits them ${HIT.aground * 100}% harder.`)],
+        [tr("Mid tide", "Mittelwasser"), tr("Flats are shallow water. Beaches are beaches.", "Das Watt wird zu flachem Wasser. Strände bleiben trocken.")],
+        [tr("High tide", "Hochwasser"), (de
+          ? `Strände und Watt sind überflutet. Landeinheiten im Wasser können nicht kämpfen, waten nur ein Feld pro Runde und verlieren ${FLOOD} TP in jeder Bewegungsrunde, auch im Stand. U-Boote gelangen ins flache Wasser.`
+          : `Beaches and flats are under water. Land units caught there can’t fight, wade one hex a round, and lose ${FLOOD} HP in every round you move, even standing still. Submarines slip into the shallows.`)],
       ]
         .map(([a, b]) => `<div data-find><dt>${a}</dt><dd>${b}</dd></div>`)
         .join("") +
@@ -2395,31 +2448,31 @@ const Menu = (() => {
     );
   }
   function weather() {
-    const where = (k) => Object.keys(BIOME).filter((b) => BIOME[b].wx[k]).map((b) => BIOME[b].n.toLowerCase());
+    const where = (k) => Object.keys(BIOME).filter((b) => BIOME[b].wx[k]).map((b) => de ? local(BIOME[b].n) : BIOME[b].n.toLowerCase());
     return (
-      `<p class="m-lead">The forecast shows the next change. It is right more often than any forecast you know.</p><dl class="m-list">` +
+      `<p class="m-lead">${tr("The forecast shows the next change. It is right more often than any forecast you know.", "Die Vorhersage zeigt den nächsten Wetterwechsel. Sie stimmt öfter als jede, die du kennst.")}</p><dl class="m-list">` +
       Object.keys(WX)
-        .map((k) => `<div data-find><dt>${ic("wx-" + k)}${WX[k].n}</dt><dd>${WX[k].d.replace(/-(\d)/g, "−$1")} <span class="dim">${where(k).length == Object.keys(BIOME).length ? "Everywhere." : `Seen on ${list(where(k))} charts.`}</span></dd></div>`)
+        .map((k) => `<div data-find><dt>${ic("wx-" + k)}${local(WX[k].n)}</dt><dd>${local(WX[k].d).replace(/-(\d)/g, "−$1")} <span class="dim">${where(k).length == Object.keys(BIOME).length ? tr("Everywhere.", "Überall.") : (de ? `Hier zu finden · ${list(where(k))}.` : `Seen on ${list(where(k))} charts.`)}</span></dd></div>`)
         .join("") +
-      `<div data-find><dt>${ic("night")}Night</dt><dd>${cap(word(NIGHT[1] - NIGHT[0]))} of the ${DAY} rounds of a day are dark. Everybody sees one hex less.</dd></div></dl>`
+      `<div data-find><dt>${ic("night")}${tr("Night", "Nacht")}</dt><dd>${cap(word(NIGHT[1] - NIGHT[0]))}${tr(" of the ", " von ")}${DAY}${tr(" rounds of a day are dark. Everybody sees one hex less.", " Runden eines Tages sind dunkel. Alle sehen ein Feld weniger weit.")}</dd></div></dl>`
     );
   }
   const staff = () =>
-    `<p class="m-lead">Your commander collects command points: a little every round, more for every hit given and taken. The most you can keep is ${CPMAX}. In a skirmish against the computer each of them also fights in a way of their own.</p><ul class="m-dossiers">${Object.keys(CO)
+    `<p class="m-lead">${tr("Your commander collects command points: a little every round, more for every hit given and taken. The most you can keep is ", "Dein Kommandant sammelt jede Runde einige Kommandopunkte und erhält für jeden ausgeteilten oder eingesteckten Treffer weitere. Du kannst höchstens ")}${CPMAX}${tr(". In a skirmish against the computer each of them also fights in a way of their own.", " KP ansparen. Im Gefecht gegen den Computer hat jeder Kommandant seinen eigenen Kampfstil.")}</p><ul class="m-dossiers">${Object.keys(CO)
       .map(
         (k) =>
-          `<li data-find>${photo(k)}<div><h3>${esc(CO[k].n)}</h3><p class="dim">${esc(CO[k].rank)}, ${FACTION[CO[k].f].n}. “${esc(CO[k].t)}”</p><p>${esc(CO[k].bio)}</p><p><b>${esc(CO[k].pd)}</b></p><p>As your opponent: ${esc(CO[k].way[0].toLowerCase() + CO[k].way.slice(1))}</p>` +
-          `<ul class="m-powers">${CO[k].pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)} <span class="dim">Use it ${ROLE[w.role]}.</span></span></li>`).join("")}</ul></div></li>`,
+          `<li data-find>${photo(k)}<div><h3>${esc(CO[k].n)}</h3><p class="dim">${esc(CO[k].rank)}, ${local(FACTION[CO[k].f].n)}. “${esc(CO[k].t)}”</p><p>${esc(CO[k].bio)}</p><p><b>${esc(CO[k].pd)}</b></p><p>${tr("As your opponent: ", "Als Gegner · ")}${esc(de ? CO[k].way : CO[k].way[0].toLowerCase() + CO[k].way.slice(1))}</p>` +
+          `<ul class="m-powers">${CO[k].pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)} <span class="dim">${tr("Use it ", "Verfügbar ")}${ROLE[w.role]}.</span></span></li>`).join("")}</ul></div></li>`,
       )
       .join("")}</ul>`;
   // Was auf der Karte zu sehen ist und was der Rechner einem abnimmt: [Überschrift, Text, weitere Suchwörter]
   const CHART = [
-    ["Blue and orange", "Blue hexes are as far as the unit you picked can go. Pick one of theirs, and its reach shows in orange.", "range color colour move"],
-    ["Dashed brass", "The ground your mission is about, or the people it wants you to fetch. It doesn’t say you can get there this round.", "objective goal zone marked"],
-    ["A hex that won’t do", "Pick one nearby, and the unit stays picked while a line tells you why: too far, too dry, somebody in the way. Pick it again to look at the ground itself.", "reach select tap"],
-    ["Staying put", "S, or “Stay put” on the card of a unit, means it: nobody asks about that unit again this round. When you strike, the same key makes it hold its fire. Land units that stay put dig in.", "wait hold sleep fortify skip idle"],
-    ["The staff", "T, or the button that says “Fill in”, finds orders for the units that have none, or lets them stay where they are. Yours stand, and nothing gets bought.", "missing auto automatic"],
-    ["Empty rounds", "Against the computer, a round with nothing to order runs on by itself after a moment. Any key or touch stops that. “Skip empty rounds” in the settings turns it off.", "wait commit"],
+    [tr("Blue and orange", "Blau und Orange"), tr("Blue hexes are as far as the unit you picked can go. Pick one of theirs, and its reach shows in orange.", "Blaue Felder zeigen, wie weit deine ausgewählte Einheit ziehen kann. Wählst du eine gegnerische Einheit, erscheint ihr Bewegungsradius in Orange."), tr("range color colour move", "Reichweite Farbe Bewegung")],
+    [tr("Dashed brass", "Messinggelbe Striche"), tr("The ground your mission is about, or the people it wants you to fetch. It doesn’t say you can get there this round.", "Sie markieren das Zielgebiet deiner Mission oder die Leute, die du abholen sollst. Ob du sie in dieser Runde erreichst, sagen sie nicht."), tr("objective goal zone marked", "Ziel Zone Markierung")],
+    [tr("A hex that won’t do", "Wenn ein Feld nicht geht"), tr("Pick one nearby, and the unit stays picked while a line tells you why: too far, too dry, somebody in the way. Pick it again to look at the ground itself.", "Wählst du ein unerreichbares Feld in der Nähe, bleibt die Einheit ausgewählt. Ein Hinweis nennt den Grund. Vielleicht ist es zu weit, zu trocken oder jemand steht im Weg. Wähle es erneut, um das Gelände zu prüfen."), tr("reach select tap", "Reichweite Auswahl Antippen")],
+    [tr("Staying put", "Bleiben"), tr("S, or “Stay put” on the card of a unit, means it: nobody asks about that unit again this round. When you strike, the same key makes it hold its fire. Land units that stay put dig in.", "Mit S oder „Bleiben“ auf der Einheitenkarte ist für diese Runde alles geklärt. In deiner Angriffsrunde hält dieselbe Taste das Feuer zurück. Landeinheiten, die bleiben, graben sich ein."), tr("wait hold sleep fortify skip idle", "warten halten schlafen eingraben überspringen ruhen")],
+    [tr("The staff", "Der Stab"), tr("T, or the button that says “Fill in”, finds orders for the units that have none, or lets them stay where they are. Yours stand, and nothing gets bought.", "Mit T oder „Ergänzen“ gibt der Stab Einheiten ohne Befehl eine Aufgabe oder lässt sie stehen. Deine Befehle bleiben bestehen, der Stab kauft nichts."), tr("missing auto automatic", "fehlen automatisch")],
+    [tr("Empty rounds", "Leere Runden"), tr("Against the computer, a round with nothing to order runs on by itself after a moment. Any key or touch stops that. “Skip empty rounds” in the settings turns it off.", "Gegen den Computer läuft eine Runde ohne mögliche Befehle nach einem Moment automatisch weiter. Jede Taste oder Berührung hält das an. In den Einstellungen kannst du „Leere Runden überspringen“ ausschalten."), tr("wait commit", "warten bestätigen")],
   ];
   /** Zwei an einer Tastatur: wer welche Tasten hat. */
   function hands() {
@@ -2429,52 +2482,52 @@ const Menu = (() => {
       both = (t, s, c) => line(`${t}<small>${s}</small>`, (k) => `${kbd([k.go])}<i>+</i>${kbd([k[c]])}`);
     if (!a) return "";
     return (
-      `<section class="m-fine" data-group id="m-two"><h2>Two players, one keyboard</h2>` +
-      `<p>Each of you has half the screen, and both plan at the same time: one moves, the other attacks. When both are ready, the round is played. Then you swap roles.</p>` +
-      `<div class="m-wide-table scroll" tabindex="-1"><table class="m-hands"><thead><tr><th scope="col"><span class="sr">What it does</span></th><th scope="col">Player 1, left</th><th scope="col">Player 2, right</th></tr></thead><tbody>` +
-      row("Move the cursor", "up", "left", "down", "right") +
-      row("Select, give the order", "go") +
-      both("Move or attack", "with this unit, or the next one without orders", "up") +
-      both("Build, repair, unload, withdraw", "or, with none of that at hand, all commands", "left") +
-      both("Ready", "or, with something selected, one step back", "right") +
-      both("Whole map", "and back in, wherever the cursor is", "down") +
-      `</tbody></table></div><p data-find>Hold ${kbd([a.go])} or ${kbd([b.go])}, and a wheel round the cursor shows what each direction does right now. It stays until you choose. Tap the key again to close it.</p>` +
-      `<p data-find>Two direction keys at once take the cursor along the diagonal. Player 2 can use the number pad instead: ${kbd(["0"])} and ${kbd(["5"])} do what ${kbd([b.go])} does. ${kbd(["Esc"])} pauses for both.</p></section>`
+      `<section class="m-fine" data-group id="m-two"><h2>${tr("Two players, one keyboard", "Zwei Spieler, eine Tastatur")}</h2>` +
+      `<p>${tr("Each of you has half the screen, and both plan at the same time: one moves, the other attacks. When both are ready, the round is played. Then you swap roles.", "Jeder hat einen halben Bildschirm. Ihr plant gleichzeitig, einer zieht, der andere greift an. Sobald beide bereit sind, läuft die Runde ab. Dann tauscht ihr die Rollen.")}</p>` +
+      `<div class="m-wide-table scroll" tabindex="-1"><table class="m-hands"><thead><tr><th scope="col"><span class="sr">${tr("What it does", "Funktion")}</span></th><th scope="col">${tr("Player 1, left", "Spieler 1, links")}</th><th scope="col">${tr("Player 2, right", "Spieler 2, rechts")}</th></tr></thead><tbody>` +
+      row(tr("Move the cursor", "Zeiger bewegen"), "up", "left", "down", "right") +
+      row(tr("Select, give the order", "Auswählen, Befehl geben"), "go") +
+      both(tr("Move or attack", "Ziehen oder angreifen"), tr("with this unit, or the next one without orders", "mit dieser Einheit oder der nächsten ohne Befehl"), "up") +
+      both(tr("Build, repair, unload, withdraw", "Bauen, reparieren, ausladen, zurückziehen"), tr("or, with none of that at hand, all commands", "sonst alle Befehle anzeigen"), "left") +
+      both(tr("Ready", "Bereit"), tr("or, with something selected, one step back", "bei einer Auswahl einen Schritt zurück"), "right") +
+      both(tr("Whole map", "Ganze Karte"), tr("and back in, wherever the cursor is", "und am Zeiger wieder hineinzoomen"), "down") +
+      `</tbody></table></div><p data-find>${tr("Hold ", "Halte ")}${kbd([a.go])}${tr(" or ", " oder ")}${kbd([b.go])}${tr(", and a wheel round the cursor shows what each direction does right now. It stays until you choose. Tap the key again to close it.", " gedrückt. Ein Rad um den Zeiger zeigt dir die aktuellen Funktionen der Richtungen. Es bleibt bis zur Auswahl stehen. Drücke die Taste zum Schließen erneut.")}</p>` +
+      `<p data-find>${tr("Two direction keys at once take the cursor along the diagonal. Player 2 can use the number pad instead: ", "Mit zwei Richtungstasten zugleich bewegst du den Zeiger diagonal. Spieler 2 kann auch den Ziffernblock verwenden. ")}${kbd(["0"])}${tr(" and ", " und ")}${kbd(["5"])}${tr(" do what ", " funktionieren wie ")}${kbd([b.go])}${tr(" does. ", " . ")}${kbd(["Esc"])}${tr(" pauses for both.", " pausiert für beide.")}</p></section>`
     );
   }
   const keysPage = () => {
     const l = typeof Input == "undefined" ? [] : Input.KEYS;
     return (
-      `<p class="m-lead">Everything works with the mouse, a finger or the keyboard. A gamepad does too: in the menus, the left stick picks and adjusts, the right one scrolls. Two players at one screen share the keyboard.</p>` +
-      `<section class="m-fine" data-group><h2>On the chart</h2>${entries(CHART)}</section>` +
-      `<section class="m-fine" data-group><h2>Keys</h2><dl class="m-keys">${l
-        .map(([k, d]) => `<div data-find><dt>${esc(k).replace(/(Ctrl [A-Z]|Shift [A-Z]|Arrow keys|Enter|Space|Tab|Esc|\b[A-Z]\b|\b\d\b|[+−,.](?= and|$))/g, "<kbd>$1</kbd>")}</dt><dd>${esc(d)}</dd></div>`)
+      `<p class="m-lead">${tr("Everything works with the mouse, a finger or the keyboard. A gamepad does too: in the menus, the left stick picks and adjusts, the right one scrolls. Two players at one screen share the keyboard.", "Du kannst alles mit Maus, Finger, Tastatur oder Gamepad steuern. In den Menüs wählst du mit dem linken Stick aus und stellst Werte ein. Mit dem rechten scrollst du. Zu zweit am selben Bildschirm teilt ihr euch die Tastatur.")}</p>` +
+      `<section class="m-fine" data-group><h2>${tr("On the chart", "Auf der Karte")}</h2>${entries(CHART)}</section>` +
+      `<section class="m-fine" data-group><h2>${tr("Keys", "Tasten")}</h2><dl class="m-keys">${l
+        .map(([k, d]) => `<div data-find><dt>${esc(k).replace(/(Strg [A-Z]|Umschalt [A-Z]|Pfeiltasten|Eingabetaste|Leertaste|Ctrl [A-Z]|Shift [A-Z]|Arrow keys|Enter|Space|Tab|Esc|\b[A-Z]\b|\b\d\b|[+−,.](?= and| und|$))/g, "<kbd>$1</kbd>")}</dt><dd>${esc(d)}</dd></div>`)
         .join("")}</dl></section>` +
       hands()
     );
   };
   const BOOK = [
-    ["basics", "First steps", plates],
-    ["units", "Units", units],
-    ["ground", "Ground", ground],
-    ["tides", "Tides", tideChapter],
-    ["weather", "Weather", weather],
-    ["staff", "Commanders", staff],
-    ["keys", "Controls", keysPage],
+    ["basics", tr("First steps", "Erste Schritte"), plates],
+    ["units", tr("Units", "Einheiten"), units],
+    ["ground", tr("Ground", "Gelände"), ground],
+    ["tides", tr("Tides", "Gezeiten"), tideChapter],
+    ["weather", tr("Weather", "Wetter"), weather],
+    ["staff", tr("Commanders", "Kommandanten"), staff],
+    ["keys", tr("Controls", "Steuerung"), keysPage],
   ];
   let leaf = "basics";
   PAGES.manual = {
-    label: "Field manual",
+    label: tr("Field manual", "Handbuch"),
     up: "title",
     /** arg: ein Kapitel oder „two“, die Tasten für zwei. */
     html(arg) {
       if (BOOK.some((b) => b[0] == arg)) leaf = arg;
       if (arg == "two") leaf = "keys";
       return (
-        `<div class="m-desk m-manual"><header class="m-bar">${upTo("Back")}<h1>Field manual</h1>` +
-        `<input type="search" id="m-find" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" data-k="find"></header>` +
-        `<nav class="m-index m-tabs scroll" role="tablist" aria-label="Chapters" aria-orientation="vertical">${BOOK.map(([k, n]) => `<button role="tab" id="t-${k}" aria-controls="b-${k}" data-do="tab" data-v="${k}" data-k="tab-${k}" data-s="page"><b>${n}</b></button>`).join("")}</nav>` +
-        `<article class="m-pagee sheet scroll" tabindex="0" aria-label="Chapter">${BOOK.map(([k, n]) => `<section role="tabpanel" id="b-${k}" aria-labelledby="t-${k}" class="m-chapter"></section>`).join("")}<p class="m-none" hidden></p></article></div>`
+        `<div class="m-desk m-manual"><header class="m-bar">${upTo(tr("Back", "Zurück"))}<h1>${tr("Field manual", "Handbuch")}</h1>` +
+        `<input type="search" id="m-find" placeholder="${tr("Search the manual", "Handbuch durchsuchen")}" aria-label="${tr("Search the manual", "Handbuch durchsuchen")}" autocomplete="off" spellcheck="false" data-k="find"></header>` +
+        `<nav class="m-index m-tabs scroll" role="tablist" aria-label="${tr("Chapters", "Kapitel")}" aria-orientation="vertical">${BOOK.map(([k, n]) => `<button role="tab" id="t-${k}" aria-controls="b-${k}" data-do="tab" data-v="${k}" data-k="tab-${k}" data-s="page"><b>${n}</b></button>`).join("")}</nav>` +
+        `<article class="m-pagee sheet scroll" tabindex="0" aria-label="${tr("Chapter", "Kapitel")}">${BOOK.map(([k, n]) => `<section role="tabpanel" id="b-${k}" aria-labelledby="t-${k}" class="m-chapter"></section>`).join("")}<p class="m-none" hidden></p></article></div>`
       );
     },
     ready(arg) {
@@ -2548,7 +2601,9 @@ const Menu = (() => {
       $("#t-" + k).setAttribute("aria-selected", !!m);
     }
     none.hidden = !!n;
-    none.textContent = n ? "" : `Nothing in here about “${q.trim()}”. The enemy may know more.`;
+    none.textContent = n ? "" : (de
+      ? `Kein Eintrag zu „${q.trim()}“. Vielleicht weiß der Gegner mehr.`
+      : `Nothing in here about “${q.trim()}”. The enemy may know more.`);
     $(".m-pagee").scrollTop = 0;
   }
 
@@ -2556,43 +2611,43 @@ const Menu = (() => {
   // [Schlüssel, Beschriftung, Erklärung, Art]: Werteliste = Auswahl, "%" = Regler, "?" = Schalter
   const OPTS = [
     [
-      "Picture",
+      tr("Picture", "Bild"),
       [
-        ["gfx", "Graphics", "Auto finds what runs smoothly on this device.", [["auto", "Auto"], ["low", "Low"], ["mid", "Medium"], ["high", "High"], ["ultra", "Ultra"]]],
-        ["view", "Map", "The flat chart runs on anything. Auto takes it when the table is too slow.", [["auto", "Auto"], ["3d", "Model table"], ["2d", "Flat chart"]]],
-        ["scenes", "Battle scenes", "Close-ups when units fight.", [["all", "Every fight"], ["key", "Only the big ones"], ["off", "None"]]],
-        ["lens", "Film effects", "Soft focus, motion blur and a little grain.", "?"],
-        ["grid", "Hex lines", "Thin lines between the hexes.", "?"],
-        ["fps", "Frame rate", "Pictures per second, in the corner of the screen.", "?"],
+        ["gfx", tr("Graphics", "Grafik"), tr("Auto finds what runs smoothly on this device.", "„Auto“ wählt eine Stufe, die auf diesem Gerät flüssig läuft."), [["auto", "Auto"], ["low", tr("Low", "Niedrig")], ["mid", tr("Medium", "Mittel")], ["high", tr("High", "Hoch")], ["ultra", "Ultra"]]],
+        ["view", tr("Map", "Karte"), tr("The flat chart runs on anything. Auto takes it when the table is too slow.", "Die flache Karte läuft überall. „Auto“ wählt sie, wenn der Kartentisch zu langsam ist."), [["auto", "Auto"], ["3d", tr("Model table", "Kartentisch")], ["2d", tr("Flat chart", "Flache Karte")]]],
+        ["scenes", tr("Battle scenes", "Kampfszenen"), tr("Close-ups when units fight.", "Nahaufnahmen im Kampf."), [["all", tr("Every fight", "Alle Kämpfe")], ["key", tr("Only the big ones", "Nur wichtige")], ["off", tr("None", "Keine")]]],
+        ["lens", tr("Film effects", "Filmeffekte"), tr("Soft focus, motion blur and a little grain.", "Weichzeichnung, Bewegungsunschärfe und etwas Körnung."), "?"],
+        ["grid", tr("Hex lines", "Feldgrenzen"), tr("Thin lines between the hexes.", "Dünne Linien zwischen den Feldern."), "?"],
+        ["fps", tr("Frame rate", "Bildrate"), tr("Pictures per second, in the corner of the screen.", "Bilder pro Sekunde in der Bildschirmecke anzeigen."), "?"],
       ],
     ],
     [
-      "Sound",
+      tr("Sound", "Ton"),
       [
-        ["music", "Music", "", "%"],
-        ["sfx", "Effects", "", "%"],
-        ["amb", "Sea and weather", "", "%"],
+        ["music", tr("Music", "Musik"), "", "%"],
+        ["sfx", tr("Effects", "Effekte"), "", "%"],
+        ["amb", tr("Sea and weather", "Meer und Wetter"), "", "%"],
       ],
     ],
     [
-      "Play",
+      tr("Play", "Spiel"),
       [
-        ["speed", "Speed of a round", "How fast the orders are played out.", [[1, "1×"], [1.5, "1.5×"], [2, "2×"], [3, "3×"]]],
-        ["confirm", "Ask before committing", "When units are still without orders.", "?"],
-        ["flow", "Skip empty rounds", "Rounds with nothing to order run on by themselves. Any key or touch stops that.", "?"],
-        ["rounds", "Two players watch a round", "Together, or each in their own half. In fog it is always halves.", [["whole", "Whole screen"], ["halves", "Halves"]]],
-        ["hints", "Hints", "Finch explains things as they come up.", "?"],
-        ["edge", "Scroll at the edge", "Push the map with the mouse at the screen’s edge.", "?"],
-        ["count", "Anonymous play counter", "Counts starts and battles, nothing about you.", "?"],
+        ["speed", tr("Speed of a round", "Rundentempo"), tr("How fast the orders are played out.", "So schnell werden Befehle ausgeführt."), [[1, "1×"], [1.5, tr("1.5×", "1,5×")], [2, "2×"], [3, "3×"]]],
+        ["confirm", tr("Ask before committing", "Vor Abschluss fragen"), tr("When units are still without orders.", "Wenn Einheiten noch keine Befehle haben."), "?"],
+        ["flow", tr("Skip empty rounds", "Leere Runden überspringen"), tr("Rounds with nothing to order run on by themselves. Any key or touch stops that.", "Runden ohne mögliche Befehle laufen automatisch weiter. Jede Taste oder Berührung hält das an."), "?"],
+        ["rounds", tr("Two players watch a round", "Runden zu zweit ansehen"), tr("Together, or each in their own half. In fog it is always halves.", "Gemeinsam oder jeder auf seiner Hälfte. Bei Kriegsnebel immer getrennt."), [["whole", tr("Whole screen", "Gemeinsam")], ["halves", tr("Halves", "Geteilt")]]],
+        ["hints", tr("Hints", "Tipps"), tr("Finch explains things as they come up.", "Finch erklärt dir Neues, sobald es auftaucht."), "?"],
+        ["edge", tr("Scroll at the edge", "Am Rand scrollen"), tr("Push the map with the mouse at the screen’s edge.", "Bewege die Maus zum Bildschirmrand, um die Karte zu verschieben."), "?"],
+        ["count", tr("Anonymous play counter", "Anonyme Spielstatistik"), tr("Counts starts and battles, nothing about you.", "Zählt Starts und Gefechte, erfasst keine persönlichen Daten."), "?"],
       ],
     ],
     [
-      "Comfort",
+      tr("Comfort", "Bedienung"),
       [
-        ["scale", "Size of text and buttons", "", [[0.9, "Small"], [1, "Normal"], [1.15, "Large"], [1.3, "Largest"]]],
-        ["shake", "Camera shake", "When something heavy goes off.", "?"],
-        ["calm", "Less motion", "No slides, no shakes, quick cuts.", "?"],
-        ["cb", "Red-green colours", "Stronger contrast between the two sides.", "?"],
+        ["scale", tr("Size of text and buttons", "Schrift und Schaltflächen"), "", [[0.9, tr("Small", "Klein")], [1, "Normal"], [1.15, tr("Large", "Groß")], [1.3, tr("Largest", "Sehr groß")]]],
+        ["shake", tr("Camera shake", "Kamerawackeln"), tr("When something heavy goes off.", "Wenn schweres Geschütz auffährt."), "?"],
+        ["calm", tr("Less motion", "Weniger Bewegung"), tr("No slides, no shakes, quick cuts.", "Keine Schwenks, kein Wackeln, kurze Übergänge."), "?"],
+        ["cb", tr("Red-green colours", "Rot-Grün-Schwäche"), tr("Stronger contrast between the two sides.", "Stärkerer Kontrast zwischen beiden Seiten."), "?"],
       ],
     ],
   ];
@@ -2602,26 +2657,27 @@ const Menu = (() => {
     if (t == "%")
       return `<div class="m-opt"><label for="${id}">${n}</label><div class="m-slide"><input type="range" id="${id}" min="0" max="100" step="5" value="${Math.round(v * 100)}" data-opt="${k}" style="--v:${v}"><output class="num" for="${id}">${Math.round(v * 100)}</output></div></div>`;
     if (t == "?")
-      return `<div class="m-opt"><span id="${id}">${n}${d ? `<i>${d}</i>` : ""}</span><button class="m-flip" role="switch" aria-checked="${!!v}" aria-labelledby="${id}" data-do="flip" data-v="${k}" data-k="${id}" data-s="tick"><i></i><b>${v ? "On" : "Off"}</b></button></div>`;
+      return `<div class="m-opt"><span id="${id}">${n}${d ? `<i>${d}</i>` : ""}</span><button class="m-flip" role="switch" aria-checked="${!!v}" aria-labelledby="${id}" data-do="flip" data-v="${k}" data-k="${id}" data-s="tick"><i></i><b>${v ? tr("On", "An") : tr("Off", "Aus")}</b></button></div>`;
     return `<div class="m-opt"><span>${n}${d ? `<i>${d}</i>` : ""}${k == "gfx" ? `<i data-now>${tuned()}</i>` : ""}</span>${radio("opt." + k, t, v, n)}</div>`;
   }
   /** Womit gerade gezeichnet wird; steht bei der Güte, solange sie auf „Auto“ steht. */
+  const quality = { low: "Niedrig", mid: "Mittel", high: "Hoch", ultra: "Ultra" };
   function tuned() {
     const o = Save.get("gfx") == "auto" && lib.app && lib.app.look && lib.app.look();
-    return !o || o.flat ? "" : `Right now: ${o.name}${o.size < 1 ? `, picture at ${Math.round(o.size * 100)} percent` : ""}.`;
+    return !o || o.flat ? "" : `${tr("Right now: ", "Jetzt · ")}${de ? (quality[o.level] || local(o.name)) : o.name}${o.size < 1 ? (de ? `, Auflösung ${Math.round(o.size * 100)} Prozent` : `, picture at ${Math.round(o.size * 100)} percent`) : ""}.`;
   }
   const group = (i) => `<section><h2>${OPTS[i][0]}</h2>${OPTS[i][1].map(opt).join("")}</section>`,
     switches = () => `<div>${group(0)}${group(1)}</div><div>${group(2)}${group(3)}</div>`;
   function changed() {
     const n = Object.keys(Save.SET).filter((k) => Save.get(k) !== Save.SET[k]).length;
-    return `<button class="bt" data-do="defaults" data-k="defaults" data-s="page"${n ? "" : " disabled"}>Restore the defaults</button><button class="bt" data-do="wipe" data-k="wipe" data-s="open">Delete my progress</button>`;
+    return `<button class="bt" data-do="defaults" data-k="defaults" data-s="page"${n ? "" : " disabled"}>${tr("Restore the defaults", "Standardwerte")}</button><button class="bt" data-do="wipe" data-k="wipe" data-s="open">${tr("Delete my progress", "Fortschritt löschen")}</button>`;
   }
   PAGES.settings = {
-    label: "Settings",
+    label: tr("Settings", "Einstellungen"),
     up: "title",
     clear: 1,
     html: () =>
-      `<div class="m-veil"></div><article class="m-form sheet"><header class="m-bar"><h1>Settings</h1><button class="bt" data-do="back" data-s="" data-first>${ic("check")}Done</button></header>` +
+      `<div class="m-veil"></div><article class="m-form sheet"><header class="m-bar"><h1>${tr("Settings", "Einstellungen")}</h1><button class="bt" data-do="back" data-s="" data-first>${ic("check")}${tr("Done", "Fertig")}</button></header>` +
       `<div class="m-opts scroll">${switches()}</div><footer class="m-row">${changed()}</footer></article>`,
     frame() {
       const e = $("[data-now]"),
@@ -2658,27 +2714,29 @@ const Menu = (() => {
         const v = !Save.get(b.dataset.v);
         Save.set(b.dataset.v, v);
         b.setAttribute("aria-checked", v);
-        b.querySelector("b").textContent = v ? "On" : "Off";
+        b.querySelector("b").textContent = v ? tr("On", "An") : tr("Off", "Aus");
         fill(".m-form > footer", changed());
       },
       defaults() {
         for (const k in Save.SET) Save.set(k, Save.SET[k]);
         fill(".m-opts", switches());
         fill(".m-form > footer", changed());
-        tell("Everything is back to the way it was made.");
+        tell(tr("Everything is back to the way it was made.", "Die Standardeinstellungen sind wiederhergestellt."));
         $("[data-do=back]").focus({ preventScroll: true });
       },
       async wipe() {
         const n = Object.keys(Save.prof.camp.done).length,
           o = nets().length,
           on = Object.keys(KEPT).map((k) => [KEPT[k], Save.game(k)]),
-          l = [n && pl(n, "finished mission"), "all medals and records", ...on.map(([t, s]) => s && `your ${t} in round ${num(s.S.rd)}`), o && pl(o, "online game")].filter(Boolean),
-          t = l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0];
-        const yes = await ask("Delete everything?", `This removes ${t}. Settings stay. There is no way back.`, "Delete it all", "Keep it", true);
+          l = [n && pl(n, "finished mission"), tr("all medals and records", "alle Orden und Rekorde"), ...on.map(([t, s]) => s && (de ? `die laufende Partie „${t}“ in Runde ${num(s.S.rd)}` : `your ${t} in round ${num(s.S.rd)}`)), o && pl(o, "online game")].filter(Boolean),
+          t = l.length > 1 ? (de ? `${l.slice(0, -1).join(", ")} und ${l[l.length - 1]}` : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`) : l[0];
+        const yes = await ask(tr("Delete everything?", "Alles löschen?"), (de
+          ? `Du löschst damit ${t}. Einstellungen bleiben erhalten. Das Löschen lässt sich nicht rückgängig machen.`
+          : `This removes ${t}. Settings stay. There is no way back.`), tr("Delete it all", "Alles löschen"), tr("Keep it", "Behalten"), true);
         if (!yes) return;
         lib.app && lib.app.wipe ? lib.app.wipe() : Save.reset();
         snap();
-        tell("Gone. A clean chart.");
+        tell(tr("Gone. A clean chart.", "Gelöscht. Die Karte ist wieder leer."));
       },
     },
   };
@@ -2704,7 +2762,7 @@ const Menu = (() => {
     return t && `<p class="m-aim">${t}</p>`;
   }
   PAGES.pause = {
-    label: "Paused",
+    label: tr("Paused", "Pause"),
     modal: 1,
     clear: 1,
     html() {
@@ -2718,16 +2776,16 @@ const Menu = (() => {
         m = i.mis && lib.list.find((x) => x.id == i.mis),
         bt = (k, t, s = "select", x = "") => `<button class="m-line" data-do="${k}" data-k="${k}" data-s="${s}"${x}>${t}</button>`;
       return (
-        `<div class="m-veil"></div><article class="m-note-sheet sheet"><h1>${esc(i.name || "Paused")}</h1>` +
-        (S ? `<p class="dim">Round ${num(S.rd)}. ${TIDEN[Rules.lvl(S)]}${nextTide(S)}.${m ? ` ${esc(m.place)}.` : ""}</p>${purpose(S)}` : "") +
-        (Save.ok || rerun ? "" : `<p class="m-err">${ic("warn")}<span>This browser won’t keep your progress. Leave, and this battle is gone.</span></p>`) +
-        `<nav aria-label="Paused">${bt("resume", rerun ? "Keep watching" : "Back to the battle", "", " data-first")}${g && g.mode == "hot" ? bt("two", "Who has which keys") : ""}${bt("manual", "Field manual")}${bt("settings", "Settings")}` +
+        `<div class="m-veil"></div><article class="m-note-sheet sheet"><h1>${esc(i.name || tr("Paused", "Pause"))}</h1>` +
+        (S ? `<p class="dim">${tr("Round ", "Runde ")}${num(S.rd)}. ${local(TIDEN[Rules.lvl(S)])}${nextTide(S)}.${m ? ` ${esc(m.place)}.` : ""}</p>${purpose(S)}` : "") +
+        (Save.ok || rerun ? "" : `<p class="m-err">${ic("warn")}<span>${tr("This browser won’t keep your progress. Leave, and this battle is gone.", "Dieser Browser speichert deinen Fortschritt nicht. Wenn du gehst, geht dieses Gefecht verloren.")}</span></p>`) +
+        `<nav aria-label="${tr("Paused", "Pause")}">${bt("resume", rerun ? tr("Keep watching", "Weiter ansehen") : tr("Back to the battle", "Zurück zum Gefecht"), "", " data-first")}${g && g.mode == "hot" ? bt("two", tr("Who has which keys", "Wer hat welche Tasten?")) : ""}${bt("manual", tr("Field manual", "Handbuch"))}${bt("settings", tr("Settings", "Einstellungen"))}` +
         // Eine Wiederholung führt nur zurück zur Auswertung; dort steht alles Weitere
         (rerun
-          ? bt("report", "Back to the report")
-          : (can.restart ? bt("restart", m ? "Start the mission again" : "Start this battle again") : "") +
-            (g && g.mode == "net" ? letters(g.save().net, g.S.rd).map((x, n) => bt("resend", `Copy the ${x.n}`, "", ` data-i="${n}"`)).join("") : "") +
-            bt("leave", Save.ok ? "Save and leave" : "Leave")) +
+          ? bt("report", tr("Back to the report", "Zurück zum Bericht"))
+          : (can.restart ? bt("restart", m ? tr("Start the mission again", "Mission neu starten") : tr("Start this battle again", "Gefecht neu starten")) : "") +
+            (g && g.mode == "net" ? letters(g.save().net, g.S.rd).map((x, n) => bt("resend", (de ? `Kopieren · ${local(x.n)}` : `Copy the ${local(x.n)}`), "", ` data-i="${n}"`)).join("") : "") +
+            bt("leave", Save.ok ? tr("Save and leave", "Speichern und verlassen") : tr("Leave", "Verlassen"))) +
         `</nav></article>`
       );
     },
@@ -2737,7 +2795,7 @@ const Menu = (() => {
         const x = letters(lib.game.save().net, lib.game.S.rd)[+b.dataset.i];
         if (!x) return;
         // Nur was wirklich in der Zwischenablage liegt, gilt als abgeschickt
-        if ((await copy(x.code, `Copied the ${x.n}.`)) && x.now) lib.net.posted();
+        if ((await copy(x.code, (de ? `Kopiert · ${local(x.n)}.` : `Copied the ${local(x.n)}.`))) && x.now) lib.net.posted();
       },
       resume: () => close(),
       report: () => (close(), lib.game.finish()),
@@ -2746,30 +2804,32 @@ const Menu = (() => {
       settings: () => open("settings"),
       async restart() {
         const S = lib.game && lib.game.S;
-        if (S && S.rd > 1 && !(await ask("Start again?", `You are in round ${num(S.rd)}. Everything since round 1 is lost.`, "Start again", "Keep playing"))) return;
+        if (S && S.rd > 1 && !(await ask(tr("Start again?", "Neu starten?"), (de
+          ? `Du bist in Runde ${num(S.rd)}. Alle Fortschritte seit Runde 1 gehen verloren.`
+          : `You are in round ${num(S.rd)}. Everything since round 1 is lost.`), tr("Start again", "Neu starten"), tr("Keep playing", "Weiterspielen")))) return;
         lib.app.restart();
       },
       /** Lässt sich nichts speichern, endet die Partie hier; das soll niemand erst auf dem Titelbild merken. */
       async leave() {
-        if (!Save.ok && !(await ask("Leave without saving?", "This browser won’t keep your progress. There is no way back into this battle.", "Leave anyway", "Keep playing", true))) return;
+        if (!Save.ok && !(await ask(tr("Leave without saving?", "Ohne Speichern verlassen?"), tr("This browser won’t keep your progress. There is no way back into this battle.", "Dieser Browser speichert deinen Fortschritt nicht. Du kannst nicht in dieses Gefecht zurückkehren."), tr("Leave anyway", "Trotzdem verlassen"), tr("Keep playing", "Weiterspielen"), true))) return;
         lib.app.leave();
       },
     },
   };
   function nextTide(S) {
     const n = Rules.tideNext(S);
-    return n ? `, ${TIDEN[n.to].toLowerCase()} in ${pl(n.in, "round")}` : "";
+    return n ? `, ${de ? local(TIDEN[n.to]) : TIDEN[n.to].toLowerCase()} in ${pl(n.in, "round")}` : "";
   }
 
   PAGES.credits = {
-    label: "Credits",
+    label: tr("Credits", "Mitwirkende"),
     up: "title",
     html: () =>
-      `<div class="m-desk m-credits"><header class="m-bar">${upTo("Back")}<h1>Credits</h1></header><article class="m-letter sheet"><div class="m-logo" aria-hidden="true">${logo()}</div>` +
-      `<dl><div><dt>The original game</dt><dd>KerFro</dd></div><div><dt>This edition</dt><dd>made with Claude</dd></div></dl>` +
-      `<p>Ships, coastlines, portraits and sound effects are built as you play. Four original recordings weave the call of Keeper’s Point through the live score.</p>` +
-      `<p>No sailors were harmed. A number of trucks were.</p>` +
-      `<p><a class="m-link" href="stats.html" target="_blank" rel="noopener">How often it has been played</a></p></article></div>`,
+      `<div class="m-desk m-credits"><header class="m-bar">${upTo(tr("Back", "Zurück"))}<h1>${tr("Credits", "Mitwirkende")}</h1></header><article class="m-letter sheet"><div class="m-logo" aria-hidden="true">${logo()}</div>` +
+      `<dl><div><dt>${tr("The original game", "Originalspiel")}</dt><dd>KerFro</dd></div><div><dt>${tr("This edition", "Diese Ausgabe")}</dt><dd>${tr("made with Claude", "mit Claude erstellt")}</dd></div></dl>` +
+      `<p>${tr("Ships, coastlines, portraits and sound effects are built as you play. Four original recordings weave the call of Keeper’s Point through the live score.", "Schiffe, Küsten, Porträts und Geräusche entstehen während des Spiels. Vier Originalaufnahmen lassen den Ruf von Keeper’s Point in der Spielmusik wiederkehren.")}</p>` +
+      `<p>${tr("No sailors were harmed. A number of trucks were.", "Kein Seemann kam zu Schaden. Einige Lastwagen schon.")}</p>` +
+      `<p><a class="m-link" href="stats.html" target="_blank" rel="noopener">${tr("How often it has been played", "So oft wurde gespielt")}</a></p></article></div>`,
     on: { back: () => back() },
   };
 
@@ -2782,7 +2842,19 @@ const Menu = (() => {
   /** Partie ohne Sieger: S.over ist dann 3. */
   const drawn = () => end.S.over > 2;
   /** Warum es vorbei ist. w und l sind „you“ oder der Name einer Seite, W dasselbe am Satzanfang. */
-  const WHY = {
+  const WHY = de ? {
+    hq: ({ W, l }) => `${W} ${W == "Du" ? "hast" : "hat"} ${l == "du" ? "dein Hauptquartier" : "das Hauptquartier von " + l} erobert`,
+    wiped: ({ W, l, S }) => S.U.some((u) => u.p == S.over && u.hp > 0)
+      ? `${cap(l)} ${l == "du" ? "hast" : "hat"} keine Einheiten mehr`
+      : `Niemand mehr übrig. ${W} ${W == "Du" ? "hattest" : "hatte"} die bessere Bilanz`,
+    points: ({ W }) => `${W} ${W == "Du" ? "hast" : "hat"} die Radarstationen lange genug gehalten`,
+    time({ W, S }) {
+      const [a, b] = [S.vp[S.over], S.vp[3 - S.over]];
+      const lead = `${W} ${W == "Du" ? "hattest" : "hatte"} mehr übrig`;
+      if (S.opt.mode != "domination") return `Zeit abgelaufen. ${lead}`;
+      return a > b ? `Zeit abgelaufen. ${W} ${W == "Du" ? "führtest" : "führte"} mit ${a} zu ${b} Punkten` : `Punktgleichstand bei Ablauf der Zeit. ${lead}`;
+    },
+  } : {
     hq: ({ W, l }) => `${W} took ${l == "you" ? "your" : l + "’s"} headquarters`,
     wiped: ({ W, l, S }) =>
       S.U.some((u) => u.p == S.over && u.hp > 0) ? `${cap(l)} ${l == "you" ? "have" : "has"} no units left` : `Nobody left standing. ${W} had more to show for it`,
@@ -2795,12 +2867,14 @@ const Menu = (() => {
   };
   function reason() {
     const { S, mode, me } = end,
-      name = (p) => (mode == "hot" || !me ? FACTION[p].s : p == me ? "you" : FACTION[p].s),
+      name = (p) => (mode == "hot" || !me ? local(FACTION[p].s) : p == me ? tr("you", "du") : local(FACTION[p].s)),
       f = WHY[S.why],
       rd = num(S.last || S.rd);
-    if (!f) return `${esc(S.why || "It is over")}${/[.!?]$/.test(S.why || "") ? "" : "."}`;
-    if (drawn()) return `${S.why == "wiped" ? "Nobody left standing" : "Time ran out with nothing between you"}, round ${rd}.`;
-    return `${f({ S, W: cap(name(S.over)), l: name(3 - S.over) })}, round ${rd}.`;
+    if (!f) return `${esc(S.why || tr("It is over", "Das Gefecht ist vorbei"))}${/[.!?]$/.test(S.why || "") ? "" : "."}`;
+    if (drawn()) return `${S.why == "wiped" ? tr("Nobody left standing", "Niemand mehr übrig") : tr("Time ran out with nothing between you", "Gleichstand bei Ablauf der Zeit")}${tr(", round ", ", Runde ")}${rd}.`;
+    return (de
+      ? `${f({ S, W: cap(name(S.over)), l: name(3 - S.over) })}, Runde ${rd}.`
+      : `${f({ S, W: cap(name(S.over)), l: name(3 - S.over) })}, round ${rd}.`);
   }
   /** Stempel mit rauem Rand. */
   function stamp(t, cls) {
@@ -2818,8 +2892,8 @@ const Menu = (() => {
       [a, b] = [H[0], H[H.length - 1]];
     if (H.length < 2) return "";
     return (
-      `<figure class="m-graph"><svg tabindex="0" role="img" aria-label="Strength by round. Meridian went from ${num(a[0])} to ${num(b[0])}, Cinder from ${num(a[1])} to ${num(b[1])}. Left and right arrow keys read single rounds."></svg>` +
-      `<div class="m-tip slate" hidden></div><figcaption>Strength: units by their price and health, plus buildings.</figcaption></figure>`
+      `<figure class="m-graph"><svg tabindex="0" role="img" aria-label="${tr("Strength by round. Meridian went from ", "Stärke je Runde. Meridian von ")}${num(a[0])}${tr(" to ", " auf ")}${num(b[0])}${tr(", Cinder from ", ", Asche von ")}${num(a[1])}${tr(" to ", " auf ")}${num(b[1])}.${tr(" Left and right arrow keys read single rounds.", " Mit den Pfeiltasten nach links und rechts liest du einzelne Runden ab.")}"></svg>` +
+      `<div class="m-tip slate" hidden></div><figcaption>${tr("Strength: units by their price and health, plus buildings.", "Die Stärke ergibt sich aus dem Preis und den Trefferpunkten der Einheiten sowie den Gebäuden.")}</figcaption></figure>`
     );
   }
   let plot = null; // zeichnet den Stärkeverlauf für die Breite, die er gerade hat
@@ -2838,7 +2912,7 @@ const Menu = (() => {
       unit = [250, 500, 1000, 2000, 2500, 5000, 10000, 20000].find((u) => top / u <= 4.2) || 50000,
       max = Math.max(unit, Math.ceil(top / unit) * unit),
       y = (v) => T - 26 - ((T - 42) * v) / max,
-      k = (v) => (v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : v);
+      k = (v) => (v >= 1000 ? `${String(+(v / 1000).toFixed(1)).replace(".", tr(".", ","))}k` : v);
     let W = 640,
       at = -1;
     const x = (i) => L + ((W - L - R) * i) / (n - 1),
@@ -2864,7 +2938,7 @@ const Menu = (() => {
         y1 = m + s * 15;
         y2 = m - s * 15;
       }
-      const name = (p, yy) => `<text class="who" x="${W - R + 14}" y="${yy - 1}">${FACTION[p + 1].s}</text><text class="ax" x="${W - R + 14}" y="${yy + 13}">${num(last[p])}</text>`;
+      const name = (p, yy) => `<text class="who" x="${W - R + 14}" y="${yy - 1}">${local(FACTION[p + 1].s)}</text><text class="ax" x="${W - R + 14}" y="${yy + 13}">${num(last[p])}</text>`;
       v.setAttribute("viewBox", `0 0 ${W} ${T}`);
       v.innerHTML =
         `${grid}<path class="ln p2" d="${path(1)}"/><path class="ln p1" d="${path(0)}"/>${mark(1, x(n - 1), y(last[1]))}${mark(0, x(n - 1), y(last[0]))}${name(0, y1)}${name(1, y2)}` +
@@ -2881,7 +2955,7 @@ const Menu = (() => {
       $(".c1", c).setAttribute("transform", `translate(${x(i)} ${y(H[i][0])})`);
       $(".c2", c).setAttribute("transform", `translate(${x(i)} ${y(H[i][1])})`);
       const t = i ? Rules.tideAt(end.S, i) : null;
-      tip.innerHTML = `<b>${i ? "Round " + i : "At the start"}</b>${t == null ? "" : `<span>${TIDEN[t]}</span>`}<span><i class="p1"></i>Meridian <b class="num">${num(H[i][0])}</b></span><span><i class="p2"></i>Cinder <b class="num">${num(H[i][1])}</b></span>`;
+      tip.innerHTML = `<b>${i ? tr("Round ", "Runde ") + i : tr("At the start", "Zu Beginn")}</b>${t == null ? "" : `<span>${local(TIDEN[t])}</span>`}<span><i class="p1"></i>Meridian <b class="num">${num(H[i][0])}</b></span><span><i class="p2"></i>${tr("Cinder ", "Asche ")}<b class="num">${num(H[i][1])}</b></span>`;
       const w = v.clientWidth,
         px = (x(i) / W) * w;
       tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, px + (px > w * 0.55 ? -tip.offsetWidth - 14 : 14))) + "px";
@@ -2900,20 +2974,20 @@ const Menu = (() => {
     plot();
   }
   const NUMS = [
-    ["deal", "Damage dealt"],
-    ["kills", "Units destroyed"],
-    ["lost", "Units lost"],
-    ["built", "Units built"],
-    ["caps", "Buildings taken"],
-    ["spent", "Money spent"],
-    ["pw", "Commander orders"],
+    ["deal", tr("Damage dealt", "Verursachter Schaden")],
+    ["kills", tr("Units destroyed", "Einheiten zerstört")],
+    ["lost", tr("Units lost", "Einheiten verloren")],
+    ["built", tr("Units built", "Einheiten gebaut")],
+    ["caps", tr("Buildings taken", "Gebäude erobert")],
+    ["spent", tr("Money spent", "Geld ausgegeben")],
+    ["pw", tr("Commander orders", "Kommandantenbefehle")],
   ];
   function numbers(S) {
     const [a, b] = end.me == 2 && end.mode != "hot" ? [2, 1] : [1, 2],
       l = NUMS.filter(([k]) => S.stat[1][k] || S.stat[2][k]);
-    if (!l.length) return `<p class="dim">Nobody fired, built or took a thing.</p>`;
+    if (!l.length) return `<p class="dim">${tr("Nobody fired, built or took a thing.", "Niemand hat geschossen, gebaut oder etwas erobert.")}</p>`;
     return (
-      `<table class="m-numbers"><thead><tr><th scope="col"><span class="sr">Figure</span></th>${[a, b].map((p) => `<th scope="col"><i class="dot p${p}"></i>${FACTION[p].s}</th>`).join("")}</tr></thead><tbody>` +
+      `<table class="m-numbers"><thead><tr><th scope="col"><span class="sr">${tr("Figure", "Wert")}</span></th>${[a, b].map((p) => `<th scope="col"><i class="dot p${p}"></i>${local(FACTION[p].s)}</th>`).join("")}</tr></thead><tbody>` +
       l.map(([k, t]) => `<tr><th scope="row">${t}</th><td class="num">${num(S.stat[a][k])}</td><td class="num">${num(S.stat[b][k])}</td></tr>`).join("") +
       `</tbody></table>`
     );
@@ -2937,15 +3011,19 @@ const Menu = (() => {
     if (!won) return "";
     if (mis) {
       const o = before.done[mis];
-      if (o && rd < o.rounds) return `New record: ${pl(rd, "round")}, down from ${num(o.rounds)}.`;
+      if (o && rd < o.rounds) return (de
+        ? `Neuer Rekord · ${pl(rd, "round")} statt bisher ${num(o.rounds)}.`
+        : `New record: ${pl(rd, "round")}, down from ${num(o.rounds)}.`);
       return "";
     }
     if (mode != "ai" || !i.map) return "";
     const b = before.best[i.map],
       l = LVL[(i.lvl || 1) - 1][0];
-    if (!b) return `First victory on this chart, against ${l == "Officer" || l == "Admiral" ? "an" : "a"} ${l}.`;
-    if ((i.lvl || 1) > b.lvl) return `New record: the first time against ${l == "Officer" || l == "Admiral" ? "an" : "a"} ${l}.`;
-    if (i.lvl == b.lvl && rd < b.rounds) return `New record: ${pl(rd, "round")}, down from ${num(b.rounds)}.`;
+    if (!b) return de ? `Erster Sieg hier auf Stufe ${l}.` : `First victory on this chart, against ${l == "Officer" || l == "Admiral" ? "an" : "a"} ${l}.`;
+    if ((i.lvl || 1) > b.lvl) return de ? `Neuer Rekord. Erster Sieg auf Stufe ${l}.` : `New record: the first time against ${l == "Officer" || l == "Admiral" ? "an" : "a"} ${l}.`;
+    if (i.lvl == b.lvl && rd < b.rounds) return (de
+      ? `Neuer Rekord · ${pl(rd, "round")} statt bisher ${num(b.rounds)}.`
+      : `New record: ${pl(rd, "round")}, down from ${num(b.rounds)}.`);
     return "";
   }
   function report() {
@@ -2955,7 +3033,7 @@ const Menu = (() => {
       draw = drawn(),
       w = S.over,
       co = S.co || [],
-      title = draw ? "Draw" : hot ? `${FACTION[w].s} wins` : won ? "Victory" : "Defeat",
+      title = draw ? tr("Draw", "Unentschieden") : hot ? (de ? `${local(FACTION[w].s)} gewinnt` : `${local(FACTION[w].s)} wins`) : won ? tr("Victory", "Sieg") : tr("Defeat", "Niederlage"),
       side = (p) => (co[p] ? `<figure>${draw ? photo(co[p], "calm") : photo(co[p], p == w ? "grin" : "hurt", p == w ? "won" : "beaten")}<figcaption>${esc(CO[co[p]].n)}</figcaption></figure>` : ""),
       mine = hot && !draw ? w : me || 1,
       can = lib.app && lib.app.can ? lib.app.can() : {},
@@ -2966,15 +3044,15 @@ const Menu = (() => {
       n = news();
     const go = (k, t, main) => `<button class="bt${main ? " main" : ""}" data-do="${k}" data-k="${k}"${main ? " data-first" : ""}>${t}</button>`;
     const next = m
-      ? (won ? (nx ? go("next", `Next: ${esc(nx.n)}`, 1) : go("chart", "Back to the chart", 1)) : go("again", "Try again", 1)) +
-        (won && nx ? go("chart", "Chart") : won ? go("again", "Play it again") : go("chart", "Chart"))
-      : go("again", mode == "net" ? "New game" : hot ? "Play again" : won || draw ? "Rematch" : "Try again", 1) + go("other", "Change the setup");
+      ? (won ? (nx ? go("next", (de ? `Weiter zu ${esc(nx.n)}` : `Next: ${esc(nx.n)}`), 1) : go("chart", tr("Back to the chart", "Zurück zur Karte"), 1)) : go("again", tr("Try again", "Erneut versuchen"), 1)) +
+        (won && nx ? go("chart", tr("Chart", "Karte")) : won ? go("again", tr("Play it again", "Noch einmal spielen")) : go("chart", tr("Chart", "Karte")))
+      : go("again", mode == "net" ? tr("New game", "Neue Partie") : hot ? tr("Play again", "Noch einmal spielen") : won || draw ? tr("Rematch", "Revanche") : tr("Try again", "Erneut versuchen"), 1) + go("other", tr("Change the setup", "Aufstellung ändern"));
     return (
       `<div class="m-desk m-result"><article class="m-report sheet scroll"><header>${stamp(title, draw ? "even" : won || hot ? "good" : "bad")}<h1>${esc(name)}</h1><p class="m-lead">${reason()}</p>${n ? `<p class="m-news">${n}</p>` : ""}</header>` +
       `<div class="m-pair">${side(mine)}${side(3 - mine)}</div>` +
-      (m ? `<section class="m-won"><h2>Medals</h2>${medals(m, { medals: [0, 1, 2].map((i) => (res && res.medals[i]) || had[i]) }, fresh)}</section>` : "") +
+      (m ? `<section class="m-won"><h2>${tr("Medals", "Orden")}</h2>${medals(m, { medals: [0, 1, 2].map((i) => (res && res.medals[i]) || had[i]) }, fresh)}</section>` : "") +
       `<section class="m-course">${strength(S)}${veterans(S)}</section><section class="m-sum">${numbers(S)}</section></article>` +
-      `<footer class="m-row">${next}${can.replay ? go("replay", "Watch it again") : ""}${letters(end.net, 0).length ? go("resend", "Copy your last letter") : ""}${go("title", "Title")}</footer></div>`
+      `<footer class="m-row">${next}${can.replay ? go("replay", tr("Watch it again", "Wiederholung")) : ""}${letters(end.net, 0).length ? go("resend", tr("Copy your last letter", "Letzten Brief kopieren")) : ""}${go("title", tr("Title", "Hauptmenü"))}</footer></div>`
     );
   }
   /** Schlussgespräch über dem Schlachtfeld: ein Satz nach dem anderen, Klick oder Taste geht weiter. */
@@ -2984,7 +3062,7 @@ const Menu = (() => {
       x = l[end.line];
     return (
       `<div class="m-desk m-scene${end.line ? "" : " m-first"}" data-do="more" data-s="type"><header class="m-where"><h1>${esc(m.n)}</h1><p>${reason()}</p></header><article class="m-says sheet${who(x.who).f && who(x.who).f != m.me ? " foe" : ""}" aria-live="polite">${photo(x.who, x.mood)}<div><h2>${esc(who(x.who).n)}</h2><p>${esc(x.t)}</p></div></article>` +
-      `<footer class="m-row"><button class="bt main" data-do="more" data-k="more" data-s="type" data-first>${end.line < l.length - 1 ? "Continue" : "To the report"}</button>${l.length > 1 && end.line < l.length - 1 ? `<button class="bt" data-do="skip" data-k="skip" data-s="page">Skip</button>` : ""}</footer></div>`
+      `<footer class="m-row"><button class="bt main" data-do="more" data-k="more" data-s="type" data-first>${end.line < l.length - 1 ? tr("Continue", "Fortsetzen") : tr("To the report", "Zum Bericht")}</button>${l.length > 1 && end.line < l.length - 1 ? `<button class="bt" data-do="skip" data-k="skip" data-s="page">${tr("Skip", "Überspringen")}</button>` : ""}</footer></div>`
     );
   }
   function reveal() {
@@ -2999,7 +3077,7 @@ const Menu = (() => {
     snap();
   }
   PAGES.result = {
-    label: "Report",
+    label: tr("Report", "Gefechtsbericht"),
     /** Das Gespräch lässt das Schlachtfeld frei, der Bericht liegt auf dem Tisch. */
     get clear() {
       return !!end && end.step == "talk";
@@ -3041,7 +3119,7 @@ const Menu = (() => {
       chart: () => leaveTo("campaign"),
       other: () => leaveTo(end.mode == "hot" ? "hotseat" : end.mode == "net" ? "online" : "skirmish"),
       again: () => (end.mode == "net" ? leaveTo("online") : lib.app.restart()),
-      resend: () => copy(letters(end.net, 0)[0].code, "Copied. They need it to see how this ends."),
+      resend: () => copy(letters(end.net, 0)[0].code, tr("Copied. They need it to see how this ends.", "Kopiert. Die Gegenseite braucht den Brief, um das Ende zu sehen.")),
       replay: () => lib.app.replay(),
       title: () => (lib.app && lib.app.title ? lib.app.title() : open("title")),
     },

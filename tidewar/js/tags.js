@@ -44,7 +44,7 @@ const Tags = (() => {
   }
   /** Aufsteigender Text am Weltort. at: () => [x, y, Punkte je Feld] oder null (hinter der Kamera). */
   function pop(at, text, kind = "info", o = {}) {
-    const p = { at, text: String(text), col: POP[kind] || kind, big: o.big ? 1 : 0, t: -(o.wait || 0) / 1000, ms: o.ms || 1.25 };
+    const p = { at, text: I18n.t(String(text)), col: POP[kind] || kind, big: o.big ? 1 : 0, t: -(o.wait || 0) / 1000, ms: o.ms || 1.25 };
     pops.push(p);
     if (pops.length > 60) pops.shift();
   }

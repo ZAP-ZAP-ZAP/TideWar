@@ -88,7 +88,7 @@ each("Netze ohne kaputte Zahlen, Normalen und Farben gültig", (m, k) => {
       const [x, y, z] = f.subarray(v * 7, v * 7 + 3);
       assert.ok([x, y, z].every((q) => Number.isFinite(q) && Math.abs(q) < 2), `${k} ${p.id}: Ecke ${v} ${[x, y, z]}`);
       assert.ok(Math.hypot(b[v * 28 + 12], b[v * 28 + 13], b[v * 28 + 14]) > 100, `${k} ${p.id}: Normale ${v}`);
-      assert.ok(u[v * 28 + 19] <= Shape.MAT.thatch, `${k} ${p.id}: Werkstoff ${u[v * 28 + 19]}`);
+      assert.ok(u[v * 28 + 19] <= Shape.MAT.thatch || u[v * 28 + 19] == Shape.MAT.cloth, `${k} ${p.id}: Werkstoff ${u[v * 28 + 19]}`);
     }
   }
 });
@@ -239,9 +239,9 @@ function look(k, yaw, N = 90) {
 }
 each("Seiten lesbar: Spielerfarbe in zwei Helligkeiten auf einem guten Teil der sichtbaren Fläche", (m, k) => {
   const px = [0.5, 2.6, 4.7].flatMap((a) => look(k, a)).filter(Boolean),
-    own = px.filter((c) => c[3] == Shape.MAT.team || c[3] == Shape.MAT.flag),
+    own = px.filter((c) => c[3] == Shape.MAT.team || c[3] == Shape.MAT.flag || c[3] == Shape.MAT.cloth),
     part = own.length / px.length;
-  if (k == "k") return assert.equal(all.get(k).filter((f) => f.c[3] == Shape.MAT.team || f.c[3] == Shape.MAT.flag).length, 0, "Leviathan trägt Spielerfarbe");
+  if (k == "k") return assert.equal(all.get(k).filter((f) => f.c[3] == Shape.MAT.team || f.c[3] == Shape.MAT.flag || f.c[3] == Shape.MAT.cloth).length, 0, "Leviathan trägt Spielerfarbe");
   // B2 ist fast nur Fahrbahn, Miliz und Taucher tragen gedeckt
   assert.ok(part > (k == "B2" ? 0.08 : 0.25), `${k}: nur ${(part * 100).toFixed(0)} % Spielerfarbe`);
   assert.ok(part < 0.8, `${k}: ${(part * 100).toFixed(0)} % Spielerfarbe, zu einfarbig`);

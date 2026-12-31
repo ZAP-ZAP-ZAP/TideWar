@@ -408,8 +408,12 @@ test("Einstellungen: Unsinniges zählt als nicht gesetzt, alles aus dem Menü gi
   const src = readFileSync(new URL("../tidewar/js/menu.js", import.meta.url), "utf8"),
     opts = src.match(/const OPTS = (\[.*?\n {2}\]);/s);
   assert.ok(opts, "OPTS in menu.js nicht gefunden");
-  const list = new Function("return " + opts[1])().flatMap(([, l]) => l),
+  const values = new Function("tr", "return " + opts[1]),
+    list = values((en) => en).flatMap(([, l]) => l),
     A = win();
+  // Auch übersetzte Beschriftungen müssen dieselben Speicherwerte liefern.
+  const keys = (rows) => rows.map(([k, , , t]) => [k, Array.isArray(t) ? t.map(([v]) => v) : t]);
+  assert.deepEqual(keys(values((_, de) => de).flatMap(([, l]) => l)), keys(list));
   let n = 0;
   for (const [k, , , t] of list) {
     assert.ok(k in D, "Menü: " + k + " kennt save.js nicht");

@@ -313,13 +313,13 @@ const Film = (() => {
     box = document.createElement("div");
     box.id = "film";
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", "Opening film");
+    box.setAttribute("aria-label", I18n.pick("Opening film", "Vorspann"));
     box.innerHTML =
       `<div class="f-bar"></div><div class="f-bar f-low"></div>` +
-      `<div class="f-title"><div class="m-logo" role="img" aria-label="TideWar">${Art.logo()}</div><p>Twice a day the sea leaves the door open.</p></div>` +
+      `<div class="f-title"><div class="m-logo" role="img" aria-label="TideWar">${Art.logo()}</div><p>${I18n.pick("Twice a day the sea leaves the door open.", "Zweimal am Tag lässt das Meer den Weg frei.")}</p></div>` +
       `<p class="f-say" aria-live="polite"></p>` +
       `<div class="f-black"></div>` +
-      `<button type="button" class="f-skip"><span>Skip</span><kbd>Esc</kbd></button>`;
+      `<button type="button" class="f-skip"><span>${I18n.pick("Skip", "Überspringen")}</span><kbd>Esc</kbd></button>`;
     document.body.append(box);
   }
   let line = "";
@@ -330,7 +330,7 @@ const Film = (() => {
     line = w;
     const p = $(".f-say");
     p.classList.toggle("on", !!w);
-    if (w) p.textContent = w;
+    if (w) p.textContent = I18n.t(w);
   }
   const dim = (k) => ($(".f-black").style.opacity = k.toFixed(3));
 

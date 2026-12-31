@@ -5,19 +5,23 @@ Abhängigkeiten, keine fremden Dateien, keine Netzwerkzugriffe** (einzige Ausnah
 3D-Modelle, Texturen, Geräusche, Porträts und die adaptive Partitur entstehen im Code. Vier eigene Aufnahmen
 liegen in `tidewar/music/`. Das Spiel läuft per Doppelklick (`file://`) und auf GitHub Pages.
 
-Sprache: **Spieltexte Englisch, Kommentare und Doku Deutsch.** Anführungszeichen `"`, 2 Leerzeichen,
+Sprache: **Spieltexte Englisch und Deutsch, Kommentare und Doku Deutsch.** Anführungszeichen `"`, 2 Leerzeichen,
 Semikolon, Zeilen bis ~115 Zeichen, sprechende kurze Namen, Kommentare nur, wo sie etwas erklären.
 
 ## 1. Dateien und Ladereihenfolge
 
 Klassische `<script>`-Dateien ohne `import`/`export`. **Jede Datei definiert genau eine globale Konstante** (IIFE);
-Ausnahmen sind `data.js` (lauter Zahlen) und `main.js` (dazu `View`). Dateien dürfen erst beim
+Ausnahmen sind `data.js` (Daten und `I18n`), `lang.js` (richtet `I18n` ein) und `main.js` (dazu `View`). Dateien dürfen erst beim
 Aufruf (nicht beim Laden) auf später geladene zugreifen. In `index.html` trägt jede die Nummer der Fassung (`?v=4`), siehe
 `tests/pages.test.mjs`; sie steigt mit jeder Veröffentlichung.
 
 | Datei | Global | Aufgabe |
 | --- | --- | --- |
 | `data.js` | `UN AT TR MC CO …` | alle Zahlen: Einheiten, Gelände, Gezeiten, Wetter, Kommandeure |
+| `de-campaign.js` | `DE_CAMPAIGN` | Kampagne, Entscheidungen, Einsatzbefehle und Dialoge |
+| `de-game.js` | `DE_GAME` | Meldungen, Vorspann, Tastaturhilfe und Beschriftungen |
+| `lang.js` | `I18n` | Auswahl und Übersetzung der Anzeigetexte |
+| `de-data.js` | `DE_DATA` | Einheiten, Gelände, Gefechtskarten, Kommandeure und Zufallsnamen |
 | `hex.js` | `Hex` | Hex-Geometrie, Wegsuche, Zufall mit Zustand in `o.rng` |
 | `rules.js` | `Rules` | reine Abfragen auf dem Spielstand: Reichweite, Sicht, Kampf, Gezeiten |
 | `map.js` | `Maps` | klassische Karten, Textformat, Ausstattung, Prüfung |
@@ -71,6 +75,22 @@ Aufruf (nicht beim Laden) auf später geladene zugreifen. In `index.html` trägt
 
 `data … campaign` sind der **Kern**: ohne DOM, ohne `Math.random`, ohne `Date`. Gleicher Stand + gleiche
 Befehle = exakt gleiches Ergebnis (Online-Modus, Wiederholungen, Spielstände).
+
+### Sprachwahl
+
+Die beiden Tasten auf dem Titel laden das Spiel mit der neuen Sprache neu. Englisch bleibt die Vorgabe. Die Wahl liegt
+in `localStorage` unter `tidewar-lang`, getrennt von Partien und Profil. `?lang=de` und `?lang=en` gelten für diesen Aufruf.
+Damit klappt die Wahl auch bei gesperrtem Speicher. Die beiden Plätze am Tisch übernehmen die Sprache des Rahmens.
+
+- `data.js` stellt englische Vorgaben bereit. Damit laufen die Kernprüfungen und Modellseiten ohne Browser-Sprachwahl weiter.
+- `I18n.pick(en, de)` wählt kurze Oberflächentexte aus. Bei ganzen Sätzen mit variablen Werten gibt `I18n.de` die Wortfolge vor.
+  HTML-Escaping folgt auf die Übersetzung. Codes, Kürzel und fremde Eingaben müssen unverändert bleiben.
+- `I18n.t(text)` schlägt englische Texte aus Spielständen und Daten vor der Ausgabe nach. Auch Namen wie „Low Light“
+  („Dämmerlicht“) bleiben intern unverändert. `campaign.js` setzt Werte in manche Sätze bereits beim Erzeugen ein.
+  `lang.js` erkennt diese Sätze an den festen Teilen der Vorlagen und übersetzt die eingesetzten Werte mit.
+- Bei neuen Missionen auch Briefing, Ziele, Entscheidungen, alle Gesprächsvarianten und die Auswertung in
+  `de-campaign.js` ergänzen. `tests/language.test.mjs` prüft die Dialoge, Netzprüfsummen und den Wechsel mit Spielstand.
+  Wörterbücher sind lokale klassische Skripte und brauchen keinen Übersetzungsdienst.
 
 ## 2. Spielidee in Kürze
 
@@ -689,7 +709,13 @@ liegt die Wanne hinter Rädern und Ketten dunkel, obwohl das eigene Teile sind. 
 **Infanterie** hat ein Gerippe aus Rumpf, Kopf, Waffe und je zwei Oberschenkeln, Unterschenkeln, Füßen, Ober- und Unterarmen. Eine
 Haltung (`STANCE` in `army.js`) sind 32 Zahlen: Hüfte, Füße, Neigung, Waffe, Blick, freie Hände; Knie und Ellbogen rechnet `joint`
 aus. `squad` nennt je Mann mehrere Haltungen für die Ruhe und eine fürs Gefecht (`f.alert`), der Wechsel wird überblendet. Laufen,
-Atmen, Umsehen, Rückstoß und Ducken kommen in `limbs` dazu.
+Atmen, Umsehen, Rückstoß und Ducken kommen in `limbs` dazu. Die Hüfte verlagert das Gewicht je Figur leicht
+versetzt. Im Lauf drehen sich Schulter und Becken gegeneinander. Die Arme bleiben über die Griffe an die Waffe gebunden.
+
+Jacke und Ärmel verwenden die Seitenfarbe auf Stoff (`Shape.MAT.cloth`, derselbe Werkstoff wie bei Markisen).
+Geschlossene Schulterkappen, ein anliegender Kragen und überlappende Ärmel schließen die Übergänge der beweglichen Teile.
+Brusttaschen und Haaransatz sind der höheren Detailstufe vorbehalten. Die fünf Trupparten bleiben bei höchstens
+795 Dreiecken je Figur in der einfachen Stufe und 1572 ab High. Die Zahl der Teile und Zeichenaufrufe bleibt gleich.
 
 Große Einheiten (`big`: Behemoth, Schlachtschiff, Träger) sind etwa 2,9 lang und haben ihren Mittelpunkt zwischen zwei Feldern.
 Schiffe: y = 0 ist die Wasserlinie. `Models.unit("B2")` ist die ausgelegte mobile Brücke auf Wasser.

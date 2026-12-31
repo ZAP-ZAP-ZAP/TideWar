@@ -77,7 +77,7 @@ const Game = (() => {
       }
     return l.length ? Promise.all(l) : null;
   };
-  const toast = (t, k = "info") => emit("toast", t, k);
+  const toast = (t, k = "info") => emit("toast", I18n.t(t), k);
   const phase = (k) => {
     X.phase = k;
     return emit("phase", k);
@@ -629,7 +629,7 @@ const Game = (() => {
           toast("Nobody in sight there. Choose it again to go ahead.", "no");
           return s;
         }
-        if (s.asked != null) toast(`${CO[S.co[p]].pw[s.pw].n} it is.`);
+        if (s.asked != null) toast(I18n.de ? `${I18n.t(CO[S.co[p]].pw[s.pw].n)} ausgewählt.` : `${CO[S.co[p]].pw[s.pw].n} it is.`);
         put({ t: "p", i: s.pw, c, r });
         return select(null);
       }
@@ -686,7 +686,7 @@ const Game = (() => {
     Hex.dist(u, { c, r }) <= Math.max(1, UN[u.k].mv) + 2 || !!zoneAt(X.S, c, r);
   const zoneAt = (S, c, r) => ((S.mis && S.mis.zones) || []).find((z) => z.hex.some((h) => h[0] == c && h[1] == r)) || null;
   /** Die Einheit am Satzanfang: ihr Name oder ihre Gattung. */
-  const who = (u) => u.nm || "The " + (u.as || UN[u.k].n).toLowerCase();
+  const who = (u) => I18n.de ? I18n.t(u.nm || u.as || UN[u.k].n) : u.nm || "The " + (u.as || UN[u.k].n).toLowerCase();
   /** Warum u in dieser Runde nicht auf das Feld kommt, in einem Satz. */
   function why(u, c, r) {
     const { S, p, l } = X,
@@ -697,18 +697,18 @@ const Game = (() => {
       fits = (lv, j = i, k = i, dir = 0) => Rules.step(V, u.k, j, k, dir, lv) < 90,
       // In wie vielen Runden der Pegel f erfüllt; der Fahrplan steht fest
       when = (f) => Array.from({ length: 12 }, (_, n) => n + 1).find((n) => f(Rules.tideAt(V, S.rd + n))),
-      soon = (n) => (n == 1 ? "next round" : `in ${n} rounds`);
-    if (Rules.stunned(V, v)) return `Blacked out until round ${v.st}.`;
+      soon = (n) => I18n.de ? (n == 1 ? "nächste Runde" : `in ${n} Runden`) : (n == 1 ? "next round" : `in ${n} rounds`);
+    if (Rules.stunned(V, v)) return I18n.de ? `Bis Runde ${v.st} außer Gefecht.` : `Blacked out until round ${v.st}.`;
     if (Rules.aground(V, v)) {
       const n = when((lv) => lv >= 0);
-      return `Aground.${n ? ` The water is back ${soon(n)}.` : ""}`;
+      return I18n.de ? `Auf Grund.${n ? ` Das Wasser kommt ${soon(n)} zurück.` : ""}` : `Aground.${n ? ` The water is back ${soon(n)}.` : ""}`;
     }
     if (!fits(Rules.lvl(V))) {
       const n = when((lv) => fits(lv)),
         wet = Rules.eff(V, t) == "~";
-      if (n && UN[u.k].sea) return wet ? `Too shallow for a submarine. High tide ${soon(n)}.` : `Too dry for a ship. It floods ${soon(n)}.`;
-      if (n) return `Under water. It falls dry ${soon(n)}.`;
-      return `${who(u)} cannot enter ${Rules.called(V, t).toLowerCase()}.`;
+      if (n && UN[u.k].sea) return I18n.de ? (wet ? `Zu flach für ein U-Boot. Hochwasser ${soon(n)}.` : `Hier fehlt Wasser. Das Feld wird ${soon(n)} überflutet.`) : wet ? `Too shallow for a submarine. High tide ${soon(n)}.` : `Too dry for a ship. It floods ${soon(n)}.`;
+      if (n) return I18n.de ? `Unter Wasser. Das Feld fällt ${soon(n)} trocken.` : `Under water. It falls dry ${soon(n)}.`;
+      return I18n.de ? `${who(u)} kann dieses Feld nicht betreten (${I18n.t(Rules.called(V, t))}).` : `${who(u)} cannot enter ${Rules.called(V, t).toLowerCase()}.`;
     }
     if (Plan.taken(S, p, l, u).has(i)) return "Another unit is heading there.";
     // Ohne den Gegner gerechnet: Sperrt er den Weg, oder ist es einfach zu weit?
@@ -756,7 +756,9 @@ const Game = (() => {
     if (gone.length)
       toast(
         gone.every((x) => x.t == "u" && x.u === q.u)
-          ? `${gone.length > 1 ? "They stay" : who(byId(X.S, gone[0].id)) + " stays"} aboard. Choose again who goes ashore at the new place.`
+          ? I18n.de
+            ? `${gone.length > 1 ? "Die Einheiten bleiben" : who(byId(X.S, gone[0].id)) + " bleibt"} an Bord. Wähle erneut, wer am neuen Ziel an Land geht.`
+            : `${gone.length > 1 ? "They stay" : who(byId(X.S, gone[0].id)) + " stays"} aboard. Choose again who goes ashore at the new place.`
           : "Another order no longer fits and was removed.",
         "warn",
       );
@@ -819,9 +821,9 @@ const Game = (() => {
     if (!w) return false;
     if (q && q.i == i) return remove(q);
     if (X.sel && X.sel.pw == i) return cancel();
-    if (S.cp[p] < w.c) return toast(`${w.n} needs ${w.c} CP.`, "no"), false;
+    if (S.cp[p] < w.c) return toast(I18n.de ? `${I18n.t(w.n)} kostet ${w.c} KP.` : `${w.n} needs ${w.c} CP.`, "no"), false;
     if (w.role != "*" && w.role != role()) {
-      toast(`${w.n} works only while you ${w.role == "M" ? "move" : "attack"}.`, "no");
+      toast(I18n.de ? `${I18n.t(w.n)} ist nur ${w.role == "M" ? "in der Bewegungsrunde" : "in der Angriffsrunde"} möglich.` : `${w.n} works only while you ${w.role == "M" ? "move" : "attack"}.`, "no");
       return false;
     }
     const idle = Plan.dud(S, p, X.l, i);

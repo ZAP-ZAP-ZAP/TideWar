@@ -10,6 +10,12 @@ Tidewar is free and open source, released under the [MIT License](../LICENSE).
 ![Kampfszene: Ein Panzer hat einen Spähwagen in Brand geschossen](../docs/bilder/kampf.jpg)
 
 ## Starten
+
+Auf dem Titelbild kannst du zwischen **English** und **Deutsch** wählen. Das Spiel startet zunächst auf Englisch.
+Bei einem Wechsel lädt es den Titel neu. Die Wahl bleibt in diesem Browser gespeichert, soweit der Browser lokalen Speicher erlaubt.
+Du kannst eine laufende Partie in der anderen Sprache fortsetzen. Die erste Mission heißt auf Deutsch „Dämmerlicht“.
+Auch in einer Fernpartie wählt jeder seine Sprache selbst.
+
 `index.html` im Browser öffnen, ein Doppelklick genügt. Ins Netz stellen über GitHub:
 *Settings → Pages → Deploy from a branch → main / (root)*.
 
@@ -87,6 +93,7 @@ Zuerst [docs/ARCHITEKTUR.md](../docs/ARCHITEKTUR.md) lesen: Dateien, Schnittstel
 | Dateien in `js/` | Inhalt |
 | --- | --- |
 | `data.js` | alle Zahlen: Einheiten, Gelände, Gezeiten, Wetter, Kommandeure – **hier wird ausbalanciert** |
+| `lang.js de-game.js de-data.js de-campaign.js` | Sprachwahl, Meldungen, Daten und Kampagnentexte |
 | `hex.js rules.js map.js mapgen.js sim.js plan.js` | Spielregeln, Karten, Ablauf einer Runde (läuft auch ohne Browser) |
 | `ai.js campaign.js` | Computergegner, Missionen und Dialoge |
 | `play.js save.js net.js` | Ablauf einer Partie, Spielstände, Fernpartie |
@@ -172,4 +179,4 @@ Zum Ausprobieren im Browser: `index.html?quick=k1` springt sofort ins Gefecht (`
 
 Wer mit Claude weiterbaut: `CLAUDE.md` im Hauptordner sagt ihm das Nötigste und wohin er schauen soll.
 
-Spieltexte sind Englisch, Kommentare und Doku Deutsch. Code, der beim Laden sofort ausgeführt wird, gehört in `main.js`.
+Spieltexte sind Englisch und Deutsch, Kommentare und Doku Deutsch. Code, der beim Laden sofort ausgeführt wird, gehört in `main.js`.

@@ -3911,7 +3911,7 @@ const Classic = (() => {
     if (ds > 1) {
       G.fillStyle = "#e9dfc6";
       G.font = Tags.FONT(13, 600);
-      G.fillText("RANGE " + ds, cx, my + 0.5);
+      G.fillText(I18n.pick("RANGE ", "DISTANZ ") + ds, cx, my + 0.5);
     }
     const gone = (s) => (T < hitAt ? 0 : min(s.lost, floor((T - hitAt) / 60) + 1)),
       troop = (s, b, fires) => {
@@ -3987,7 +3987,7 @@ const Classic = (() => {
       sign = (s, b) => {
         const dead = s.hp <= 0 && T > hitAt + 200,
           hp = T < hitAt ? s.was : max(0, s.hp),
-          t = UN[s.k].n.toUpperCase() + "  " + (dead ? "DESTROYED" : hp + "/" + s.mh) + (s.st ? "  " + "★".repeat(s.st) : ""),
+          t = I18n.t(UN[s.k].n).toUpperCase() + "  " + (dead ? I18n.pick("DESTROYED", "ZERSTÖRT") : hp + "/" + s.mh) + (s.st ? "  " + "★".repeat(s.st) : ""),
           y = b ? y0 + ph - 17 : y0 + 17;
         G.globalAlpha = fade;
         G.font = Tags.FONT(14, 700);
@@ -4000,7 +4000,7 @@ const Classic = (() => {
         G.fillText(t, cx, y + 0.5);
         G.font = Tags.FONT(11, 500);
         G.fillStyle = "rgba(10,23,34,.62)";
-        const nm = NAMES[s.t] || "";
+        const nm = I18n.t(NAMES[s.t]) || "";
         G.textAlign = "left";
         G.fillText(nm, x0 + 10, y + 1);
         G.fillStyle = "#fffaf0";
@@ -4278,7 +4278,7 @@ const Classic = (() => {
       return;
     }
     if (e.amb) Tags.pop(over(d, 0.35), "AMBUSH", "bad", { ms: 1.5 });
-    else if (e.fl) Tags.pop(over(d, 0.35), e.fl > 1 ? "FLANKED ×" + e.fl : "FLANKED", "info", { ms: 1.3 });
+    else if (e.fl) Tags.pop(over(d, 0.35), e.fl > 1 ? I18n.t("FLANKED") + " ×" + e.fl : "FLANKED", "info", { ms: 1.3 });
     a.want = o.hA ? 0 : 1;
     await Promise.all([o.hA ? null : face(a, d.x, d.y), e.q && !o.hD ? face(d, a.x, a.y) : null]);
     if (my != gen) return;
@@ -4623,7 +4623,7 @@ const Classic = (() => {
       if (o.hide) return void later.add(ix(e.c, e.r)); // was drin war, weiß nur, wer drin war
       if (e.k == "gold" || e.k == "relic") burst("coins", x, y);
       if (e.k == "cp") burst("cp", x, y);
-      const t = { gold: "+" + e.n, cp: "+" + e.n + " CP", relic: "RELIC", militia: "SURVIVORS", ambush: "IT'S A TRAP", mine: "MINES" }[e.k];
+      const t = { gold: "+" + e.n, cp: "+" + e.n + I18n.pick(" CP", " KP"), relic: "RELIC", militia: "SURVIVORS", ambush: "IT'S A TRAP", mine: "MINES" }[e.k];
       if (t) Tags.pop(above(e.c, e.r), t, e.k == "gold" || e.k == "relic" ? "gold" : e.k == "cp" ? "cp" : e.k == "militia" ? "info" : "bad", { ms: 1.6 });
       later.add(ix(e.c, e.r));
       await wait(480);
@@ -4656,7 +4656,7 @@ const Classic = (() => {
       if (o.hide) return wait(300);
       if (e.k == "gold") burst("coins", x, y);
       if (e.k == "mine") burst("blast", x, y);
-      const t = { gold: "+" + e.n, vet: "VETERAN CREW", cp: "+" + e.n + " CP", unit: "REINFORCEMENT", intel: "INTEL", mine: "BOOBY TRAP" }[e.k];
+      const t = { gold: "+" + e.n, vet: "VETERAN CREW", cp: "+" + e.n + I18n.pick(" CP", " KP"), unit: "REINFORCEMENT", intel: "INTEL", mine: "BOOBY TRAP" }[e.k];
       if (t) Tags.pop(above(e.c, e.r), t, e.k == "gold" ? "gold" : e.k == "cp" ? "cp" : e.k == "mine" ? "bad" : "info", { ms: 1.6 });
       return wait(520);
     },
@@ -4732,7 +4732,7 @@ const Classic = (() => {
     },
     name(e) {
       const f = figs.get(e.id);
-      if (f) Tags.pop(over(f, 0.55), "“" + e.nm + "”", "gold", { wait: 700, ms: 2 });
+      if (f) Tags.pop(over(f, 0.55), I18n.pick("“", "„") + I18n.t(e.nm) + I18n.pick("”", "“"), "gold", { wait: 700, ms: 2 });
     },
     dig(e) {
       const f = figs.get(e.id);

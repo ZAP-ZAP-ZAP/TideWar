@@ -287,7 +287,7 @@ const Cinema = (() => {
   function card(f, S, side) {
     const m = S.mhp || 10,
       n = Math.ceil(m / (m > 12 ? 2 : 1));
-    return `<div class="k-side k-${side} k-p${f.p}"><p><b>${esc(S.nm ? "“" + S.nm + "”" : UN[f.u.k].n)}</b>${S.nm ? ` <small>${esc(UN[f.u.k].n)}</small>` : ""}</p>
+    return `<div class="k-side k-${side} k-p${f.p}"><p><b>${esc(S.nm ? I18n.pick("“", "„") + I18n.t(S.nm) + I18n.pick("”", "“") : I18n.t(UN[f.u.k].n))}</b>${S.nm ? ` <small>${esc(I18n.t(UN[f.u.k].n))}</small>` : ""}</p>
       <div class="k-hp" style="--n:${n}">${"<i></i>".repeat(n)}</div></div>`;
   }
   function pips(side, hp, m) {
@@ -308,7 +308,7 @@ const Cinema = (() => {
     document.body.classList.add("cine");
   }
   function open(a, d, e) {
-    screen(`${card(a, e.A, "a")}<span class="k-say">${e.amb ? "Ambush" : e.fl ? "Flanked" : ""}</span>${card(d, e.D, "d")}`);
+    screen(`${card(a, e.A, "a")}<span class="k-say">${e.amb ? I18n.pick("Ambush", "Hinterhalt") : e.fl ? I18n.pick("Flanked", "Flankenangriff") : ""}</span>${card(d, e.D, "d")}`);
     pips("a", e.A.hp, e.A.mhp || 10);
     pips("d", e.D.hp, e.D.mhp || 10);
   }

@@ -3782,3 +3782,52 @@ a.m-link {
 .touch #menu .bt {
   min-width: 44px;
 }
+
+/* Sprachauswahl am unbeschrifteten oberen Rand der Seekarte. */
+.m-lang {
+  position: absolute;
+  right: calc(var(--sr) + var(--edge) + 1.2em);
+  top: calc(var(--st) + var(--edge) + 1.1em);
+  display: flex;
+  padding: 3px;
+  background: var(--plate);
+  border-radius: 3px;
+  box-shadow: var(--rim);
+}
+.m-lang button {
+  min-height: max(44px, 2.45em);
+  padding: 0 1em;
+  font-weight: 600;
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+}
+.m-lang button:hover { color: #ffda92; }
+.m-lang button[aria-pressed=true] {
+  background: var(--grain), linear-gradient(#fff0cc, var(--paper2));
+  color: var(--ink);
+  box-shadow: inset 0 -3px var(--brass);
+}
+.m-lang + .m-live + .m-warn { top: calc(var(--st) + var(--edge) + 4.8em); max-width: 24em; }
+@media (max-aspect-ratio: 1/1) {
+  .m-lang { top: calc(var(--st) + var(--edge) + .4em); font-size: min(1em, 4vw); }
+  .m-title .m-mast { top: calc(var(--st) + var(--edge) + 60px); }
+  .m-lang + .m-live + .m-warn { top: 41%; left: 2.5em; right: 2.5em; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .m-lang { inset: auto auto calc(var(--sb) + var(--edge) + 1em) calc(var(--sl) + var(--edge) + 1.4em); font-size: .9em; }
+}
+@media (max-width: 430px) {
+  :lang(de) :is(.m-orders, .m-form, .m-credits) > .m-bar h1 {
+    font-size: min(1.5em, 6vw);
+    min-width: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .m-title .m-mast p { color: #fff6df; text-shadow: 0 1px 3px var(--ink), 0 0 .45em var(--ink), 0 0 1em var(--ink); }
+  @media (max-height: 660px) {
+    .m-title .m-logo { max-width: 36vh; }
+    .m-title .m-toc:has([data-k=resume]) .m-item span { display: none; }
+  }
+}

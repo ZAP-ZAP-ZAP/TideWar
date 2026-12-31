@@ -11,6 +11,7 @@
 // Am geteilten Bildschirm hat jeder Platz (seat) seine eigene Oberfläche. Dort gibt es keine Maus: Statt Werkzeugen und Knopf
 // zum Abschließen steht unten, was die Tasten gerade bewirken, und alles Seltene im Befehlsmenü. Beides zeichnet seat.js.
 const UI = (() => {
+  const { de, pick: loc, t: tr } = I18n;
   const { min, max, round, floor, ceil, abs } = Math,
     root = document.documentElement,
     seat = Duo.seat,
@@ -33,13 +34,20 @@ const UI = (() => {
     art = () => typeof Art != "undefined",
     ic = (n) => `<span class="ic" aria-hidden="true">${art() ? Art.icon(n) : ""}</span>`,
     emb = (p) => `<span class="h-emb h-c${p}" aria-hidden="true">${art() ? Art.emblem(p) : ""}</span>`,
-    esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
-    num = (n) => round(n).toLocaleString("en-US"),
+    esc = (s) => String(tr(s)).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`),
+    num = (n) => round(n).toLocaleString(loc("en-US", "de-DE")),
     f1 = (x) => +x.toFixed(1),
-    many = (n, w, ws = w + "s") => `${n} ${n == 1 ? w : ws}`,
-    soon = (n) => (n <= 1 ? "next round" : `in ${n} rounds`),
+    dec = (x) => de ? String(x).replace(".", ",") : x,
+    forms = {
+      star: ["Stern", "Sterne"], hex: ["Feld", "Felder"], target: ["Ziel", "Ziele"],
+      "infantry unit": ["Infanterieeinheit", "Infanterieeinheiten"], "land unit": ["Landeinheit", "Landeinheiten"],
+      unit: ["Einheit", "Einheiten"], order: ["Befehl", "Befehle"], "unit has": ["Einheit hat", "Einheiten haben"],
+    },
+    many = (n, w, ws = w + "s") => `${n} ${de && forms[w] ? forms[w][n == 1 ? 0 : 1] : n == 1 ? w : ws}`,
+    noun = (name) => de ? tr(name) : name.toLowerCase(),
+    soon = (n) => (n <= 1 ? loc("next round", "nächste Runde") : (de ? `in ${n} Runden` : `in ${n} rounds`)),
     calm = () => root.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches,
-    side = (p) => (FACTION[p] ? FACTION[p].s : "Nobody"),
+    side = (p) => (FACTION[p] ? tr(FACTION[p].s) : loc("Nobody", "Niemand")),
     /** Stand, den die Oberfläche zeigt. */
     V = () => (Game.phase == "plan" ? Game.S : Game.V),
     /** Seite, aus deren Sicht gezeigt wird; Zuschauer sehen auf Meridian. */
@@ -50,7 +58,7 @@ const UI = (() => {
     MOOD = { neutral: "calm", smile: "grin", shock: "worried" }, // Drehbuch -> art.js
     face = (w, m = "calm") => (art() && fig(w) ? Art.face(w, MOOD[m] || m).replace("<svg", '<svg preserveAspectRatio="xMidYMin slice"') : ""),
     /** Eigenname, Bezeichnung in der Mission („Supply truck“) oder Gattung. */
-    called = (u) => u.nm || u.as || UN[u.k].n,
+    called = (u) => tr(u.nm || u.as || UN[u.k].n),
     /** Einheit im Fließtext: Name mit Zeichen und Farbe ihrer Seite. */
     tag = (u) => `<span class="h-u h-c${u.p}">${esc(called(u))}</span>`,
     pic = (k, p, n) => `<canvas class="h-pic" data-k="${k}" data-p="${p}" data-n="${n}" aria-hidden="true"></canvas>`,
@@ -115,11 +123,11 @@ const UI = (() => {
     <div class="h-ui h-purse slate" data-n="purse"></div>
     <div class="h-ui h-side" data-n="side"></div>
     <div class="h-ui h-alerts" data-n="alerts"></div>
-    <section class="h-ui h-dos slate" data-n="dos" aria-label="Selection" hidden></section>
+    <section class="h-ui h-dos slate" data-n="dos" aria-label="${loc("Selection", "Auswahl")}" hidden></section>
     <section class="h-ui h-panel slate" data-n="panel" hidden></section>
-    <section class="h-ui h-co slate" data-n="co" aria-label="Your commander"></section>
-    <section class="h-ui h-desk" data-n="desk" aria-label="Orders">
-      <div class="h-sure slate" data-n="sure" role="alertdialog" aria-label="Units without orders" hidden></div>
+    <section class="h-ui h-co slate" data-n="co" aria-label="${loc("Your commander", "Dein Kommando")}"></section>
+    <section class="h-ui h-desk" data-n="desk" aria-label="${loc("Orders", "Befehle")}">
+      <div class="h-sure slate" data-n="sure" role="alertdialog" aria-label="${loc("Units without orders", "Einheiten ohne Befehl")}" hidden></div>
       <div class="h-map slate" data-n="map">
         <canvas data-n="mini"></canvas><svg aria-hidden="true"><polygon data-n="cam" /></svg>
       </div>
@@ -132,8 +140,8 @@ const UI = (() => {
     <div class="h-note" data-n="note" aria-hidden="true" hidden></div>
     <div class="h-ui h-toast slate" data-n="toast" hidden></div>
     <div class="h-ui h-hint slate" data-n="hint" role="note" hidden></div>
-    <div class="h-say" data-n="say" role="dialog" aria-label="Message" hidden></div>
-    <div class="h-ask" data-n="ask" role="dialog" aria-modal="true" aria-label="Decision" hidden></div>
+    <div class="h-say" data-n="say" role="dialog" aria-label="${loc("Message", "Nachricht")}" hidden></div>
+    <div class="h-ask" data-n="ask" role="dialog" aria-modal="true" aria-label="${loc("Decision", "Entscheidung")}" hidden></div>
     <div class="h-wheel" data-n="wheel" aria-hidden="true" hidden></div>
     <div class="h-ui h-tip" data-n="tip" role="tooltip" hidden></div>
     <div class="sr" data-n="live" aria-live="polite"></div>`;
@@ -151,7 +159,7 @@ const UI = (() => {
   }
 
   // ---------- Rollen: wer zieht, wer greift an ----------
-  const roundName = (S) => (S.over ? S.last || S.rd : S.rd) + (S.opt.limit ? " of " + num(S.opt.limit) : "");
+  const roundName = (S) => (S.over ? S.last || S.rd : S.rd) + (S.opt.limit ? loc(" of ", " von ") + num(S.opt.limit) : "");
   let lastMp = 0;
   /** Pegel mittig, solange links die Rollen und rechts die Kasse Platz haben. */
   function fit() {
@@ -176,11 +184,11 @@ const UI = (() => {
       p = me(),
       half = (q) => {
         const m = S.mp == q,
-          s = you() ? (q == p ? "You" : "They") : side(q),
-          v = (m ? "move" : "attack") + (you() ? "" : "s");
+          s = you() ? (q == p ? loc("You", "Du") : loc("They", "Gegner")) : side(q),
+          v = de ? verb(q, m) : (m ? "move" : "attack") + (you() ? "" : "s");
         return (
           `<div class="h-half h-b${q}${q == p ? " h-own" : ""}">${emb(q)}` +
-          `<span class="h-sign">${ic(SIGN[m ? "M" : "A"])}</span><span class="h-do">${q == p ? `<span class="h-round">Round ${roundName(S)}</span>` : ""}${s} <b>${v}</b></span></div>`
+          `<span class="h-sign">${ic(SIGN[m ? "M" : "A"])}</span><span class="h-do">${q == p ? `<span class="h-round">${loc("Round", "Runde")} ${roundName(S)}</span>` : ""}${s} <b>${v}</b></span></div>`
         );
       },
       f = 3 - p,
@@ -194,7 +202,7 @@ const UI = (() => {
             "panel:foe",
             "h-rival",
             `<span class="h-face">${face(S.co[f], mood[f])}</span><span><span class="h-who">${esc(c.n.split(" ").pop())}</span>${ruler(S.cp[f], 0, 84, 7)}` +
-              `<span class="num dim">${floor(S.cp[f])} CP${cash ? `, ${num(S.fund[f])}` : ""}</span></span>`,
+              `<span class="num dim">${floor(S.cp[f])} ${loc("CP", "KP")}${cash ? `, ${num(S.fund[f])}` : ""}</span></span>`,
             `data-tip="${esc(rivalTip(S, f, c))}"`,
           )
         : "");
@@ -209,7 +217,7 @@ const UI = (() => {
     fit();
   }
   const rivalTip = (S, f, c) =>
-    `${c.rank} ${c.n}|${c.pd}|` + c.pw.map((w) => `${w.c} CP  ${w.n}: ${w.d}`).join("|");
+    `${tr(c.rank)} ${c.n}|${tr(c.pd)}|` + c.pw.map((w) => `${w.c} ${loc("CP", "KP")}  ${tr(w.n)}: ${tr(w.d)}`).join("|");
 
   // ---------- Gezeitenpegel ----------
   // Auf der Kartenrolle die nächsten Runden, auf der großen Tafel zusätzlich Pegellatte und Rollen.
@@ -220,7 +228,7 @@ const UI = (() => {
     art() ? Art.icon(n).replace("<svg", `<svg x="${f1(x)}" y="${f1(y)}" width="${s}" height="${s}" class="${cls}"`) : "";
   function chart(S, w, h, n, id, full) {
     const detail = full == 2,
-      L = detail ? 50 : full ? 37 : 5,
+      L = detail ? (de ? 57 : 50) : full ? 37 : 5,
       B = h - (detail ? 34 : full ? 21 : 16), // Unter der Kurve stehen die Zahlen, in der Tafel dazu die Rollen
       k = (w - L - 1) / n,
       T = detail ? 9 : full ? 7 : 4,
@@ -272,9 +280,9 @@ const UI = (() => {
       for (let i = 0, j; i < n; i = j) {
         j = i + 1;
         while (j < n && lv[i] == lv[j]) j++;
-        if (!lv[i] || (j - i) * k < (lv[i] < 0 ? 80 : 108)) continue;
+        if (!lv[i] || (j - i) * k < (lv[i] < 0 ? 80 : de ? 142 : 108)) continue;
         if (lv[i] < 0 && [wx, ck].some((v) => v > 0 && v >= i && v < j)) continue;
-        o += `<text class="h-water-label" x="${X((i+j)/2)}" y="${lv[i] < 0 ? 12 : B - 5}">${lv[i] < 0 ? "FLATS DRY" : "BEACH FLOODED"}</text>`;
+        o += `<text class="h-water-label" x="${X((i+j)/2)}" y="${lv[i] < 0 ? 12 : B - 5}">${lv[i] < 0 ? loc("FLATS DRY", "WATT FREI") : loc("BEACH FLOODED", "STRAND UNTER WASSER")}</text>`;
       }
     }
     const now = X(0.5), staff = [];
@@ -294,8 +302,8 @@ const UI = (() => {
       (f && a1 > a0 ? `<g clip-path="url(#hf${id})"><path class="h-line h-forced" d="${d}"/></g>` : "") +
       `${s}</g><path class="h-datum" d="M${L} ${y(0.5)}H${w}M${L} ${y(-0.5)}H${w}"/></g>` +
       (detail
-        ? `<g class="h-staff">${staff.join("")}</g><text x="${L - 13}" y="${y(0.5) + 4}">beach</text><text x="${L - 13}" y="${y(-0.5) + 4}">flats</text>`
-        : full ? ["High", "Mid", "Low"].map((t, i) => `<text x="${L - 5}" y="${y(1-i)+4}">${t}</text>`).join("") : "") +
+        ? `<g class="h-staff">${staff.join("")}</g><text x="${L - 13}" y="${y(0.5) + 4}">${loc("beach", "Strand")}</text><text x="${L - 13}" y="${y(-0.5) + 4}">${loc("flats", "Watt")}</text>`
+        : full ? [loc("High", "Hoch"), loc("Mid", "Mitte"), loc("Low", "Tief")].map((t, i) => `<text x="${L - 5}" y="${y(1-i)+4}">${t}</text>`).join("") : "") +
       `<path class="h-base" d="M${L} ${B}H${w}"/>` + o +
       `<path class="h-needle" d="M${now} 0V${B}"/><circle class="h-dot" cx="${now}" cy="${y(lv[0])}" r="2.8"/></svg>`
     );
@@ -304,15 +312,15 @@ const UI = (() => {
   const planned = () => (Game.planning() ? Plan.view(Game.S, Game.p, Game.l) : V());
   /** Pegel in Worten: [Name, was kommt]. */
   function tideText(S) {
-    if (!S.tide.on) return ["Still water", "no tides here"];
+    if (!S.tide.on) return [loc("Still water", "Stillwasser"), loc("no tides here", "keine Gezeiten")];
     const a = Rules.tideAt(S),
       n = Rules.tideNext(S);
-    return [TIDEN[a], n ? `${n.to > a ? "rises" : "falls"} ${soon(n.in)}` : "holds"];
+    return [tr(TIDEN[a]), n ? `${n.to > a ? loc("rises", "steigt") : loc("falls", "fällt")} ${soon(n.in)}` : loc("holds", "gleichbleibend")];
   }
   function wxText(S) {
     const w = S.wx,
       n = w.till + 1 - S.rd;
-    return [WX[w.k].n, w.on && w.next && w.next != w.k && n > 0 ? `${WX[w.next].n.toLowerCase()} ${soon(n)}` : ""];
+    return [tr(WX[w.k].n), w.on && w.next && w.next != w.k && n > 0 ? `${noun(WX[w.next].n)} ${soon(n)}` : ""];
   }
   // Bei Mittelwasser zählt der nächste Wechsel. Ein geplanter Gezeitenbefehl
   // wirkt schon in der Vorschau, ohne den eigentlichen Spielstand zu ändern.
@@ -326,11 +334,11 @@ const UI = (() => {
       n = full ? max(6, min(12, floor((w - 37) / (rd >= 90 ? 32 : 29)))) : max(3, min(7, floor(w / (rd >= 90 ? 27 : 22)))),
       [a, b] = tideText(S),
       [c, d] = wxText(S),
-      label = `Round ${rd}. ${a}, ${b}. ${c}${d ? ", " + d : ""}. Open the tide table.`,
+      label = `${loc("Round", "Runde")} ${rd}. ${a}, ${b}. ${c}${d ? ", " + d : ""}. ${loc("Open the tide table.", "Gezeitentafel öffnen.")}`,
       mark = full && !seat && Game.planning() && S.tide.on && gw >= 405 && tidalGround(S),
       head = full ? `<span class="h-read"><span data-tip="${c}|${esc(WX[S.wx.k].d)}${d ? "|" + esc(d) : ""}">${ic("wx-" + S.wx.k)}<b>${c}</b></span>` +
-        `<span class="h-rd">Round ${roundName(S)}</span><b data-tip="${a}, ${b}|${esc(sea(S))}">${ic("tide-" + (Rules.tideAt(S) > 0 ? "high" : Rules.tideAt(S) < 0 ? "low" : "mid"))}${a}</b>` +
-        (mark ? bt("shoals", "h-shoals", ic("eye") + (Game.shoals ? "Hide on map" : "Show " + mark), `aria-pressed="${!!Game.shoals}" data-tip="Tidal ground|${mark == "flats" ? "The flats fall dry at low tide." : "The beaches flood at high tide."}"`) : "") + "</span>" : "",
+        `<span class="h-rd">${loc("Round", "Runde")} ${roundName(S)}</span><b data-tip="${a}, ${b}|${esc(sea(S))}">${ic("tide-" + (Rules.tideAt(S) > 0 ? "high" : Rules.tideAt(S) < 0 ? "low" : "mid"))}${a}</b>` +
+        (mark ? bt("shoals", "h-shoals", ic("eye") + (Game.shoals ? loc("Hide on map", "Ausblenden") : de ? (mark == "flats" ? "Watt zeigen" : "Strand zeigen") : "Show " + mark), `aria-pressed="${!!Game.shoals}" data-tip="${loc("Tidal ground", "Gezeitenzone")}|${mark == "flats" ? loc("The flats fall dry at low tide.", "Bei Niedrigwasser fällt das Watt trocken.") : loc("The beaches flood at high tide.", "Bei Hochwasser wird der Strand überflutet.")}"`) : "") + "</span>" : "",
       s = head + bt("panel:tide", "h-curve", chart(S, w, full ? 63 : lay == "tall" ? 46 : 40, n, "t", full),
         `data-n0="${n}" data-left="${(full ? 37 : 5) / w}" aria-label="${esc(label)}"`);
     // Beim Wechsel aufs kleine Bild darf keine Markierung ohne ihren Schalter zurückbleiben.
@@ -351,15 +359,15 @@ const UI = (() => {
   /** Was der Pegel jetzt bedeutet. */
   function sea(S) {
     const l = Rules.tideAt(S);
-    return !S.tide.on ? "The sea stays where it is." : l > 0 ? "Beaches are under water. Land units there cannot fight." : l < 0 ? "The flats are dry and carry land units. Ships on them run aground." : "Beaches are dry, the flats are under water.";
+    return !S.tide.on ? loc("The sea stays where it is.", "Der Wasserstand bleibt gleich.") : l > 0 ? loc("Beaches are under water. Land units there cannot fight.", "Die Strände sind überflutet. Landeinheiten können dort nicht kämpfen.") : l < 0 ? loc("The flats are dry and carry land units. Ships on them run aground.", "Das Watt liegt trocken. Landeinheiten können es überqueren, Schiffe laufen auf Grund.") : loc("Beaches are dry, the flats are under water.", "Die Strände liegen trocken, das Watt steht unter Wasser.");
   }
   /** Eine Runde des Pegels in einem Satz (Zeigehilfe). */
   function roundTip(S, rd) {
     const l = Rules.tideAt(S, rd),
       m = (S.mp == me()) == ((rd - S.rd) % 2 == 0);
     return (
-      `Round ${rd}|${TIDEN[l]}${Rules.night(S, rd) ? ", night" : ""}. ${you() ? "You" : side(me())} ${m ? "move" : "attack"}${you() ? "" : "s"}.|` +
-      (l > 0 ? "Beaches are under water." : l < 0 ? "The flats are dry. Ships there run aground." : "Beaches dry, flats under water.")
+      `${loc("Round", "Runde")} ${rd}|${tr(TIDEN[l])}${Rules.night(S, rd) ? loc(", night", ", Nacht") : ""}. ${words(me(), m)}.|` +
+      (l > 0 ? loc("Beaches are under water.", "Die Strände stehen unter Wasser.") : l < 0 ? loc("The flats are dry. Ships there run aground.", "Das Watt liegt trocken. Schiffe laufen dort auf Grund.") : loc("Beaches dry, flats under water.", "Strände trocken, Watt überflutet."))
     );
   }
 
@@ -371,13 +379,13 @@ const UI = (() => {
       cut = Game.laid() ? S.fund[p] - n : 0,
       inc = Rules.income(S, p),
       small = lay != "wide" || W < 860,
-      sub = cut ? `${num(cut)} ${small ? "spent" : "planned"}` : inc ? `+${num(inc)}${small ? "" : " " + soon(S.mp == p ? 2 : 1)}` : "",
+      sub = cut ? `${num(cut)} ${small ? loc("spent", "verplant") : loc("planned", "verplant")}` : inc ? `+${num(inc)}${small ? "" : " " + soon(S.mp == p ? 2 : 1)}` : "",
       quiet = typeof Snd != "undefined" && Snd.quiet;
     const fresh = put(
       E.purse,
-      `<div class="h-cash" tabindex="0" data-tip="Treasury|Income arrives in every round in which you move.">${ic("coin")}<span><b class="num">${num(n)}</b>` +
+      `<div class="h-cash" tabindex="0" data-tip="${loc("Treasury|Income arrives in every round in which you move.", "Kasse|Du erhältst Einnahmen in jeder Runde, in der du ziehst.")}">${ic("coin")}<span><b class="num">${num(n)}</b>` +
         `<span class="dim num">${sub}</span></span></div>` +
-        (seat ? "" : bt("sound", "bt icon h-sound", ic(quiet ? "mute" : "sound"), `aria-label="Sound" aria-pressed="${!quiet}"`) + bt("menu", "bt icon", ic("menu"), `aria-label="Menu"`)),
+        (seat ? "" : bt("sound", "bt icon h-sound", ic(quiet ? "mute" : "sound"), `aria-label="${loc("Sound", "Ton")}" aria-pressed="${!quiet}"`) + bt("menu", "bt icon", ic("menu"), `aria-label="${loc("Menu", "Menü")}"`)),
     );
     if (fresh) fit();
   }
@@ -391,24 +399,24 @@ const UI = (() => {
         (o) =>
           `<li class="h-g-${o.st}${o.main ? "" : " h-extra"}"><span class="h-box">${OBJ[o.st] ? ic(OBJ[o.st]) : ""}</span><span>${esc(o.t)}${
             o.of ? ` <b class="num">${num(o.n)}/${num(o.of)}</b>` : ""
-          }<span class="sr"> ${o.st}</span>${o.d && o.st == "open" ? `<small>${esc(o.d)}</small>` : ""}</span></li>`,
+          }<span class="sr"> ${de ? {open: "offen", done: "erfüllt", fail: "gescheitert"}[o.st] : o.st}</span>${o.d && o.st == "open" ? `<small>${esc(o.d)}</small>` : ""}</span></li>`,
       )
       .join("");
   /** Worum es geht: die Ziele der Mission oder, im freien Gefecht, die Siegbedingung. */
   function aims(S) {
     if (S.mis && S.mis.obj && S.mis.obj.length) return S.mis.obj;
-    const hq = "Move infantry onto it and hold it until your next move.",
+    const hq = loc("Move infantry onto it and hold it until your next move.", "Besetze es mit Infanterie und halte es bis zu deinem nächsten Zug."),
       l =
         S.opt.mode == "domination"
           ? [
-              { t: `Score ${num(S.opt.goal)} points first`, d: `Every radar station you own scores ${num(SIGNAL)} points each time both sides have moved.` },
-              { t: "Or take their headquarters", d: hq },
+              { t: (de ? `Erreiche zuerst ${num(S.opt.goal)} Punkte` : `Score ${num(S.opt.goal)} points first`), d: (de ? `Sobald beide Seiten gezogen haben, bringt dir jede eigene Radarstation ${num(SIGNAL)} Punkte.` : `Every radar station you own scores ${num(SIGNAL)} points each time both sides have moved.`) },
+              { t: loc("Or take their headquarters", "Oder erobere das feindliche Hauptquartier"), d: hq },
             ]
           : [
-              { t: "Take their headquarters", d: hq },
-              { t: "Keep yours", d: "If they step on it, your next attack has to throw them out." },
+              { t: loc("Take their headquarters", "Erobere das feindliche Hauptquartier"), d: hq },
+              { t: loc("Keep yours", "Halte dein Hauptquartier"), d: loc("If they step on it, your next attack has to throw them out.", "Wird es besetzt, musst du den Gegner beim nächsten Angriff vertreiben.") },
             ];
-    if (S.opt.limit) l.push({ t: `Be ahead after round ${num(S.opt.limit)}`, d: S.opt.mode == "domination" ? "Most points win when time runs out." : "The stronger army wins when time runs out." });
+    if (S.opt.limit) l.push({ t: (de ? `Führe nach Runde ${num(S.opt.limit)}` : `Be ahead after round ${num(S.opt.limit)}`), d: S.opt.mode == "domination" ? loc("Most points win when time runs out.", "Bei Zeitablauf gewinnt die Seite mit den meisten Punkten.") : loc("The stronger army wins when time runs out.", "Bei Zeitablauf gewinnt die stärkere Armee.") });
     return l.map((o, i) => ({ ...o, st: "open", main: !i }));
   }
   const clock = (S) => {
@@ -425,7 +433,7 @@ const UI = (() => {
       const goal = num(S.opt.goal),
         bar = (q) => `<i class="h-b${q}" style="--v:${min(1, S.vp[q] / S.opt.goal)}"></i>`;
       s +=
-        `<div class="h-race slate" tabindex="0" data-tip="Domination|Radar stations score for their owner each time both sides have moved. First to ${goal} wins.">` +
+        `<div class="h-race slate" tabindex="0" data-tip="${de ? `Vorherrschaft|Wenn beide Seiten gezogen haben, geben Radarstationen Punkte. Wer zuerst ${goal} erreicht, gewinnt.` : `Domination|Radar stations score for their owner each time both sides have moved. First to ${goal} wins.`}">` +
         `<b class="num">${S.vp[p]}</b><span class="h-track">${bar(p)}</span><span class="num dim">${ic("signal")}${goal}</span>` +
         `<span class="h-track h-back">${bar(f)}</span><b class="num">${S.vp[f]}</b></div>`;
     }
@@ -435,11 +443,11 @@ const UI = (() => {
         o = l.find((x) => x.main) || l[0],
         full = lay == "wide" && (goals ?? (!!S.mis || (S.rd < 3 && (!hud.classList.contains("h-brief") || S.opt.mode == "domination"))));
       s +=
-        `<section class="h-goals slate" aria-label="Objectives">` +
+        `<section class="h-goals slate" aria-label="${loc("Objectives", "Ziele")}">` +
         bt(
           lay == "wide" ? "goals" : "panel:goals",
           "h-goalhead",
-          `${ic("flag")}<span>${full ? "Objectives" : o ? esc(o.t) + (o.of ? ` <b class="num">${num(o.n)}/${num(o.of)}</b>` : "") : "Objectives"}</span>${seat ? "" : ic(full ? "minus" : "plus")}`,
+          `${ic("flag")}<span>${full ? loc("Objectives", "Ziele") : o ? esc(o.t) + (o.of ? ` <b class="num">${num(o.n)}/${num(o.of)}</b>` : "") : loc("Objectives", "Ziele")}</span>${seat ? "" : ic(full ? "minus" : "plus")}`,
           `aria-expanded="${full}"`,
         ) +
         (full ? `<ul>${goalList(S)}</ul>${clock(S)}` : "") +
@@ -466,13 +474,13 @@ const UI = (() => {
     const w = CO[S.co[p]].pw[i],
       q = Game.l.find((q) => q.t == "p");
     if (!Game.planning()) return ["wait", ""];
-    if (q && q.i == i) return ["plan", "Planned. Press again to withdraw."];
-    if (Game.sel && Game.sel.pw == i) return ["aim", "Choose a target on the map."];
-    if (S.cp[p] < w.c) return ["cost", `Needs ${f1(w.c - S.cp[p])} more CP. Fighting earns them.`];
+    if (q && q.i == i) return ["plan", loc("Planned. Press again to withdraw.", "Geplant. Zum Zurücknehmen erneut drücken.")];
+    if (Game.sel && Game.sel.pw == i) return ["aim", loc("Choose a target on the map.", "Wähle ein Ziel auf der Karte.")];
+    if (S.cp[p] < w.c) return ["cost", (de ? `Es fehlen ${dec(f1(w.c - S.cp[p]))} KP. Du verdienst sie im Kampf.` : `Needs ${dec(f1(w.c - S.cp[p]))} more CP. Fighting earns them.`)];
     if (w.role != "*" && w.role != Game.role())
-      return ["role", `Only in a round in which you ${w.role == "M" ? "move" : "attack"}.`];
+      return ["role", (de ? `Nur wenn du ${w.role == "M" ? "ziehst" : "angreifst"}.` : `Only in a round in which you ${w.role == "M" ? "move" : "attack"}.`)];
     const no = Plan.dud(S, p, Game.l, i);
-    return no ? ["dud", no] : ["ready", ""];
+    return no ? ["dud", tr(no)] : ["ready", ""];
   }
   /** Was der Befehl die eigene Seite über den Preis hinaus kostet, in einem Satz; leer, wenn nichts. */
   function harm(st, i) {
@@ -480,9 +488,9 @@ const UI = (() => {
     const { flood, aground } = Game.risk(i),
       S = Game.S;
     return [
-      flood && `Puts ${flood} of your units in the water.`,
-      aground && `Runs ${aground} of your ships aground.`,
-      S.mis && S.mis.toll === i && S.cp[Game.p] > CO[S.co[Game.p]].pw[i].c && "Here it takes every CP you have.",
+      flood && (de ? `Eigene Einheiten im Wasser: ${flood}.` : `Puts ${flood} of your units in the water.`),
+      aground && (de ? `Eigene Schiffe auf Grund: ${aground}.` : `Runs ${aground} of your ships aground.`),
+      S.mis && S.mis.toll === i && S.cp[Game.p] > CO[S.co[Game.p]].pw[i].c && loc("Here it takes every CP you have.", "Hier kostet dieser Befehl alle deine KP."),
     ]
       .filter(Boolean)
       .join(" ");
@@ -507,9 +515,9 @@ const UI = (() => {
       });
     put(
       E.co,
-      bt("panel:co", "h-face", face(k, mood[p]), `aria-label="${esc(c.rank + " " + c.n)}, commander orders" aria-expanded="${open == "co"}"`) +
-        `<div class="h-cmain"><div class="h-cname"><b>${esc(c.n)}</b><span class="dim">${esc(c.rank)}</span><b class="num">${f1(floor(cp * 10) / 10)}</b><span class="dim">CP</span></div>` +
-        bt("panel:co", "h-powers", "Powers " + ic("next"), `aria-expanded="${open == "co"}"`) +
+      bt("panel:co", "h-face", face(k, mood[p]), `aria-label="${esc(tr(c.rank) + " " + c.n)}, ${loc("commander orders", "Kommandobefehle")}" aria-expanded="${open == "co"}"`) +
+        `<div class="h-cmain"><div class="h-cname"><b>${esc(c.n)}</b><span class="dim">${esc(c.rank)}</span><b class="num">${dec(f1(floor(cp * 10) / 10))}</b><span class="dim">${loc("CP", "KP")}</span></div>` +
+        bt("panel:co", "h-powers", loc("Powers ", "Befehle ") + ic("next"), `aria-expanded="${open == "co"}"`) +
         ruler(cp, q ? c.pw[q.i].c : 0, cw, 10, lead, 13) +
         `<div class="h-pows">` +
         c.pw
@@ -520,11 +528,11 @@ const UI = (() => {
               "power:" + i,
               `h-power h-p-${st}`,
               `<span class="h-cost"><b class="num">${w.c}</b>${st == "plan" ? ic("check") : w.role != "*" ? ic(SIGN[w.role]) : ""}</span><span>${esc(w.n)}</span>`,
-              `data-tip="${esc([w.n, w.d, why].filter(Boolean).join("|"))}" aria-pressed="${st == "plan"}" aria-disabled="${st != "plan" && st != "ready" && st != "aim"}" aria-label="${esc(`${w.n}, ${w.c} CP. ${w.d} ${why}`)}"`,
+              `data-tip="${esc([tr(w.n), tr(w.d), why].filter(Boolean).join("|"))}" aria-pressed="${st == "plan"}" aria-disabled="${st != "plan" && st != "ready" && st != "aim"}" aria-label="${esc(`${tr(w.n)}, ${w.c} ${loc("CP", "KP")}. ${tr(w.d)} ${why}`)}"`,
             );
           })
           .join("") +
-        `</div></div><div class="h-cmini"><b class="num">${floor(cp)}</b><span class="dim">CP</span></div>`,
+        `</div></div><div class="h-cmini"><b class="num">${floor(cp)}</b><span class="dim">${loc("CP", "KP")}</span></div>`,
     );
   }
 
@@ -545,45 +553,45 @@ const UI = (() => {
       groups
         .map((l, i) => {
           const { k, n, u } = l[0],
-            who = l.length > 1 ? `${l.length} ${k == "flood" ? "units" : "ships"}` : u ? called(u) : "",
+            who = l.length > 1 ? `${l.length} ${k == "flood" ? loc("units", "Einheiten") : loc("ships", "Schiffe")}` : u ? called(u) : "",
             s = l.length > 1 ? "" : "s",
             t =
               k == "siege"
-                ? "Headquarters under siege"
+                ? loc("Headquarters under siege", "Hauptquartier belagert")
                 : k == "flood"
                   ? n
-                    ? `${who} under water ${soon(n)}`
-                    : `${who} in the water`
+                    ? (de ? `${who} ${soon(n)} unter Wasser` : `${who} under water ${soon(n)}`)
+                    : (de ? `${who} im Wasser` : `${who} in the water`)
                   : n
-                    ? `${who} run${s} aground ${soon(n)}`
-                    : `${who} aground`;
+                    ? (de ? `${who} ${l.length > 1 ? "laufen" : "läuft"} ${soon(n)} auf Grund` : `${who} run${s} aground ${soon(n)}`)
+                    : (de ? `${who} auf Grund` : `${who} aground`);
           return bt(`alert:${i}`, `h-alert${n && k != "siege" ? "" : " h-hot"}`, `${ic(k == "siege" ? "warn" : k == "flood" ? "tide-high" : "anchor")}<span>${esc(t)}</span>`);
         })
         .join("") +
-        (ask && !ask.shown ? bt("askagain", "h-alert h-hot", `${ic("chat")}<span>A decision is waiting</span>`) : ""),
+        (ask && !ask.shown ? bt("askagain", "h-alert h-hot", `${ic("chat")}<span>${loc("A decision is waiting", "Entscheidung ausstehend")}</span>`) : ""),
     );
   }
 
   // ---------- Dossier zur Auswahl ----------
   const CLI = { i: "soldier", v: "truck", p: "tank", h: "heli", j: "plane", s: "boat", u: "sub" },
     ROLE = {
-      cap: "Captures",
-      fix: "Repairs neighbours",
-      pio: "Takes harbours and oil rigs",
-      spot: "Spots for artillery",
-      bridge: "Carries units over water",
-      ind: "Indirect fire",
-      ag: "Anti-air",
-      det: "Sonar finds submarines",
-      big: "Two hexes",
+      cap: loc("Captures", "Erobert Gebäude"),
+      fix: loc("Repairs neighbours", "Repariert Nachbarn"),
+      pio: loc("Takes harbours and oil rigs", "Erobert Häfen und Bohrinseln"),
+      spot: loc("Spots for artillery", "Klärt für die Artillerie auf"),
+      bridge: loc("Carries units over water", "Transportiert Einheiten übers Wasser"),
+      ind: loc("Indirect fire", "Indirektes Feuer"),
+      ag: loc("Anti-air", "Flugabwehr"),
+      det: loc("Sonar finds submarines", "Sonar ortet U-Boote"),
+      big: loc("Two hexes", "Zwei Felder"),
     };
   /** Angriffswerte gegen die sieben Klassen als kleine Säulen. */
   function guns(k) {
     const d = UN[k],
       c = Object.keys(CLS);
-    if (!d.armed) return `<p class="h-unarmed dim">Unarmed. It has other talents.</p>`;
+    if (!d.armed) return `<p class="h-unarmed dim">${loc("Unarmed. It has other talents.", "Unbewaffnet. Hat andere Talente.")}</p>`;
     return (
-      `<div class="h-guns" role="img" aria-label="Firepower: ${c.map((x, i) => `${CLS[x]} ${d.at[i] || "none"}`).join(", ")}">` +
+      `<div class="h-guns" role="img" aria-label="${loc("Firepower", "Feuerkraft")}: ${c.map((x, i) => `${tr(CLS[x])} ${d.at[i] || loc("none", "keine")}`).join(", ")}">` +
       c
         .map((x, i) => {
           const v = d.at[i];
@@ -604,7 +612,7 @@ const UI = (() => {
     return n ? `<span class="h-stars" role="img" aria-label="${many(n, "star")}">${ic("star").repeat(n)}</span>` : "";
   };
   const stat = (v, base, t, tip = "") =>
-    `<div${tip ? ` data-tip="${esc(tip)}" tabindex="0"` : ""}><b class="num${typeof v == "number" && v > base ? " h-up" : typeof v == "number" && v < base ? " h-dn" : ""}">${v}</b><span>${t}</span></div>`;
+    `<div${tip ? ` data-tip="${esc(tip)}" tabindex="0"` : ""}><b class="num${typeof v == "number" && v > base ? " h-up" : typeof v == "number" && v < base ? " h-dn" : ""}">${dec(v)}</b><span>${t}</span></div>`;
   function stats(S, u) {
     const d = UN[u.k],
       t = u.in == null ? Rules.tile(S, u.c, u.r) : null,
@@ -613,27 +621,27 @@ const UI = (() => {
       m = Rules.mod(S, u.p, u.k, "def"),
       def = f1(d.d + cover + (u.dig || 0) + st + m),
       r = d.armed ? Rules.rng(S, u) : 0,
-      parts = [`${d.d} armour`];
-    if (cover) parts.push(`+${cover} ${Rules.called(S, t).toLowerCase()}`);
-    if (u.dig) parts.push(`+${u.dig} dug in`);
-    if (st) parts.push(`+${f1(st)} experience`);
-    if (m) parts.push(`${m > 0 ? "+" : ""}${f1(m)} orders`);
+      parts = [`${d.d} ${loc("armour", "Panzerung")}`];
+    if (cover) parts.push(`+${cover} ${noun(Rules.called(S, t))}`);
+    if (u.dig) parts.push(`+${u.dig} ${loc("dug in", "eingegraben")}`);
+    if (st) parts.push(`+${dec(f1(st))} ${loc("experience", "Erfahrung")}`);
+    if (m) parts.push(`${m > 0 ? "+" : ""}${dec(f1(m))} ${loc("orders", "Befehle")}`);
     return (
       `<div class="h-stats">` +
-      stat(Rules.mv(S, u), d.mv, "move") +
-      stat(d.armed ? (d.mr > 1 ? `${d.mr}–${r}` : r) : "–", d.r, "range") +
-      stat(Rules.sight(S, u), d.vis, "sight") +
-      stat(def, d.d, "defence", `Defence ${def}|${parts.join(", ")}`) +
+      stat(Rules.mv(S, u), d.mv, loc("move", "Zug")) +
+      stat(d.armed ? (d.mr > 1 ? `${d.mr}–${r}` : r) : "–", d.r, loc("range", "Reichw.")) +
+      stat(Rules.sight(S, u), d.vis, loc("sight", "Sicht")) +
+      stat(def, d.d, loc("defence", "Abwehr"), `${loc("Defence", "Abwehr")} ${dec(def)}|${parts.join(", ")}`) +
       `</div>`
     );
   }
   function states(S, u) {
     const l = [],
       d = UN[u.k];
-    if (Rules.stunned(S, u)) l.push(["warn", `Blacked out until round ${u.st}`]);
-    if (Rules.swamped(S, u)) l.push(["tide-high", `In the water: cannot fight, loses ${FLOOD} HP every round you move, even standing still`]);
-    if (Rules.aground(S, u)) l.push(["anchor", "Aground: cannot move, easier to hit"]);
-    if (u.dig) l.push(["dig", `Dug in, level ${u.dig} of ${Rules.digMax(S, u)}`]);
+    if (Rules.stunned(S, u)) l.push(["warn", (de ? `Bis Runde ${u.st} außer Gefecht` : `Blacked out until round ${u.st}`)]);
+    if (Rules.swamped(S, u)) l.push(["tide-high", (de ? `Im Wasser. Kampfunfähig, verliert in jeder deiner Zugrunden ${FLOOD} TP, auch im Stand` : `In the water: cannot fight, loses ${FLOOD} HP every round you move, even standing still`)]);
+    if (Rules.aground(S, u)) l.push(["anchor", loc("Aground: cannot move, easier to hit", "Auf Grund gelaufen. Bewegungsunfähig, leichter zu treffen")]);
+    if (u.dig) l.push(["dig", (de ? `Eingegraben, Stufe ${u.dig} von ${Rules.digMax(S, u)}` : `Dug in, level ${u.dig} of ${Rules.digMax(S, u)}`)]);
     return l.map(([i, t]) => `<p class="h-state">${ic(i)}<span>${t}</span></p>`).join("");
   }
   const traits = (k) => {
@@ -648,25 +656,25 @@ const UI = (() => {
   function orderText(q) {
     const S = Game.S,
       u = q.u != null ? Rules.byId(S, q.u) : null;
-    if (q.t == "m" && q.on != null) return `Boards the ${tag(Rules.byId(S, q.on))}`;
+    if (q.t == "m" && q.on != null) return `${loc("Boards the", "Steigt ein bei")} ${tag(Rules.byId(S, q.on))}`;
     if (q.t == "m") {
       const [c, r] = q.path[q.path.length - 1];
-      return `Moves to ${spot(S, c, r).toLowerCase()}, ${many(q.path.length, "hex", "hexes")}`;
+      return `${loc("Moves to", "Ziel:")} ${noun(spot(S, c, r))}, ${many(q.path.length, "hex", "hexes")}`;
     }
     if (q.t == "a") {
       const d = Rules.byId(S, q.e),
         f = Game.fore(u, d);
-      return f && f.idle ? `In reserve against ${tag(d)}` : `Attacks ${tag(d)}${f ? ` for <b class="num">${f.n}</b>` : ""}`;
+      return f && f.idle ? `${loc("In reserve against", "Reserve gegen")} ${tag(d)}` : `${loc("Attacks", "Angriff auf")} ${tag(d)}${f ? `${loc(" for ", " für ")}<b class="num">${f.n}</b>` : ""}`;
     }
-    if (q.t == "u") return `Goes ashore: ${tag(Rules.byId(S, q.id))}`;
-    if (q.t == "b") return `Builds ${tag({ k: q.k, p: Game.p })} for <b class="num">${num(Rules.price(S, Game.p, q.k))}</b>`;
-    if (q.t == "p") return `Commander: ${esc(CO[S.co[Game.p]].pw[q.i].n)}`;
-    if (q.t == "x") return `Decision: ${esc(S.mis && S.mis.ask ? S.mis.ask.opts[q.i] : "")}`;
+    if (q.t == "u") return `${loc("Goes ashore", "Steigt aus")}: ${tag(Rules.byId(S, q.id))}`;
+    if (q.t == "b") return `${loc("Builds", "Baut")} ${tag({ k: q.k, p: Game.p })}${loc(" for ", " für ")}<b class="num">${num(Rules.price(S, Game.p, q.k))}</b>`;
+    if (q.t == "p") return `${loc("Commander", "Kommando")}: ${esc(CO[S.co[Game.p]].pw[q.i].n)}`;
+    if (q.t == "x") return `${loc("Decision", "Entscheidung")}: ${esc(S.mis && S.mis.ask ? S.mis.ask.opts[q.i] : "")}`;
     return "";
   }
   const head = (pict, title, sub, hp = "") =>
     `<header class="h-dhead">${pict}<div><h3>${title}</h3><div class="h-dsub">${sub}</div>${hp}</div>` +
-    bt("close", "bt icon h-x", ic("cross"), `aria-label="Close"`) +
+    bt("close", "bt icon h-x", ic("cross"), `aria-label="${loc("Close", "Schließen")}"`) +
     `</header>`;
   function unitCard(s) {
     const S = V(),
@@ -678,14 +686,14 @@ const UI = (() => {
       q = mine && Game.orderOf(u);
     let more = "";
     if (mine && q)
-      more += `<div class="h-order">${ic(q.t == "a" ? "attack" : "move")}<span>${orderText(q)}</span>${bt("drop", "bt", "Withdraw")}</div>`;
+      more += `<div class="h-order">${ic(q.t == "a" ? "attack" : "move")}<span>${orderText(q)}</span>${bt("drop", "bt", loc("Withdraw", "Zurücknehmen"))}</div>`;
     else if (mine) {
       const M = Game.role() == "M",
-        t = Rules.stunned(S, u) ? "" : M ? (s.go.size ? "Choose a lit hex." : "") : UN[u.k].armed ? (s.tg.length ? `${many(s.tg.length, "target")} in range.` : "No target in range.") : "";
+        t = Rules.stunned(S, u) ? "" : M ? (s.go.size ? loc("Choose a lit hex.", "Wähle ein markiertes Feld.") : "") : UN[u.k].armed ? (s.tg.length ? `${many(s.tg.length, "target")} ${loc("in range.", "in Reichweite.")}` : loc("No target in range.", "Kein Ziel in Reichweite.")) : "";
       if (Game.holds(u))
-        more += `<div class="h-order">${ic(M && UN[u.k].land ? "dig" : "check")}<span>${M ? (Rules.digMax(P, v) ? "Stays put and digs in" : "Stays put") : "Holds its fire"}</span>${bt("drop", "bt", "Withdraw")}</div>`;
+        more += `<div class="h-order">${ic(M && UN[u.k].land ? "dig" : "check")}<span>${M ? (Rules.digMax(P, v) ? loc("Stays put and digs in", "Bleibt und gräbt sich ein") : loc("Stays put", "Bleibt stehen")) : loc("Holds its fire", "Feuert nicht")}</span>${bt("drop", "bt", loc("Withdraw", "Zurücknehmen"))}</div>`;
       else if (t)
-        more += `<div class="h-todo"><span>${t}</span>${Game.idle().some((x) => x.id === u.id) ? bt("hold", "h-link", M ? "Stay put" : "Hold fire", lay == "wide" ? `data-tip="No orders for this unit|S"` : "") : ""}</div>`;
+        more += `<div class="h-todo"><span>${t}</span>${Game.idle().some((x) => x.id === u.id) ? bt("hold", "h-link", M ? loc("Stay put", "Bleiben") : loc("Hold fire", "Feuer einstellen"), lay == "wide" ? `data-tip="${loc("No orders for this unit", "Kein Befehl für diese Einheit")}|S"` : "") : ""}</div>`;
     }
     if (UN[u.k].carry && u.p == me()) more += cargo(S, u);
     if (s.foe && s.by && s.by.length) more += hitters(S, u, s.by);
@@ -693,7 +701,7 @@ const UI = (() => {
       head(
         pic(u.k, u.p, 72),
         esc(called(u)),
-        `<span class="h-u h-c${u.p}">${u.nm || u.as ? UN[u.k].n : u.p ? side(u.p) : "Wild"}</span>${starsOf(u)}`,
+        `<span class="h-u h-c${u.p}">${u.nm || u.as ? tr(UN[u.k].n) : u.p ? side(u.p) : loc("Wild", "Neutral")}</span>${starsOf(u)}`,
         `<div class="h-hp">${bar(u.hp, m, u.p)}<b class="num">${u.hp}</b><span class="dim num">/${m}</span></div>`,
       ) +
       `<div class="h-dbody scroll">${states(P, v)}${more}${stats(P, v)}${guns(u.k)}${traits(u.k)}</div>`
@@ -712,19 +720,19 @@ const UI = (() => {
           const q = plan && Game.l.find((q) => q.t == "u" && q.id === x.id),
             aboard = x.in === v.id;
           return (
-            `<div class="h-row">${pic(x.k, x.p, 40)}<span>${esc(called(x))}<small><span class="dim num">${x.hp}/${Rules.mhp(x)}</span>${q ? " going ashore" : aboard ? "" : " boarding"}</small></span>` +
-            (q ? bt(`stay:${x.id}`, "bt", "Keep aboard") : M ? bt(`unload:${x.id}`, "bt", "Unload") : `<span class="dim">aboard</span>`) +
+            `<div class="h-row">${pic(x.k, x.p, 40)}<span>${esc(called(x))}<small><span class="dim num">${x.hp}/${Rules.mhp(x)}</span>${q ? loc(" going ashore", " steigt aus") : aboard ? "" : loc(" boarding", " steigt ein")}</small></span>` +
+            (q ? bt(`stay:${x.id}`, "bt", loc("Keep aboard", "An Bord lassen")) : M ? bt(`unload:${x.id}`, "bt", loc("Unload", "Ausladen")) : `<span class="dim">${loc("aboard", "an Bord")}</span>`) +
             `</div>`
           );
         })
-        .join("")}${l.length < c.n ? `<p class="dim">Room for ${many(c.n - l.length, c.cl == "i" ? "infantry unit" : "land unit")}.</p>` : ""}</div>`
+        .join("")}${l.length < c.n ? `<p class="dim">${loc("Room for", "Platz für")} ${many(c.n - l.length, c.cl == "i" ? "infantry unit" : "land unit")}.</p>` : ""}</div>`
     );
   }
   /** Eigene Einheiten, die das gewählte Ziel treffen können; antippen erteilt oder nimmt den Befehl zurück. */
   function hitters(S, d, by) {
     const had = Plan.left(S, Game.p, Game.l, d);
     return (
-      `<div class="h-by"><p><span>${had < d.hp ? (had ? `Planned fire leaves it at <b class="num">${had}</b>.` : `<b>Planned fire destroys it.</b>`) : "In your sights"}</span><span class="dim">deals</span><span class="dim">takes</span></p>` +
+      `<div class="h-by"><p><span>${had < d.hp ? (had ? `${loc("Planned fire leaves it at", "Nach Beschuss:")} <b class="num">${had}</b>.` : `<b>${loc("Planned fire destroys it.", "Geplanter Beschuss zerstört das Ziel.")}</b>`) : loc("In your sights", "Im Visier")}</span><span class="dim">${loc("deals", "gibt")}</span><span class="dim">${loc("takes", "erhält")}</span></p>` +
       by
         .map((a) => {
           const f = Game.fore(a, d),
@@ -734,9 +742,9 @@ const UI = (() => {
             `hit:${a.id}`,
             `h-row h-hit${set ? " h-set" : q ? " h-busy" : ""}${f.idle ? " h-idle" : ""}`,
             `${pic(a.k, a.p, 40)}<span>${esc(called(a))}<span class="dim num"> ${a.hp}/${Rules.mhp(a)}</span></span>` +
-              (f.idle ? `<span class="h-back2 h-res">reserve</span>` : `<b class="num">−${f.n}</b><span class="num h-back2">${f.q ? "−" + f.q : "0"}</span>`) +
+              (f.idle ? `<span class="h-back2 h-res">${loc("reserve", "Reserve")}</span>` : `<b class="num">−${f.n}</b><span class="num h-back2">${f.q ? "−" + f.q : "0"}</span>`) +
               (set ? ic("check") : ic("attack")),
-            `aria-pressed="${!!set}" aria-label="${esc(`${called(a)}: ${f.idle ? "in reserve" : `deals ${f.n}, takes ${f.q}`}`)}"`,
+            `aria-pressed="${!!set}" aria-label="${esc(`${called(a)}: ${f.idle ? loc("in reserve", "in Reserve") : (de ? `verursacht ${f.n}, erleidet ${f.q}` : `deals ${f.n}, takes ${f.q}`)}`)}"`,
           );
         })
         .join("") +
@@ -756,8 +764,8 @@ const UI = (() => {
     return (
       head(
         `<span class="h-place">${ic(t.t == "F" ? "build" : t.t == "A" ? "plane" : "anchor")}</span>`,
-        Rules.called(S, t, t.t),
-        M && !free ? "Blocked. Move the unit away first." : M ? `<b class="num">${num(left)}</b> to spend` : "Builds only in a round in which you move",
+        tr(Rules.called(S, t, t.t)),
+        M && !free ? loc("Blocked. Move the unit away first.", "Blockiert. Zieh zuerst die Einheit weg.") : M ? `<b class="num">${num(left)}</b> ${loc("to spend", "verfügbar")}` : loc("Builds only in a round in which you move", "Bau nur in Zugrunden"),
       ) +
       `<div class="h-yard scroll">${s.list
         .map((k, i) => {
@@ -768,8 +776,8 @@ const UI = (() => {
           return bt(
             "build:" + k,
             `h-item${set ? " h-set" : ""}${no ? " h-no" : ""}${dear ? " h-dear" : ""}`,
-            `${pic(k, p, 44)}<span><b>${UN[k].n}</b><span class="num">${num(c)}</span></span>${set ? ic("check") : no ? ic("lock") : i < 9 && !seat ? `<kbd>${i + 1}</kbd>` : ""}`,
-            `data-peek="${k}" aria-pressed="${!!set}" aria-disabled="${no}" aria-label="${UN[k].n}, ${c}${dear ? ", too expensive" : no ? ", not possible now" : ""}"`,
+            `${pic(k, p, 44)}<span><b>${tr(UN[k].n)}</b><span class="num">${num(c)}</span></span>${set ? ic("check") : no ? ic("lock") : i < 9 && !seat ? `<kbd>${i + 1}</kbd>` : ""}`,
+            `data-peek="${k}" aria-pressed="${!!set}" aria-disabled="${no}" aria-label="${tr(UN[k].n)}, ${c}${dear ? loc(", too expensive", ", zu teuer") : no ? loc(", not possible now", ", jetzt nicht möglich") : ""}"`,
           );
         })
         .join("")}</div><div class="h-peek" data-n="peek">${peek(peekK)}</div>`
@@ -779,8 +787,8 @@ const UI = (() => {
   function peek(k) {
     const d = UN[k];
     return (
-      `<div class="h-ptop"><b>${d.n}</b><span class="dim num">move ${d.mv}, range ${d.armed ? (d.mr > 1 ? d.mr + "–" + d.r : d.r) : "none"}, defence ${d.d}${
-        d.carry ? `, carries ${d.carry.n}` : ""
+      `<div class="h-ptop"><b>${tr(d.n)}</b><span class="dim num">${loc("move ", "Zug ")}${d.mv}, ${loc("range ", "Reichw. ")}${d.armed ? (d.mr > 1 ? d.mr + "–" + d.r : d.r) : loc("none", "keine")}, ${loc("defence ", "Abwehr ")}${d.d}${
+        d.carry ? `, ${loc("carries", "trägt")} ${d.carry.n}` : ""
       }</span></div>` + guns(k)
     );
   }
@@ -800,12 +808,12 @@ const UI = (() => {
         wet = (e) => e == "~",
         i = l.findIndex((e) => wet(e) != wet(l[0]));
       b =
-        `<div class="h-strip" role="img" aria-label="Next ${n} rounds">${l.map((e) => `<i class="${wet(e) ? "h-wet" : "h-dry"}"></i>`).join("")}</div>` +
-        `<p>${wet(l[0]) ? "Under water now" : "Dry now"}${i > 0 ? `, ${wet(l[i]) ? "floods" : "falls dry"} ${soon(i)}` : ""}.</p>` +
-        `<p class="dim">${t.t == "b" ? "High tide covers this beach." : "Low tide opens this ground to land units. Ships on it run aground."}</p>`;
+        `<div class="h-strip" role="img" aria-label="${de ? `Nächste ${n} Runden` : `Next ${n} rounds`}">${l.map((e) => `<i class="${wet(e) ? "h-wet" : "h-dry"}"></i>`).join("")}</div>` +
+        `<p>${wet(l[0]) ? loc("Under water now", "Jetzt überflutet") : loc("Dry now", "Jetzt trocken")}${i > 0 ? `, ${wet(l[i]) ? loc("floods", "überflutet") : loc("falls dry", "trocken")} ${soon(i)}` : ""}.</p>` +
+        `<p class="dim">${t.t == "b" ? loc("High tide covers this beach.", "Bei Hochwasser wird dieser Strand überflutet.") : loc("Low tide opens this ground to land units. Ships on it run aground.", "Bei Niedrigwasser können Landeinheiten hier passieren. Schiffe laufen auf Grund.")}</p>`;
     }
     const pay = h.inc ? pays(S, t, t.o || p) : 0,
-      inc = pay ? `<p>${ic("coin")}<span>Pays <b class="num">${num(pay)}</b> to its owner</span></p>` : "",
+      inc = pay ? `<p>${ic("coin")}<span>${loc("Pays ", "Zahlt ")}<b class="num">${num(pay)}</b>${loc(" to its owner", " an den Besitzer")}</span></p>` : "",
       foot = MC.foot[h.eff],
       cost = [
         ["soldier", MC.foot[h.eff]],
@@ -816,24 +824,24 @@ const UI = (() => {
     return (
       head(
         `<span class="h-place">${ic({ f: "map", m: "map", c: "flag", F: "build", A: "plane", P: "anchor", H: "star", L: "signal", R: "crate", O: "drop" }[t.t] || (WETS.includes(h.eff) ? "tide-mid" : "map"))}</span>`,
-        h.name,
-        PROP.includes(t.t) ? (t.o ? `<span class="h-u h-c${t.o}">${t.o == p && you() ? "Yours" : side(t.o)}</span>` : "Unclaimed") : `Defence +${h.def}`,
+        tr(h.name),
+        PROP.includes(t.t) ? (t.o ? `<span class="h-u h-c${t.o}">${t.o == p && you() ? loc("Yours", "In deiner Hand") : side(t.o)}</span>` : loc("Unclaimed", "Neutral")) : `${loc("Defence", "Abwehr")} +${h.def}`,
       ) +
-      `<div class="h-dbody h-tile scroll">${h.zone ? `<p class="h-mark">${ic("flag")}<span>Marked on your chart: <b>${esc(h.zone.n)}</b></span></p>` : ""}${b}${PROP.includes(t.t) ? `<p>${ic("dig")}<span>Defence <b class="num">+${h.def}</b></span></p>` : ""}${inc}${PROP.includes(t.t) ? rests(t, p) : ""}` +
-      (t.t == "R" ? `<p>${ic("crate")}<span>${t.q ? "Already searched." : "Infantry can search these ruins. No promises."}</span></p>` : "") +
-      (t.t == "L" ? `<p>${ic("eye")}<span>Sees 6 hexes.</span></p>` : "") +
-      (h.box ? `<p>${ic("crate")}<span>${h.box.st ? "A supply crate lies here." : `A crate comes down ${soon(h.box.at - S.rd)}.`}</span></p>` : "") +
-      (cost.length ? `<p class="h-costs">${cost.map(([i, c]) => `<span>${ic(i)}<b class="num">${c}</b></span>`).join("")}<span class="dim">move cost</span></p>` : "") +
-      (h.dark ? `<p class="dim">Out of sight.</p>` : "") +
+      `<div class="h-dbody h-tile scroll">${h.zone ? `<p class="h-mark">${ic("flag")}<span>${loc("Marked on your chart", "Auf deiner Karte markiert")}: <b>${esc(h.zone.n)}</b></span></p>` : ""}${b}${PROP.includes(t.t) ? `<p>${ic("dig")}<span>${loc("Defence", "Abwehr")} <b class="num">+${h.def}</b></span></p>` : ""}${inc}${PROP.includes(t.t) ? rests(t, p) : ""}` +
+      (t.t == "R" ? `<p>${ic("crate")}<span>${t.q ? loc("Already searched.", "Bereits durchsucht.") : loc("Infantry can search these ruins. No promises.", "Infanterie kann die Ruinen durchsuchen. Auf eigene Gefahr.")}</span></p>` : "") +
+      (t.t == "L" ? `<p>${ic("eye")}<span>${loc("Sees 6 hexes.", "Sichtweite 6 Felder.")}</span></p>` : "") +
+      (h.box ? `<p>${ic("crate")}<span>${h.box.st ? loc("A supply crate lies here.", "Hier liegt eine Nachschubkiste.") : (de ? `Nachschub landet ${soon(h.box.at - S.rd)}.` : `A crate comes down ${soon(h.box.at - S.rd)}.`)}</span></p>` : "") +
+      (cost.length ? `<p class="h-costs">${cost.map(([i, c]) => `<span>${ic(i)}<b class="num">${c}</b></span>`).join("")}<span class="dim">${loc("move cost", "Zugkosten")}</span></p>` : "") +
+      (h.dark ? `<p class="dim">${loc("Out of sight.", "Außer Sicht.")}</p>` : "") +
       `</div>`
     );
   }
   /** Wer sich hier erholt (Sim: heal). Nur Eigene, und nur, wer in der Runde weder zieht noch feuert. */
   function rests(t, p) {
     const n = { H: 2, A: 2, c: 1, F: 1, L: 1 }[t.t],
-      ship = { P: "Ships in it", O: "Ships next to it" }[t.t];
+      ship = { P: loc("Ships in it", "Schiffe im Hafen"), O: loc("Ships next to it", "Benachbarte Schiffe") }[t.t];
     if (!n && !ship) return "";
-    return `<p>${ic("heal")}<span>${t.o == p ? "" : t.t == "O" && !t.o ? "" : "Once you own it: "}${ship || "Units that hold still and hold fire here"} recover <b class="num">${n || 2}</b> HP a round</span></p>`;
+    return `<p>${ic("heal")}<span>${t.o == p ? "" : t.t == "O" && !t.o ? "" : loc("Once you own it: ", "Nach der Eroberung: ")}${ship || loc("Units that hold still and hold fire here", "Einheiten ohne Bewegung und Beschuss")}${loc(" recover ", " erhalten ")}<b class="num">${n || 2}</b>${loc(" HP a round", " TP pro Runde")}</span></p>`;
   }
   /** Was das Wasser demnächst mit dem Feld macht: { n Runden, dry fällt trocken } oder null. */
   function ahead(S, t) {
@@ -851,11 +859,11 @@ const UI = (() => {
       if (s.pw != null) {
         const w = CO[Game.S.co[Game.p]].pw[s.pw];
         k = "pw" + s.pw;
-        h = head(`<span class="h-place">${ic("target")}</span>`, esc(w.n), `${w.c} CP`) + `<div class="h-dbody"><p>${esc(w.d)}</p><p class="h-todo">Choose the target hex.</p></div>`;
+        h = head(`<span class="h-place">${ic("target")}</span>`, esc(w.n), `${w.c} ${loc("CP", "KP")}`) + `<div class="h-dbody"><p>${esc(w.d)}</p><p class="h-todo">${loc("Choose the target hex.", "Wähle das Zielfeld.")}</p></div>`;
       } else if (s.un != null) {
         const x = Rules.byId(Game.S, s.un);
         k = "un" + s.un;
-        h = head(pic(x.k, x.p, 72), esc(called(x)), "Going ashore") + `<div class="h-dbody"><p class="h-todo">Choose a green hex next to the transport.</p></div>`;
+        h = head(pic(x.k, x.p, 72), esc(called(x)), loc("Going ashore", "Ausladen")) + `<div class="h-dbody"><p class="h-todo">${loc("Choose a green hex next to the transport.", "Wähle ein grünes Feld neben dem Transporter.")}</p></div>`;
       } else if (s.u) {
         k = "u" + s.u.id;
         h = unitCard(s);
@@ -984,11 +992,11 @@ const UI = (() => {
       line(d, f.had, md, min(f.n, f.had), d.hp - f.had, f.n, 1) +
         line(a, f.ha, ma, min(f.q, f.ha), 0, f.q) +
         `<div class="h-ffoot"><span>${
-          f.idle ? "In reserve" : f.fl ? `<span class="h-pips">${"<i></i>".repeat(f.fl)}${"<i class=h-off></i>".repeat(HIT.flankMax - f.fl)}</span>Flanked +${round(f.fl * HIT.flank * 100)}%` : f.q ? "No flank" : "No return fire"
-        }</span>${f.rest <= 0 && f.had > 0 ? `<span class="h-stamp">Destroyed</span>` : ""}</div>` +
-        (f.had <= 0 ? `<p>${f.idle ? "It is gone before this one’s turn. The unit fires only if that fails." : "Your other orders destroy it already."}</p>` : "") +
-        (f.self <= 0 ? `<p class="h-dn">Your unit is lost.</p>` : "") +
-        (aim ? `<div class="h-fgo">${dock ? bt("close", "bt", "Back") : ""}${bt("fire", "bt main h-fire", `${ic("attack")}Attack`)}</div>` : ""),
+          f.idle ? loc("In reserve", "In Reserve") : f.fl ? `<span class="h-pips">${"<i></i>".repeat(f.fl)}${"<i class=h-off></i>".repeat(HIT.flankMax - f.fl)}</span>${loc("Flanked", "Flanke")} +${round(f.fl * HIT.flank * 100)}%` : f.q ? loc("No flank", "Keine Flanke") : loc("No return fire", "Kein Gegenfeuer")
+        }</span>${f.rest <= 0 && f.had > 0 ? `<span class="h-stamp">${loc("Destroyed", "Zerstört")}</span>` : ""}</div>` +
+        (f.had <= 0 ? `<p>${f.idle ? loc("It is gone before this one’s turn. The unit fires only if that fails.", "Deine anderen Angriffe dürften das Ziel vorher zerstören. Diese Einheit feuert nur, falls es überlebt.") : loc("Your other orders destroy it already.", "Deine anderen Angriffe zerstören dieses Ziel bereits.")}</p>` : "") +
+        (f.self <= 0 ? `<p class="h-dn">${loc("Your unit is lost.", "Du verlierst deine Einheit.")}</p>` : "") +
+        (aim ? `<div class="h-fgo">${dock ? bt("close", "bt", loc("Back", "Zurück")) : ""}${bt("fire", "bt main h-fire", `${ic("attack")}${loc("Attack", "Angreifen")}`)}</div>` : ""),
     );
     const at = `${a.id}>${d.id}`,
       fresh = E.fore.hidden || E.fore.dataset.at != at;
@@ -1076,12 +1084,12 @@ const UI = (() => {
       k = touch ? at.k : h.move && Game.sel.u.k,
       w = k && ahead(planned(), h.t),
       wet = w && (w.dry ? UN[k].sea : UN[k].land && !UN[k].bridge && !/swim|hover/.test(UN[k].mc));
-    let s = `<b>${h.name}</b>${touch && !h.def ? "" : `<span class="dim">defence +${h.def}</span>`}`;
-    if (u) s = `<span class="h-u h-c${u.p}">${esc(called(u))}</span><b class="num">${u.hp}/${Rules.mhp(u)}</b>${u.dig ? `<span class="dim">dug in ${u.dig}</span>` : ""}` + s;
-    if (touch || h.move) s += `<span>${ic("move")}${h.move && h.move.on != null ? "board" : many(touch ? at.n : h.move.path.length, "hex", "hexes")}</span>`;
-    if (wet && w.n < 6 && !(h.move && h.move.on != null)) s += `<span${w.n < 3 ? ' class="h-dn"' : ""}>${ic(w.dry ? "tide-low" : "tide-high")}${w.dry ? "falls dry" : "floods"} ${soon(w.n)}</span>`;
+    let s = `<b>${tr(h.name)}</b>${touch && !h.def ? "" : `<span class="dim">${loc("defence", "Abwehr")} +${h.def}</span>`}`;
+    if (u) s = `<span class="h-u h-c${u.p}">${esc(called(u))}</span><b class="num">${u.hp}/${Rules.mhp(u)}</b>${u.dig ? `<span class="dim">${loc("dug in", "eingegraben")} ${u.dig}</span>` : ""}` + s;
+    if (touch || h.move) s += `<span>${ic("move")}${h.move && h.move.on != null ? loc("board", "einsteigen") : many(touch ? at.n : h.move.path.length, "hex", "hexes")}</span>`;
+    if (wet && w.n < 6 && !(h.move && h.move.on != null)) s += `<span${w.n < 3 ? ' class="h-dn"' : ""}>${ic(w.dry ? "tide-low" : "tide-high")}${w.dry ? loc("falls dry", "trocken") : loc("floods", "überflutet")} ${soon(w.n)}</span>`;
     if (h.zone && !touch) s += `<span class="h-mark">${ic("flag")}${esc(h.zone.n)}</span>`;
-    if (h.danger) s += `<span class="h-dn">${ic("target")}in reach of ${h.danger}</span>`;
+    if (h.danger) s += `<span class="h-dn">${ic("target")}${loc("in reach of", "in Reichweite von")} ${h.danger}</span>`;
     put(E.look, s);
     hide(E.look, false);
   }
@@ -1089,16 +1097,16 @@ const UI = (() => {
   // ---------- Werkzeuge, Abschluss, Abspielen ----------
   // Symbol, Name, Taste, Aufschrift im Blatt „More“, Aufschrift am Pult (nur für Finger, sonst hilft der Zeiger)
   const TOOL = {
-    undo: ["undo", "Undo", "Ctrl Z"],
-    redo: ["redo", "Redo", "Ctrl Y"],
-    next: ["next", "Next unit without orders", "N", "", "Next"],
-    staff: ["chat", "Fill in the missing orders", "T", "Fill in orders", "Fill in"],
-    danger: ["target", "Enemy reach", "G", "", "Reach"],
-    orders: ["flag", "Orders", "O"],
-    log: ["log", "Battle log", "L", "", "Log"],
-    goals: ["star", "Objectives", ""],
-    map: ["map", "Chart", ""],
-    sound: ["sound", "Sound", ""],
+    undo: ["undo", loc("Undo", "Rückgängig"), loc("Ctrl Z", "Strg Z")],
+    redo: ["redo", loc("Redo", "Wiederholen"), loc("Ctrl Y", "Strg Y")],
+    next: ["next", loc("Next unit without orders", "Nächste Einheit ohne Befehl"), "N", "", loc("Next", "Weiter")],
+    staff: ["chat", loc("Fill in the missing orders", "Fehlende Befehle ergänzen"), "T", loc("Fill in orders", "Befehle ergänzen"), loc("Fill in", "Ergänzen")],
+    danger: ["target", loc("Enemy reach", "Feindliche Reichweite"), "G", "", loc("Reach", "Reichweite")],
+    orders: ["flag", loc("Orders", "Befehle"), "O"],
+    log: ["log", loc("Battle log", "Gefechtsbericht"), "L", "", loc("Log", "Bericht")],
+    goals: ["star", loc("Objectives", "Ziele"), ""],
+    map: ["map", loc("Chart", "Karte"), ""],
+    sound: ["sound", loc("Sound", "Ton"), ""],
   };
   function tools() {
     hide(E.tools, !!seat || Game.mode == "hot");
@@ -1131,6 +1139,9 @@ const UI = (() => {
   /** Handy hochkant mit großer Schrift: Rückgängig passt nicht mehr in die Leiste. */
   const tiny = () => lay == "tall" && W < 350,
     RATE = [1, 1.5, 2, 3];
+  const waiting = (n) => Game.role() == "M"
+    ? (n == 1 ? "Sie bleibt stehen." : "Sie bleiben stehen.") + " Landeinheiten graben sich ein."
+    : n == 1 ? "Sie feuert nicht." : "Sie feuern nicht.";
   function act() {
     if (seat) return Seat.act();
     if (Game.mode == "hot") return void (put(E.act, Game.phase == "play" ? Split.legend() : ""), (E.act.dataset.k = Game.phase));
@@ -1144,29 +1155,29 @@ const UI = (() => {
         M = Game.role() == "M";
       if (small)
         s +=
-          (tiny() ? "" : bt("undo", "bt icon", ic("undo"), `aria-label="Undo" ${Game.canUndo() ? "" : "disabled"}`)) +
-          bt("next", "bt icon", ic("next") + (n ? `<b class="num h-count">${n}</b>` : ""), `aria-label="Next unit without orders" ${n ? "" : "disabled"}`) +
-          bt("panel:more", "bt icon", ic("plus"), `aria-label="More" aria-expanded="${open == "more"}"`);
+          (tiny() ? "" : bt("undo", "bt icon", ic("undo"), `aria-label="${loc("Undo", "Rückgängig")}" ${Game.canUndo() ? "" : "disabled"}`)) +
+          bt("next", "bt icon", ic("next") + (n ? `<b class="num h-count">${n}</b>` : ""), `aria-label="${loc("Next unit without orders", "Nächste Einheit ohne Befehl")}" ${n ? "" : "disabled"}`) +
+          bt("panel:more", "bt icon", ic("plus"), `aria-label="${loc("More", "Mehr")}" aria-expanded="${open == "more"}"`);
       s += bt(
         "end",
         "bt main h-commit" + (coastT ? " h-coast" : ""),
-        `${ic(SIGN[M ? "M" : "A"])}<span><b>Commit<span class="h-long"> ${M ? "moves" : "attacks"}</span></b><small class="num">${
-          n ? (lay == "tall" ? `${n} idle` : `${many(n, "unit")} without orders`) : l ? many(l, "order") + (lay == "tall" ? "" : " given") : lay == "tall" ? "No orders" : "Nothing to order"
-        }${coastT && lay != "tall" ? `<span class="h-on">, moving on</span>` : ""}</small></span>`,
+        `${ic(SIGN[M ? "M" : "A"])}<span><b>${de ? `<span class="h-long">${M ? "Zug" : "Angriff"} </span>${small ? "Bestätigen" : "bestätigen"}` : `Commit<span class="h-long"> ${M ? "moves" : "attacks"}</span>`}</b><small class="num">${
+          n ? (lay == "tall" ? `${n}${loc(" idle", " offen")}` : `${many(n, "unit")}${loc(" without orders", " ohne Befehl")}`) : l ? many(l, "order") + (lay == "tall" ? "" : loc(" given", " erteilt")) : lay == "tall" ? loc("No orders", "Keine Befehle") : loc("Nothing to order", "Nichts zu befehlen")
+        }${coastT && lay != "tall" ? `<span class="h-on">${loc(", moving on", ", weiter")}</span>` : ""}</small></span>`,
       );
     } else if (k == "wait" && Game.mode != "replay") {
       const f = 3 - Game.me;
-      s = `<div class="h-wait slate" role="status">${emb(f)}<span>${Game.mode == "net" ? `Waiting for ${side(f)}` : `${side(f)} is planning`}</span><i class="h-sweep"></i></div>`;
+      s = `<div class="h-wait slate" role="status">${emb(f)}<span>${Game.mode == "net" ? `${loc("Waiting for", "Warte auf")} ${side(f)}` : `${side(f)}${loc(" is planning", " plant")}`}</span><i class="h-sweep"></i></div>`;
     } else if (k == "play" || (Game.mode == "replay" && k == "wait")) {
       // Eine Partie sieht sich auch an, wer die Maus seit Stunden nicht angefasst hat: Dort stehen die Tasten auf den Knöpfen
       const rerun = Game.mode == "replay",
         on = rerun ? " h-keyed" : "",
         cap = (t) => (rerun ? `<kbd aria-hidden="true">${t}</kbd>` : "");
       s =
-        bt("pause", "bt icon" + on, ic(Game.pause ? "play" : "pause") + cap("P"), `aria-label="${Game.pause ? "Resume" : "Pause"}" data-tip="${Game.pause ? "Resume" : "Pause"}|P"`) +
-        bt("rate", "bt num" + on, `${Game.rate}×${cap("R")}`, `aria-label="Speed ${Game.rate}" data-tip="Playback speed|R"`) +
-        bt("skip", "bt icon" + on, ic("fast") + cap("X"), `aria-label="Skip this event" data-tip="Next event|X"`) +
-        bt("skipall", "bt h-all" + on, `${ic("skip")}<span>Skip</span>${cap("Shift X")}`, `aria-label="Skip the rest of the round" data-tip="To the end of the round|Shift X"`);
+        bt("pause", "bt icon" + on, ic(Game.pause ? "play" : "pause") + cap("P"), `aria-label="${Game.pause ? loc("Resume", "Fortsetzen") : "Pause"}" data-tip="${Game.pause ? loc("Resume", "Fortsetzen") : "Pause"}|P"`) +
+        bt("rate", "bt num" + on, `${dec(Game.rate)}×${cap("R")}`, `aria-label="${loc("Speed", "Tempo")} ${dec(Game.rate)}" data-tip="${loc("Playback speed", "Wiedergabetempo")}|R"`) +
+        bt("skip", "bt icon" + on, ic("fast") + cap("X"), `aria-label="${loc("Skip this event", "Ereignis überspringen")}" data-tip="${loc("Next event", "Nächstes Ereignis")}|X"`) +
+        bt("skipall", "bt h-all" + on, `${ic("skip")}<span>${loc("Skip", "Weiter")}</span>${cap(loc("Shift X", "Umschalt X"))}`, `aria-label="${loc("Skip the rest of the round", "Rest der Runde überspringen")}" data-tip="${loc("To the end of the round|Shift X", "Zum Rundenende|Umschalt X")}"`);
     }
     put(E.act, s);
     E.act.dataset.k = k;
@@ -1174,11 +1185,11 @@ const UI = (() => {
     if (k == "plan" && sure)
       put(
         E.sure,
-        `<p><b>${many(sure, "unit has", "units have")} no orders.</b> ` +
-          (Game.role() == "M" ? `${sure == 1 ? "It stays" : "They stay"} put. Land units dig in.` : `${sure == 1 ? "It holds its" : "They hold their"} fire.`) +
+        `<p><b>${many(sure, "unit has", "units have")}${loc(" no orders.", " keinen Befehl.")}</b> ` +
+          (de ? waiting(sure) : Game.role() == "M" ? `${sure == 1 ? "It stays" : "They stay"} put. Land units dig in.` : `${sure == 1 ? "It holds its" : "They hold their"} fire.`) +
           `</p>` +
-          `<div>${bt("idle", "bt", "Show me")}${bt("endnow", "bt main", "Commit anyway")}</div>` +
-          bt("noask", "h-link", "Don't ask again"),
+          `<div>${bt("idle", "bt", loc("Show me", "Zeigen"))}${bt("endnow", "bt main", loc("Commit anyway", "Trotzdem bestätigen"))}</div>` +
+          bt("noask", "h-link", loc("Don't ask again", "Nicht mehr fragen")),
       );
   }
   /** Planung abschließen, bei Einheiten ohne Befehl mit Rückfrage. Zweites Mal: ohne. */
@@ -1253,7 +1264,7 @@ const UI = (() => {
   let miniT = 0;
   function mini() {
     if (!E.mini.clientWidth) return;
-    E.map.dataset.title = V().n || "Chart";
+    E.map.dataset.title = tr(V().n) || loc("Chart", "Karte");
     const S = V(),
       T = { ...S, U: S.U.filter((u) => u.in == null && !Game.veiled(u)) }; // nur Sichtbares
     Mini.draw(E.mini, T, { lvl: Rules.lvl(planned()) });
@@ -1307,67 +1318,72 @@ const UI = (() => {
       );
   }
   const RUIN = {
-      gold: (n) => `finds ${n} in the ruins`,
-      militia: () => "finds volunteers in the ruins",
-      cp: () => "finds enemy papers in the ruins",
-      relic: () => "finds an old standard in the ruins",
-      ambush: () => "walks into an ambush in the ruins",
-      mine: () => "steps on a mine in the ruins",
+      gold: (n) => `${loc("finds ", "findet ")}${n}${loc(" in the ruins", " in den Ruinen")}`,
+      militia: () => loc("finds volunteers in the ruins", "findet Freiwillige in den Ruinen"),
+      cp: () => loc("finds enemy papers in the ruins", "findet feindliche Unterlagen in den Ruinen"),
+      relic: () => loc("finds an old standard in the ruins", "findet eine alte Standarte in den Ruinen"),
+      ambush: () => loc("walks into an ambush in the ruins", "gerät in den Ruinen in einen Hinterhalt"),
+      mine: () => loc("steps on a mine in the ruins", "tritt in den Ruinen auf eine Mine"),
     },
     CRATE = {
-      gold: (n) => `opens a crate: ${n} in cash`,
-      vet: () => "opens a crate: training manuals, well thumbed",
-      cp: () => "opens a crate: signal books",
-      unit: () => "opens a crate: somebody was in it",
-      intel: () => "opens a crate: enemy positions",
-      mine: () => "opens a crate. It was a mine",
+      gold: (n) => `${loc("opens a crate: ", "findet in einer Kiste: ")}${n}${loc(" in cash", " in bar")}`,
+      vet: () => loc("opens a crate: training manuals, well thumbed", "findet zerlesene Ausbildungshandbücher in einer Kiste"),
+      cp: () => loc("opens a crate: signal books", "findet Signalbücher in einer Kiste"),
+      unit: () => loc("opens a crate: somebody was in it", "öffnet eine Kiste. Jemand saß darin"),
+      intel: () => loc("opens a crate: enemy positions", "findet die feindlichen Stellungen auf einer Karte in einer Kiste"),
+      mine: () => loc("opens a crate. It was a mine", "öffnet eine Kiste. Es war eine Mine"),
     },
-    WHY = { flood: "the water", wave: "the wave", strike: "the strike", mine: "a mine" },
-    FIZZ = { down: "fire held, the target is already gone", range: "target out of reach", stun: "blacked out", aground: "aground", unload: "no room to unload", way: "no way through" },
-    NOYARD = { yard: "the yard was blocked", fund: "the money was gone", lost: "the yard was lost" },
+    WHY = { flood: loc("the water", "das Wasser"), wave: loc("the wave", "die Welle"), strike: loc("the strike", "den Angriff"), mine: loc("a mine", "eine Mine") },
+    FIZZ = { down: loc("fire held, the target is already gone", "kein Schuss, Ziel bereits zerstört"), range: loc("target out of reach", "Ziel außer Reichweite"), stun: loc("blacked out", "außer Gefecht"), aground: loc("aground", "auf Grund gelaufen"), unload: loc("no room to unload", "kein Platz zum Ausladen"), way: loc("no way through", "kein Durchkommen") },
+    NOYARD = { yard: loc("the yard was blocked", "Standort blockiert"), fund: loc("the money was gone", "zu wenig Geld"), lost: loc("the yard was lost", "Standort verloren") },
     COME = {
-      rise: (u) => `${tag(u)} takes up arms`,
-      reinforce: (u) => `${tag(u)} arrives`,
-      join: (u) => `${tag(u)} joins ${side(u.p)}`,
-      ambush: (u) => `${tag(u)} breaks cover`,
-      leviathan: () => "The Leviathan surfaces",
+      rise: (u) => `${tag(u)}${loc(" takes up arms", " greift zu den Waffen")}`,
+      reinforce: (u) => `${tag(u)}${loc(" arrives", " trifft ein")}`,
+      join: (u) => (de ? `${tag(u)} schließt sich ${side(u.p)} an` : `${tag(u)} joins ${side(u.p)}`),
+      ambush: (u) => `${tag(u)}${loc(" breaks cover", " verlässt die Deckung")}`,
+      leviathan: () => loc("The Leviathan surfaces", "Der Leviathan taucht auf"),
     };
+  function shot(o, e, d) {
+    if (o.hD) return `${o.hA ? "feuern" : "feuert"} auf ${d}`;
+    if (e.hd <= 0) return `${o.hA ? "zerstören" : "zerstört"} ${d}`;
+    return `${o.hA ? "treffen" : "trifft"} ${d} für <b class="num">${e.n}</b> TP`;
+  }
   /** Schreibt ein Ereignis ins Logbuch. o.hA, o.hD, o.hide: Beteiligte, die diese Seite nicht sieht. */
   function chronicle(e, o, S = Game.V, p = Game.viewer) {
     page = S.rd;
     const u = e.id != null ? Rules.byId(S, e.id) : null,
-      tn = (c, r, t = Rules.tile(S, c, r)) => Rules.called(S, t, t.t).toLowerCase();
+      tn = (c, r, t = Rules.tile(S, c, r)) => noun(Rules.called(S, t, t.t));
     switch (e.e) {
       case "fight": {
-        const a = o.hA ? "Unseen guns" : tag(e.A),
+        const a = o.hA ? loc("Unseen guns", "Verdeckte Geschütze") : tag(e.A),
           s = o.hA ? "" : "s",
-          d = o.hD ? "something out of sight" : tag(e.D),
+          d = o.hD ? loc("something out of sight", "ein Ziel außer Sicht") : tag(e.D),
           x = o.hD ? { c: e.A.c, r: e.A.r } : e.D;
         return note(
           e.hd <= 0 ? "skull" : "attack",
-          `${a} ${o.hD ? `fire${s} on ${d}` : e.hd <= 0 ? `destroy${s} ${d}` : `hit${s} ${d} for <b class="num">${e.n}</b>`}` +
-            (o.hA ? "" : e.ha <= 0 ? ", and is lost" : e.q ? `, takes <b class="num">${e.q}</b>` : "") +
+          `${a} ${de ? shot(o, e, d) : o.hD ? `fire${s} on ${d}` : e.hd <= 0 ? `destroy${s} ${d}` : `hit${s} ${d} for <b class="num">${e.n}</b>`}` +
+            (o.hA ? "" : e.ha <= 0 ? loc(", and is lost", " und geht dabei verloren") : e.q ? `${loc(", takes ", ", erleidet ")}<b class="num">${e.q}</b>` : "") +
             ".",
           x.c,
           x.r,
         );
       }
       case "hit":
-        return u && note(e.hp <= 0 ? "skull" : "warn", e.hp <= 0 ? `${tag(u)} is lost to ${WHY[e.why]}.` : `${tag(u)} loses <b class="num">${e.n}</b> to ${WHY[e.why]}.`, u.c, u.r);
+        return u && note(e.hp <= 0 ? "skull" : "warn", e.hp <= 0 ? (de ? `${tag(u)} geht durch ${WHY[e.why]} verloren.` : `${tag(u)} is lost to ${WHY[e.why]}.`) : (de ? `${tag(u)} verliert durch ${WHY[e.why]} <b class="num">${e.n}</b> TP.` : `${tag(u)} loses <b class="num">${e.n}</b> to ${WHY[e.why]}.`), u.c, u.r);
       case "contact":
-        return u && note("eye-off", `${tag(u)} runs into hidden enemies.`, e.c, e.r);
+        return u && note("eye-off", `${tag(u)}${loc(" runs into hidden enemies.", " stößt auf verborgene Feinde.")}`, e.c, e.r);
       case "cap":
-        return note("capture", `${side(e.p)} takes the ${tn(e.c, e.r)}.`, e.c, e.r);
+        return note("capture", `${side(e.p)}${loc(" takes the ", " erobert: ")}${tn(e.c, e.r)}.`, e.c, e.r);
       case "siege":
-        return note("warn", `${side(e.p)} stands in the enemy headquarters.`, e.c, e.r);
+        return note("warn", `${side(e.p)}${loc(" stands in the enemy headquarters.", " steht im gegnerischen Hauptquartier.")}`, e.c, e.r);
       case "relief":
-        return note("check", `The headquarters of ${side(e.p)} is free again.`);
+        return note("check", `${loc("The headquarters of ", "Das Hauptquartier von ")}${side(e.p)}${loc(" is free again.", " ist wieder frei.")}`);
       case "ruin":
-        if (o.hide) return note("crate", "Somebody has been through the ruins.", e.c, e.r);
+        if (o.hide) return note("crate", loc("Somebody has been through the ruins.", "Jemand hat die Ruinen durchsucht."), e.c, e.r);
         return u && RUIN[e.k] && note("crate", `${tag(u)} ${RUIN[e.k](e.n)}.`, e.c, e.r);
       case "box":
-        if (e.st == "call") return note("crate", "A supply drop is on its way.", e.c, e.r);
-        if (o.hide) return note("crate", "Somebody got to the supply drop.", e.c, e.r);
+        if (e.st == "call") return note("crate", loc("A supply drop is on its way.", "Nachschub ist unterwegs."), e.c, e.r);
+        if (o.hide) return note("crate", loc("Somebody got to the supply drop.", "Jemand hat den Nachschub geborgen."), e.c, e.r);
         return e.st == "open" && u && CRATE[e.k] && note("crate", `${tag(u)} ${CRATE[e.k](e.n)}.`, e.c, e.r);
       case "spawn":
         if (e.why == "build") {
@@ -1375,26 +1391,26 @@ const UI = (() => {
           const { c, r, k, p } = e.u,
             far = (t) => Hex.d0(t.c, t.r, c, r),
             dock = S.G.filter((t) => t.o == p && YARD[t.t] && YARD[t.t](UN[k])).sort((a, b) => far(a) - far(b))[0] || { c, r };
-          return note("build", `${tag(e.u)} leaves the ${tn(dock.c, dock.r)}.`, c, r);
+          return note("build", `${tag(e.u)}${loc(" leaves the ", " einsatzbereit bei: ")}${tn(dock.c, dock.r)}.`, c, r);
         }
         return COME[e.why] && note("flag", COME[e.why](e.u) + ".", e.u.c, e.u.r);
       case "gone":
-        return u && note("flag", `${tag(u)} is out.`, e.c, e.r);
+        return u && note("flag", `${tag(u)}${loc(" is out.", " scheidet aus.")}`, e.c, e.r);
       case "name":
-        return u && note("star", `${UN[u.k].n} earns the name <b>${esc(e.nm)}</b>.`, u.c, u.r);
+        return u && note("star", `${tr(UN[u.k].n)}${loc(" earns the name ", " verdient sich den Namen ")}<b>${esc(e.nm)}</b>.`, u.c, u.r);
       case "stun":
-        return u && note("warn", `${tag(u)} goes dark.`, u.c, u.r);
+        return u && note("warn", `${tag(u)}${loc(" goes dark.", " fällt aus.")}`, u.c, u.r);
       case "defect":
-        return u && note("flag", `${tag(u)} changes sides.`, u.c, u.r);
+        return u && note("flag", `${tag(u)}${loc(" changes sides.", " wechselt die Seite.")}`, u.c, u.r);
       case "fizzle":
-        if (e.k) return note("cross", `${UN[e.k].n} not built: ${NOYARD[e.why]}.`, e.c, e.r);
-        return u && (!p || u.p == p) && note("cross", `${tag(u)}: ${FIZZ[e.why] || "nothing happens"}.`, u.c, u.r);
+        if (e.k) return note("cross", `${tr(UN[e.k].n)}${loc(" not built: ", " nicht gebaut: ")}${NOYARD[e.why]}.`, e.c, e.r);
+        return u && (!p || u.p == p) && note("cross", `${tag(u)}: ${FIZZ[e.why] || loc("nothing happens", "ohne Wirkung")}.`, u.c, u.r);
       case "power":
         return note("cp", `${esc(CO[e.co].n)}: <b>${esc(CO[e.co].pw[e.i].n)}</b>.`, e.c, e.r);
       case "tide":
-        return note(e.v > 0 ? "tide-high" : e.v < 0 ? "tide-low" : "tide-mid", `${TIDEN[e.v]}.`);
+        return note(e.v > 0 ? "tide-high" : e.v < 0 ? "tide-low" : "tide-mid", `${tr(TIDEN[e.v])}.`);
       case "wx":
-        return note("wx-" + e.k, `${WX[e.k].n}.`);
+        return note("wx-" + e.k, `${tr(WX[e.k].n)}.`);
       case "say": {
         const f = fig(e.who);
         return note("chat", `<b>${esc(f ? f.n : e.who)}:</b> ${esc(e.t)}`);
@@ -1406,7 +1422,7 @@ const UI = (() => {
   const tideW = () => (lay == "wide" ? gw + 72 : lay == "tall" ? W - 28 : 372);
   const jump = (c, r) => (c == null ? "" : `jump:${c},${r}`);
   /** Punktestand als Zeile mit Skala. */
-  const cpLine = (cp, plan) => `<div class="h-cpline"><b class="num">${f1(floor(cp * 10) / 10)}</b>${ruler(cp, plan, 240, 12)}<span class="dim">CP</span></div>`;
+  const cpLine = (cp, plan) => `<div class="h-cpline"><b class="num">${dec(f1(floor(cp * 10) / 10))}</b>${ruler(cp, plan, 240, 12)}<span class="dim">${loc("CP", "KP")}</span></div>`;
   const PANEL = {
     log() {
       const l = LOG.slice(-6)
@@ -1414,7 +1430,7 @@ const UI = (() => {
         .filter((b) => b.l.length)
         .map(
           (b) =>
-            `<h4>Round <span class="num">${b.rd}</span></h4><ol>${b.l
+            `<h4>${loc("Round", "Runde")} <span class="num">${b.rd}</span></h4><ol>${b.l
               .map((x) => {
                 const s = `${ic(x.i)}<span>${x.h}</span>`;
                 return `<li>${x.c == null ? `<div class="h-line2">${s}</div>` : bt(jump(x.c, x.r), "h-line2", s)}</li>`;
@@ -1422,16 +1438,16 @@ const UI = (() => {
               .join("")}</ol>`,
         );
       return [
-        "Battle log",
-        (Game.planning() && Game.log.length ? bt("again", "bt h-again", `${ic("play")}<span>Watch round <span class="num">${Game.S.rd - 1}</span> again</span>`) : "") +
-          (l.join("") || `<p class="dim">${V().rd > 1 ? "Nothing worth writing down so far." : "Nothing has happened yet. Enjoy it."}</p>`),
+        loc("Battle log", "Gefechtsbericht"),
+        (Game.planning() && Game.log.length ? bt("again", "bt h-again", `${ic("play")}<span>${loc("Watch round ", "Runde ")}<span class="num">${Game.S.rd - 1}</span>${loc(" again", " erneut ansehen")}</span>`) : "") +
+          (l.join("") || `<p class="dim">${V().rd > 1 ? loc("Nothing worth writing down so far.", "Bisher nichts Berichtenswertes.") : loc("Nothing has happened yet. Enjoy it.", "Noch ist nichts passiert. Genieß die Ruhe.")}</p>`),
       ];
     },
     orders() {
       const S = Game.S,
         l = Game.planning() ? Game.l : [];
       return [
-        "Orders",
+        loc("Orders", "Befehle"),
         l.length
           ? `<ol>${l
               .map((q, i) => {
@@ -1439,10 +1455,10 @@ const UI = (() => {
                   I = { m: "move", a: "attack", u: "drop", b: "build", p: "cp", x: "chat" }[q.t],
                   c = u ? [u.c, u.r] : q.c != null ? [q.c, q.r] : null,
                   s = `${ic(I)}<span>${u ? tag(u) + ": " : ""}${orderText(q).replace(/^[A-Z]/, (x) => (u ? x.toLowerCase() : x))}</span>`;
-                return `<li>${c ? bt(jump(...c), "h-line2", s) : `<div class="h-line2">${s}</div>`}${bt("remove:" + i, "bt icon h-x", ic("cross"), `aria-label="Withdraw"`)}</li>`;
+                return `<li>${c ? bt(jump(...c), "h-line2", s) : `<div class="h-line2">${s}</div>`}${bt("remove:" + i, "bt icon h-x", ic("cross"), `aria-label="${loc("Withdraw", "Zurücknehmen")}"`)}</li>`;
               })
-              .join("")}</ol>` + bt("clear", "h-link", "Withdraw all orders")
-          : `<p class="dim">No orders yet. The enemy is hoping it stays that way.</p>`,
+              .join("")}</ol>` + bt("clear", "h-link", loc("Withdraw all orders", "Alle Befehle zurücknehmen"))
+          : `<p class="dim">${loc("No orders yet. The enemy is hoping it stays that way.", "Noch keine Befehle. Der Gegner hofft, dass es dabei bleibt.")}</p>`,
       ];
     },
     tide() {
@@ -1457,16 +1473,16 @@ const UI = (() => {
       return [
         `${a}, ${b}`,
         `<span class="h-curve" data-n0="${n}">${chart(S, w, 124, n, "p", 2)}</span>` +
-          `<dl><dt${l > 0 ? ' class="h-hl"' : ""}>${ic("tide-high")}High tide</dt><dd>Beaches go under. Land units caught there cannot fight and lose ${FLOOD} HP every round you move. Subs enter the shallows.</dd>` +
-          `<dt${l < 0 ? ' class="h-hl"' : ""}>${ic("tide-low")}Low tide</dt><dd>The flats fall dry and carry land units. Ships on them run aground.</dd>` +
-          `<dt>${ic("wx-" + S.wx.k)}${x.n}</dt><dd>${x.d}${d ? ` ${d[0].toUpperCase() + d.slice(1)}.` : ""}</dd>` +
-          (N.length ? `<dt>${ic("night")}Night</dt><dd>${N[0] == S.rd ? "Now" : `From round ${N[0]}`}. Everyone sees one hex less.</dd>` : "") +
+          `<dl><dt${l > 0 ? ' class="h-hl"' : ""}>${ic("tide-high")}${loc("High tide", "Hochwasser")}</dt><dd>${de ? `Die Strände werden überflutet. Landeinheiten dort können nicht kämpfen und verlieren in jeder deiner Zugrunden ${FLOOD} TP. U-Boote erreichen das Flachwasser.` : `Beaches go under. Land units caught there cannot fight and lose ${FLOOD} HP every round you move. Subs enter the shallows.`}</dd>` +
+          `<dt${l < 0 ? ' class="h-hl"' : ""}>${ic("tide-low")}${loc("Low tide", "Niedrigwasser")}</dt><dd>${loc("The flats fall dry and carry land units. Ships on them run aground.", "Das Watt fällt trocken. Landeinheiten können es überqueren, Schiffe laufen dort auf Grund.")}</dd>` +
+          `<dt>${ic("wx-" + S.wx.k)}${tr(x.n)}</dt><dd>${tr(x.d)}${d ? ` ${d[0].toUpperCase() + d.slice(1)}.` : ""}</dd>` +
+          (N.length ? `<dt>${ic("night")}${loc("Night", "Nacht")}</dt><dd>${N[0] == S.rd ? loc("Now", "Jetzt") : `${loc("From round ", "Ab Runde ")}${N[0]}`}. ${loc("Everyone sees one hex less.", "Alle sehen ein Feld weniger weit.")}</dd>` : "") +
           `</dl>`,
       ];
     },
     goals() {
       const S = V();
-      return ["Objectives", `<ul class="h-list">${goalList(S)}</ul>${clock(S)}`];
+      return [loc("Objectives", "Ziele"), `<ul class="h-list">${goalList(S)}</ul>${clock(S)}`];
     },
     co() {
       const S = V(),
@@ -1474,10 +1490,10 @@ const UI = (() => {
         c = CO[S.co[p]],
         f = 3 - p,
         g = CO[S.co[f]];
-      if (!c) return ["Commander", ""];
+      if (!c) return [loc("Commander", "Kommando"), ""];
       const q = Game.planning() && Game.l.find((q) => q.t == "p");
       return [
-        esc(`${c.rank} ${c.n}`),
+        esc(`${tr(c.rank)} ${c.n}`),
         `<p>${esc(c.pd)}</p>${cpLine(S.cp[p], q ? c.pw[q.i].c : 0)}` +
           c.pw
             .map((w, i) => {
@@ -1496,7 +1512,7 @@ const UI = (() => {
             ? bt(
                 "panel:foe",
                 "h-versus",
-                `<span class="h-face">${face(S.co[f], mood[f])}</span><span><b>${esc(`${g.rank} ${g.n}`)}</b> <span class="num">${floor(S.cp[f])} CP</span><span class="dim">${esc(g.pw.map((w) => `${w.n} ${w.c}`).join(", "))}</span></span>${ic("next")}`,
+                `<span class="h-face">${face(S.co[f], mood[f])}</span><span><b>${esc(`${tr(g.rank)} ${g.n}`)}</b> <span class="num">${floor(S.cp[f])} ${loc("CP", "KP")}</span><span class="dim">${esc(g.pw.map((w) => `${tr(w.n)} ${w.c}`).join(", "))}</span></span>${ic("next")}`,
               )
             : ""),
       ];
@@ -1508,11 +1524,11 @@ const UI = (() => {
         f = 3 - (Game.phase == "plan" ? Game.p : me()),
         c = CO[S.co[f]],
         when = (w) =>
-          (w.role == "*" ? "Any round." : `Only in a round in which ${words(f, w.role == "M").replace(/^They/, "they")}.`) +
-          (S.cp[f] < w.c ? ` ${f1(w.c - S.cp[f])} more CP to go.` : "");
-      if (!c) return ["Enemy commander", ""];
+          (w.role == "*" ? loc("Any round.", "In jeder Runde.") : (de ? `Nur wenn ${you() ? "der Gegner" : side(f)} ${w.role == "M" ? "zieht" : "angreift"}.` : `Only in a round in which ${words(f, w.role == "M").replace(/^They/, "they")}.`)) +
+          (S.cp[f] < w.c ? (de ? ` Noch ${dec(f1(w.c - S.cp[f]))} KP nötig.` : ` ${dec(f1(w.c - S.cp[f]))} more CP to go.`) : "");
+      if (!c) return [loc("Enemy commander", "Feindliches Kommando"), ""];
       return [
-        esc(`${c.rank} ${c.n}`),
+        esc(`${tr(c.rank)} ${c.n}`),
         `<p>${esc(c.pd)}</p>${Game.mode == "ai" && !S.mis ? `<p class="dim">${esc(c.way)}</p>` : ""}${cpLine(S.cp[f], 0)}` +
           c.pw
             .map(
@@ -1528,7 +1544,7 @@ const UI = (() => {
     const f = PANEL[open];
     if (f) {
       const [t, s] = f();
-      put(E.panel, `<header><h3>${t}</h3>${bt("shut", "bt icon h-x", ic("cross"), `aria-label="Close"`)}</header><div class="scroll">${s}</div>`, open);
+      put(E.panel, `<header><h3>${t}</h3>${bt("shut", "bt icon h-x", ic("cross"), `aria-label="${loc("Close", "Schließen")}"`)}</header><div class="scroll">${s}</div>`, open);
       E.panel.dataset.k = open;
     }
     const was = E.panel.hidden;
@@ -1560,7 +1576,7 @@ const UI = (() => {
     if (fresh) move(E.toast, { opacity: 0, transform: "translate(-50%,8px)" }, { opacity: 1, transform: "translate(-50%,0)" }, 160, { fill: "none" });
     else if (k == "no" && !calm())
       E.toast.animate([{ transform: "translate(-50%,0)" }, { transform: "translate(calc(-50% + 5px),0)" }, { transform: "translate(calc(-50% - 4px),0)" }, { transform: "translate(-50%,0)" }], 180);
-    speak(t);
+    speak(tr(t));
     clearTimeout(toastT);
     toastT = setTimeout(() => hide(E.toast, true), 1500 + t.length * 38);
   }
@@ -1618,7 +1634,8 @@ const UI = (() => {
     clearTimeout(noteT);
     noteT = setTimeout(() => hide(E.note, true), (1800 + 800 * l.length) / max(1, Game.rate || 1));
   }
-  const words = (p, m) => (you() ? (p == me() ? "You " : "They ") + (m ? "move" : "attack") : `${side(p)} ${m ? "moves" : "attacks"}`),
+  const verb = (p, m) => you() && p == me() ? (m ? "ziehst" : "greifst an") : m ? "zieht" : "greift an",
+    words = (p, m) => de ? `${you() ? (p == me() ? "Du" : "Der Gegner") : side(p)} ${verb(p, m)}` : (you() ? (p == me() ? "You " : "They ") + (m ? "move" : "attack") : `${side(p)} ${m ? "moves" : "attacks"}`),
     /** Wer was tut, als Satz: „You move.“ oder, wo beide Seiten zuschauen, „Meridian moves, Cinder attacks.“ */
     roles = (m) => words(me(), m) + (Game.mode == "hot" ? `, ${words(3 - me(), !m)}.` : ".");
   const CUE = {
@@ -1636,10 +1653,10 @@ const UI = (() => {
         role = roles(m);
       if (S.over) return;
       if (l != l0)
-        return banner({ k: "tide", i: l > 0 ? "tide-high" : l < 0 ? "tide-low" : "tide-mid", t: TIDEN[l], s: `${l > 0 ? "Beaches go under." : l < 0 ? "The flats fall dry." : l0 > 0 ? "The beaches are back." : "The flats are gone."} ${role}`, hold: 1900, wait: 500 });
-      if (n != n0) return banner({ k: "tide", i: n ? "night" : "day", t: n ? "Night" : "Daybreak", s: `${n ? "Everyone sees less." : "Everyone sees again."} ${role}`, hold: 1600, wait: 400 });
-      if (wx) return banner({ k: "tide", i: "wx-" + wx, t: WX[wx].n, s: `${WX[wx].d} ${role}`, hold: 1700, wait: 400 });
-      return banner({ k: "round", t: `Round ${e.rd}`, s: role, hold: 1000, wait: 200 });
+        return banner({ k: "tide", i: l > 0 ? "tide-high" : l < 0 ? "tide-low" : "tide-mid", t: tr(TIDEN[l]), s: `${l > 0 ? loc("Beaches go under.", "Die Strände werden überflutet.") : l < 0 ? loc("The flats fall dry.", "Das Watt fällt trocken.") : l0 > 0 ? loc("The beaches are back.", "Die Strände liegen wieder frei.") : loc("The flats are gone.", "Das Watt steht unter Wasser.")} ${role}`, hold: 1900, wait: 500 });
+      if (n != n0) return banner({ k: "tide", i: n ? "night" : "day", t: n ? loc("Night", "Nacht") : loc("Daybreak", "Tagesanbruch"), s: `${n ? loc("Everyone sees less.", "Die Sichtweite sinkt für alle.") : loc("Everyone sees again.", "Alle sehen wieder weiter.")} ${role}`, hold: 1600, wait: 400 });
+      if (wx) return banner({ k: "tide", i: "wx-" + wx, t: tr(WX[wx].n), s: `${tr(WX[wx].d)} ${role}`, hold: 1700, wait: 400 });
+      return banner({ k: "round", t: `${loc("Round", "Runde")} ${e.rd}`, s: role, hold: 1000, wait: 200 });
     },
     power(e) {
       const c = CO[e.co],
@@ -1655,7 +1672,7 @@ const UI = (() => {
     },
     cap(e) {
       const t = Rules.tile(Game.V, e.c, e.r);
-      slip("capture", `${side(e.p)} takes the ${Rules.called(Game.V, t, t.t).toLowerCase()}`, e.p);
+      slip("capture", `${side(e.p)}${loc(" takes the ", " erobert: ")}${noun(Rules.called(Game.V, t, t.t))}`, e.p);
     },
     // Es fällt mit dem nächsten Zug des Belagerers; davor schlagen die Angriffe des Verteidigers ein
     siege(e) {
@@ -1664,22 +1681,22 @@ const UI = (() => {
         k: "red",
         p: e.p,
         i: "warn",
-        t: ours ? "Your headquarters is under siege" : "Headquarters under siege",
-        s: ours ? "Close in now. Your next attack has to throw them out." : you() ? "Hold it until your next move." : `It falls when ${side(e.p)} moves again.`,
+        t: ours ? loc("Your headquarters is under siege", "Dein Hauptquartier wird belagert") : loc("Headquarters under siege", "Hauptquartier belagert"),
+        s: ours ? loc("Close in now. Your next attack has to throw them out.", "Rücke vor. Dein nächster Angriff muss den Feind vertreiben.") : you() ? loc("Hold it until your next move.", "Halte es bis zu deinem nächsten Zug.") : (de ? `Es fällt, sobald ${side(e.p)} wieder zieht.` : `It falls when ${side(e.p)} moves again.`),
         hold: 1900,
         wait: 900,
       });
     },
     name(e) {
       const u = Rules.byId(Game.V, e.id);
-      if (u) slip("star", `<b>${esc(e.nm)}</b> ${UN[u.k].n.toLowerCase()}, three stars`, u.p);
+      if (u) slip("star", `<b>${esc(e.nm)}</b> ${noun(UN[u.k].n)}${loc(", three stars", ", drei Sterne")}`, u.p);
     },
-    omen: () => banner({ k: "tide", i: "warn", t: "The sea goes quiet", s: "Something large is coming up.", hold: 1900, wait: 900 }),
-    spawn: (e) => (e.why == "leviathan" ? banner({ k: "red", i: "skull", t: "Leviathan", s: "It takes no sides.", hold: 2200, wait: 1300 }) : null),
+    omen: () => banner({ k: "tide", i: "warn", t: loc("The sea goes quiet", "Die See wird still"), s: loc("Something large is coming up.", "Etwas Großes taucht auf."), hold: 1900, wait: 900 }),
+    spawn: (e) => (e.why == "leviathan" ? banner({ k: "red", i: "skull", t: "Leviathan", s: loc("It takes no sides.", "Es steht auf keiner Seite."), hold: 2200, wait: 1300 }) : null),
     win: (e) =>
       e.p > 2
-        ? banner({ k: "tide", t: "Draw", s: "Nobody won. Everybody is tired.", hold: 1800, wait: 1100 })
-        : banner({ k: you() && e.p != me() ? "red" : "won", p: e.p, t: !you() ? `${side(e.p)} wins` : e.p == me() ? "Victory" : "Defeat", hold: 1600, wait: 1100 }),
+        ? banner({ k: "tide", t: loc("Draw", "Unentschieden"), s: loc("Nobody won. Everybody is tired.", "Keiner hat gewonnen. Alle sind müde."), hold: 1800, wait: 1100 })
+        : banner({ k: you() && e.p != me() ? "red" : "won", p: e.p, t: !you() ? `${side(e.p)}${loc(" wins", " gewinnt")}` : e.p == me() ? loc("Victory", "Sieg") : loc("Defeat", "Niederlage"), hold: 1600, wait: 1100 }),
   };
 
   // ---------- Dialoge ----------
@@ -1690,6 +1707,7 @@ const UI = (() => {
     if (mute || !on) return;
     clearTimeout(endT);
     hush();
+    if (de) e = { ...e, t: tr(e.t) };
     const f = fig(e.who),
       fresh = E.say.hidden,
       p = f ? f.f : 0,
@@ -1699,7 +1717,7 @@ const UI = (() => {
       `<div class="h-paper sheet scale${pict ? "" : " h-bare"}" data-f="${p}">${pict ? `<div class="h-face h-port">${pict}</div>` : ""}` +
         `<div class="h-words"><p class="h-name"><b>${esc(f ? f.n : e.who)}</b>${f ? `<span class="dim">${esc(f.rank)}</span>` : ""}</p>` +
         `<p class="h-text"><span></span><span class="h-rest"></span></p></div>` +
-        `<div class="h-sfoot">${bt("skipsay", "h-link", "Skip")}${bt("say", "bt h-go", `<span>Continue</span>${ic("next")}`)}</div></div>`,
+        `<div class="h-sfoot">${bt("skipsay", "h-link", loc("Skip", "Überspringen"))}${bt("say", "bt h-go", `<span>${loc("Continue", "Weiter")}</span>${ic("next")}`)}</div></div>`,
     );
     delete E.say.dataset.done;
     const [a, b] = E.say.querySelectorAll(".h-text span");
@@ -1711,7 +1729,7 @@ const UI = (() => {
       snd("page");
       move(E.say.firstElementChild, { opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }, 220, { fill: "none" });
     }
-    speak(`${f ? f.n : e.who}: ${e.t}`);
+    speak(`${tr(f ? f.n : e.who)}: ${e.t}`);
     return new Promise((ok) => (dlg = { e, a, b, n: 0, t: 0, ok, who: f ? e.who : "" }));
   }
   /** Schreibt weiter: etwa 55 Zeichen je Sekunde echter Zeit, kurzes Innehalten nach Satzzeichen. */
@@ -1781,12 +1799,12 @@ const UI = (() => {
         f ? `<span class="dim">${esc(f.rank)}</span>` : ""
       }</p><h2>${esc(a.q)}</h2></div></div>` +
         `<ol>${a.opts.map((t, i) => `<li>${bt("ans:" + i, "h-opt", `<span class="h-box num">${i + 1}</span><span>${esc(t)}</span>`)}</li>`).join("")}</ol>` +
-        `<div class="h-sfoot">${bt("later", "h-link", "Look at the map first")}<span class="dim">Your order. It will be carried out.</span></div></div>`,
+        `<div class="h-sfoot">${bt("later", "h-link", loc("Look at the map first", "Erst auf die Karte schauen"))}<span class="dim">${loc("Your order. It will be carried out.", "Dein Befehl wird ausgeführt.")}</span></div></div>`,
     );
     hide(E.ask, false);
     hud.dataset.modal = "ask";
     move(E.ask.firstElementChild, { opacity: 0, transform: "translateY(20px) rotate(-.6deg)" }, { opacity: 1, transform: "none" }, 240, { fill: "none" });
-    speak(a.q);
+    speak(tr(a.q));
     E.ask.querySelector(".h-opt").focus({ preventScroll: true });
     need("alerts");
   }
@@ -1795,7 +1813,7 @@ const UI = (() => {
     if (!l[i] || E.ask.dataset.done) return;
     E.ask.dataset.done = 1;
     l[i].classList.add("h-set");
-    l[i].insertAdjacentHTML("beforeend", `<span class="h-stamp">Ordered</span>`);
+    l[i].insertAdjacentHTML("beforeend", `<span class="h-stamp">${loc("Ordered", "Befohlen")}</span>`);
     snd("stamp");
     if (!calm()) l[i].lastElementChild.animate([{ transform: "rotate(-8deg) scale(1.7)", opacity: 0 }, { transform: "rotate(-8deg)", opacity: 1 }], { duration: 160, easing: "ease-in" });
     setTimeout(
@@ -1825,19 +1843,19 @@ const UI = (() => {
   // [Kennung, wann, woran, Text]; höchstens einer zugleich, jeder nur einmal
   const free = () => Game.planning() && !modal() && E.toast.hidden;
   const HINTS = [
-    ["swap", () => Game.role() == "M", "duel", "Both sides plan in secret. Your surviving units move after the attack. Next round, you attack."],
-    ["fire", () => Game.role() == "A", "duel", "This round you attack while they move. The numbers over a target hold unless their commander steps in. No dice in this war."],
-    ["aim", () => Game.sel && Game.sel.aim != null, "fore", "Tap the target again, or press Attack, to give the order."],
-    ["undo", () => Game.l.length > 0, "act", "Orders are written in pencil. Change them as often as you like until you commit."],
-    ["flood", () => Game.alerts().some((a) => a.k == "flood"), "alerts", `Land units in the water cannot fight and lose ${FLOOD} HP every round you move. Tap the warning to find them.`],
-    ["tide", () => Game.S.rd > 1 && (Rules.tideNext(Game.S) || {}).in <= 2, "tide", "At low tide you can cross the flats. High tide floods beaches. Underlined rounds are yours to move. Open the chart for details."],
-    ["yard", () => Game.role() == "M" && Game.S.rd > 1 && Game.funds() >= 150 && Plan.sites(Game.S, Game.p, Game.l).length > 0, "purse", "There is money to spend. Choose one of your factories and pick a unit."],
-    ["cp", () => { const c = CO[Game.S.co[Game.p]]; return !!c && c.pw.some((w, i) => powState(Game.S, Game.p, i)[0] == "ready" && !harm("ready", i)); }, "co", "Fighting earns command points. Your commander has an order ready."],
-    ["danger", () => Game.role() == "M" && Game.S.rd > 4, "tools", "Enemy reach shows every hex they could hit after their next move."],
+    ["swap", () => Game.role() == "M", "duel", loc("Both sides plan in secret. Your surviving units move after the attack. Next round, you attack.", "Beide Seiten planen verdeckt. Erst greift der Gegner an, dann ziehen deine übrigen Einheiten. Nächste Runde greifst du an.")],
+    ["fire", () => Game.role() == "A", "duel", loc("This round you attack while they move. The numbers over a target hold unless their commander steps in. No dice in this war.", "Du greifst an, der Gegner zieht. Nur ein feindlicher Kommandobefehl kann die Zahlen über dem Ziel noch ändern. Hier wird nicht gewürfelt.")],
+    ["aim", () => Game.sel && Game.sel.aim != null, "fore", loc("Tap the target again, or press Attack, to give the order.", "Tippe noch einmal auf das Ziel oder wähle „Angreifen“, um den Befehl zu erteilen.")],
+    ["undo", () => Game.l.length > 0, "act", loc("Orders are written in pencil. Change them as often as you like until you commit.", "Befehle schreibst du mit Bleistift. Bis zur Bestätigung kannst du sie beliebig oft ändern.")],
+    ["flood", () => Game.alerts().some((a) => a.k == "flood"), "alerts", (de ? `Landeinheiten im Wasser können nicht kämpfen. In jeder deiner Zugrunden verlieren sie ${FLOOD} TP. Tippe auf die Warnung, um sie zu finden.` : `Land units in the water cannot fight and lose ${FLOOD} HP every round you move. Tap the warning to find them.`)],
+    ["tide", () => Game.S.rd > 1 && (Rules.tideNext(Game.S) || {}).in <= 2, "tide", loc("At low tide you can cross the flats. High tide floods beaches. Underlined rounds are yours to move. Open the chart for details.", "Bei Niedrigwasser kannst du durchs Watt ziehen. Hochwasser überflutet Strände. In den unterstrichenen Runden ziehst du. Tippe auf die Kurve für Details.")],
+    ["yard", () => Game.role() == "M" && Game.S.rd > 1 && Game.funds() >= 150 && Plan.sites(Game.S, Game.p, Game.l).length > 0, "purse", loc("There is money to spend. Choose one of your factories and pick a unit.", "Du hast Geld zur Verfügung. Wähle eine deiner Fabriken und dann eine Einheit.")],
+    ["cp", () => { const c = CO[Game.S.co[Game.p]]; return !!c && c.pw.some((w, i) => powState(Game.S, Game.p, i)[0] == "ready" && !harm("ready", i)); }, "co", loc("Fighting earns command points. Your commander has an order ready.", "Im Kampf verdienst du Kommandopunkte. Du kannst jetzt einen Kommandobefehl erteilen.")],
+    ["danger", () => Game.role() == "M" && Game.S.rd > 4, "tools", loc("Enemy reach shows every hex they could hit after their next move.", "„Feindliche Reichweite“ zeigt, welche Felder der Gegner nach seinem nächsten Zug angreifen kann.")],
   ];
   const HINT_TITLE = {
-    swap: "Attacks land first", fire: "Your turn to attack", aim: "Confirm your target", undo: "Change an order",
-    flood: "Units in the water", tide: "Read the tide", yard: "Build a unit", cp: "Commander ready", danger: "Check enemy reach",
+    swap: loc("Attacks land first", "Angriff vor Bewegung"), fire: loc("Your turn to attack", "Du greifst an"), aim: loc("Confirm your target", "Ziel bestätigen"), undo: loc("Change an order", "Befehl ändern"),
+    flood: loc("Units in the water", "Einheiten im Wasser"), tide: loc("Read the tide", "Gezeiten ablesen"), yard: loc("Build a unit", "Einheit bauen"), cp: loc("Commander ready", "Kommando bereit"), danger: loc("Check enemy reach", "Reichweite prüfen"),
   };
   // Nur beim Einblenden oder bei Änderungen der Instrumente messen, nie in der Bildschleife.
   function placeHint() {
@@ -1874,7 +1892,7 @@ const UI = (() => {
       seen[(hintK = h[0])] = 1;
       Save.store();
       const title = HINT_TITLE[hintK];
-      put(E.hint, `<h3>${ic("book")}${title}</h3><p>${h[3]}</p><div>${bt("nohints", "h-link", "No more hints")}${bt("hint", "bt main", "Understood")}</div>`);
+      put(E.hint, `<h3>${ic("book")}${title}</h3><p>${h[3]}</p><div>${bt("nohints", "h-link", loc("No more hints", "Keine Tipps mehr"))}${bt("hint", "bt main", loc("Understood", "Verstanden"))}</div>`);
       hide(E.hint, false);
       placeHint();
       move(E.hint, { opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }, 185, { fill: "none" });
@@ -1974,8 +1992,8 @@ const UI = (() => {
         n = Game.advise(),
         m = l.filter(Game.holds).length;
       Game.toast(
-        (n ? `Your staff filled in ${many(n, "order")}.` : m ? "Your staff has no orders to give." : "Your staff has nothing to add.") +
-          (m ? ` ${many(m, "unit")} ${Game.role() == "M" ? (m == 1 ? "stays" : "stay") + " put" : m == 1 ? "holds its fire" : "hold their fire"}.` : ""),
+        (n ? (de ? `Dein Stab hat ${many(n, "order")} ergänzt.` : `Your staff filled in ${many(n, "order")}.`) : m ? loc("Your staff has no orders to give.", "Dein Stab hat keine Befehle zu erteilen.") : loc("Your staff has nothing to add.", "Dein Stab hat nichts zu ergänzen.")) +
+          (m ? ` ${many(m, "unit")} ${de ? (Game.role() == "M" ? (m == 1 ? "bleibt" : "bleiben") + " stehen" : m == 1 ? "feuert nicht" : "feuern nicht") : Game.role() == "M" ? (m == 1 ? "stays" : "stay") + " put" : m == 1 ? "holds its fire" : "hold their fire"}.` : ""),
       );
       if (n || m) snd("order");
       if (lay != "wide") shut();
@@ -2243,7 +2261,7 @@ const UI = (() => {
           d = toll[f] - toll[p];
         mood[p] = Game.S.siege[p] ? "worried" : d >= 2 ? "grin" : d <= -2 ? "hurt" : d == -1 ? "grim" : "calm";
         mood[f] = Game.S.siege[f] ? "worried" : d >= 2 ? "angry" : d <= -2 ? "grin" : "calm";
-        speak(`Round ${Game.S.rd}. ${words(p, Game.S.mp == p)}. ${tideText(Game.S).join(", ")}.`);
+        speak(`${loc("Round", "Runde")} ${Game.S.rd}. ${words(p, Game.S.mp == p)}. ${tideText(Game.S).join(", ")}.`);
       }
       need(ALL);
       hints();
@@ -2261,7 +2279,7 @@ const UI = (() => {
         const q = Game.look(h.c, h.r),
           a = document.activeElement;
         if (a && hud.contains(a)) a.blur(); // Cursor auf der Karte: Enter gilt wieder dem Feld
-        if (q) speak(`${q.name}. ${q.u ? `${q.u.p == me() ? "Your" : "Enemy"} ${called(q.u)}, ${q.u.hp} HP.` : ""}`);
+        if (q) speak(`${tr(q.name)}. ${q.u ? `${q.u.p == me() ? loc("Your", "Eigene Einheit:") : loc("Enemy", "Gegner:")} ${called(q.u)}, ${q.u.hp}${loc(" HP.", " TP.")}` : ""}`);
       }
     });
     Game.on("orders", () => {
@@ -2305,7 +2323,7 @@ const UI = (() => {
     // Oft löst ein Ziel das nächste ab: beides zusammen melden, erst das Erledigte
     const l = ((m && m.obj) || []).filter((o) => objWas[o.id] && objWas[o.id] != o.st),
       news = (st, i, t) => l.filter((o) => o.st == st && (st != "open" || objWas[o.id] == "hidden")).map((o) => [i, `<b>${t}:</b> ${esc(o.t)}`]);
-    slips([...news("done", "check", "Done"), ...news("fail", "cross", "Failed"), ...news("open", "flag", "New objective")]);
+    slips([...news("done", "check", loc("Done", "Erfüllt")), ...news("fail", "cross", loc("Failed", "Gescheitert")), ...news("open", "flag", loc("New objective", "Neues Ziel"))]);
     objWas = goalStates(m);
     need("side panel tide");
   }
@@ -2323,7 +2341,7 @@ const UI = (() => {
     hud = document.getElementById("hud");
     hud.innerHTML = FRAME;
     hud.setAttribute("role", "region");
-    hud.setAttribute("aria-label", "Command table");
+    hud.setAttribute("aria-label", loc("Command table", "Kommandotisch"));
     hud.classList.add("h-off");
     hud.classList.toggle("h-seat", !!seat);
     for (const n of hud.querySelectorAll("[data-n]")) E[n.dataset.n] = n;
@@ -2445,6 +2463,7 @@ const UI = (() => {
       emb,
       esc,
       many,
+      waiting,
       need,
       show,
       shut,

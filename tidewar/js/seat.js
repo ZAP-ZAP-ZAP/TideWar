@@ -16,6 +16,7 @@
 //   Seat.frame()      jedes Bild · rest: Der Platz ruht und zeichnet nichts
 //   Seat.act() menu() Fußleiste mit Rad und Befehlsmenü, von ui.js gezeichnet
 const Seat = (() => {
+  const { de, pick: loc, t: tr } = I18n;
   const on = Duo.seat,
     send = (m) => parent.postMessage(m, "*");
   if (!on) return { on: 0, rest: false };
@@ -291,9 +292,9 @@ const Seat = (() => {
       s = Game.sel,
       plan = Game.phase == "plan",
       M = plan && Game.role() == "M";
-    if (!o) return ["", "Select"];
-    if (plan && s && s.un != null) return ["", "Go ashore"];
-    if (plan && s && s.pw != null) return ["", "Confirm"];
+    if (!o) return ["", loc("Select", "Wählen")];
+    if (plan && s && s.un != null) return ["", loc("Go ashore", "Aussteigen")];
+    if (plan && s && s.pw != null) return ["", loc("Confirm", "Bestätigen")];
     const u = o.u,
       site = plan && Game.yard(o.t);
     if (plan && s && s.u && !s.foe && s.u.p == on) {
@@ -301,13 +302,13 @@ const Seat = (() => {
         q = Game.orderOf(s.u),
         [c, r] = q && q.t == "m" && q.on == null ? q.path[q.path.length - 1] : [];
       // Wer Leute an Bord hat, entlässt sie dort, wo er steht oder nach seinem Befehl ankommt
-      if (M && (self || (c == h.c && r == h.r)) && crew(s.u)) return ["more", "Unload…"];
-      if (self) return M && site && Plan.leaving(Game.l, u) ? ["", "Build…"] : ["back", "Back"];
-      if (o.move) return ["", o.move.on != null ? "Board" : "Go there"];
-      if (M && !u && !site) return ["no", "Out of reach"];
+      if (M && (self || (c == h.c && r == h.r)) && crew(s.u)) return ["more", loc("Unload…", "Ausladen…")];
+      if (self) return M && site && Plan.leaving(Game.l, u) ? ["", loc("Build…", "Bauen…")] : ["back", loc("Back", "Zurück")];
+      if (o.move) return ["", o.move.on != null ? loc("Board", "Einsteigen") : loc("Go there", "Dorthin")];
+      if (M && !u && !site) return ["no", loc("Out of reach", "Zu weit")];
     }
-    if (u) return ["", u.p == on ? "Select" : plan && !M ? "Target" : "Look"];
-    return site ? (M ? ["", "Build…"] : ["late", "Actions"]) : ["wheel", "Actions"];
+    if (u) return ["", u.p == on ? loc("Select", "Wählen") : plan && !M ? loc("Target", "Anvisieren") : loc("Look", "Ansehen")];
+    return site ? (M ? ["", loc("Build…", "Bauen…")] : ["late", loc("Actions", "Aktionen")]) : ["wheel", loc("Actions", "Aktionen")];
   }
   function ok() {
     if (pick) {
@@ -351,7 +352,7 @@ const Seat = (() => {
       was = Game.sel,
       [k] = verb();
     if (!h) return home();
-    if (k == "late") Game.toast("You can only build in the round in which you move.", "no");
+    if (k == "late") Game.toast(loc("You can only build in the round in which you move.", "Du kannst nur bauen, wenn du am Zug bist."), "no");
     if (k == "late" || k == "wheel") return spread(true);
     if (k == "back") return back();
     if (k == "no") return Game.toast(Game.why(was.u, h.c, h.r), "no");
@@ -462,8 +463,8 @@ const Seat = (() => {
     if (M && crew(u))
       return {
         i: "flag",
-        t: "Unload…",
-        s: "who is aboard",
+        t: loc("Unload…", "Ausladen…"),
+        s: loc("who is aboard", "wer an Bord ist"),
         f() {
           if (!held()) Game.pickUnit(u);
           say("tick");
@@ -473,8 +474,8 @@ const Seat = (() => {
     if (Game.orderOf(u) || Game.holds(u))
       return {
         i: "undo",
-        t: "Withdraw",
-        s: "its order",
+        t: loc("Withdraw", "Zurücknehmen"),
+        s: loc("its order", "aktueller Befehl"),
         f() {
           const sel = held();
           if (Game.drop(u)) say("undo");
@@ -485,8 +486,8 @@ const Seat = (() => {
     const hp = mends(u);
     return {
       i: hp ? "heal" : M ? (UN[u.k].land ? "dig" : "lock") : "cross",
-      t: hp ? "Repair" : M ? "Stay put" : "Hold fire",
-      s: hp ? `+${hp} HP, ${M ? "stays put" : "holds fire"}` : M && UN[u.k].land ? "and dig in" : "this round",
+      t: hp ? loc("Repair", "Reparieren") : M ? loc("Stay put", "Bleiben") : loc("Hold fire", "Feuer einstellen"),
+      s: hp ? `+${hp}${loc(" HP", " TP")}, ${M ? loc("stays put", "bleibt stehen") : loc("holds fire", "feuert nicht")}` : M && UN[u.k].land ? loc("and dig in", "und eingraben") : loc("this round", "diese Runde"),
       f() {
         if (Game.hold(u)) say("order");
         if (held()) Game.cancel(); // fertig mit ihr, wie nach jedem Befehl
@@ -498,7 +499,7 @@ const Seat = (() => {
     const u = Game.unitAt(h.c, h.r),
       at = (c, r) => c == h.c && r == h.r,
       q = [...Game.l].reverse().find((q) => (q.t == "m" ? at(...q.path[q.path.length - 1]) : q.t == "a" ? u && q.e === u.id : at(q.c, q.r)));
-    return q && { i: "undo", t: "Withdraw", s: { m: "the move", a: "the attack", u: "the landing", b: "the order", p: "the power" }[q.t], f: () => Game.remove(q) && say("undo") };
+    return q && { i: "undo", t: loc("Withdraw", "Zurücknehmen"), s: { m: loc("the move", "Bewegung"), a: loc("the attack", "Angriff"), u: loc("the landing", "Landung"), b: loc("the order", "Befehl"), p: loc("the power", "Kommandobefehl") }[q.t], f: () => Game.remove(q) && say("undo") };
   }
   /** Öffnet die Liste aller Befehle. */
   function list() {
@@ -518,24 +519,24 @@ const Seat = (() => {
     const M = Game.role() == "M",
       sign = SIGN[M ? "M" : "A"],
       o = h && Game.look(h.c, h.r),
-      out = { i: "back", t: "Back", f: back },
-      down = Input.far ? { i: "zoom", t: "Back in", s: "at the cursor", f: sight } : { i: "map", t: "Whole map", s: "and back in", f: sight };
+      out = { i: "back", t: loc("Back", "Zurück"), f: back },
+      down = Input.far ? { i: "zoom", t: loc("Back in", "Zurück"), s: loc("at the cursor", "zum Zeiger"), f: sight } : { i: "map", t: loc("Whole map", "Gesamtkarte"), s: loc("and back in", "und zurück"), f: sight };
     if (sure) {
-      const go = { i: "eye", t: "Show me", s: "the next of them", f: () => ((kit().sure = 0), next()) };
-      return { go, up: go, left: { i: "cross", t: "Not yet", s: "keep planning", f: back }, right: { i: "end", t: "Commit anyway", s: "they do nothing", f: ready }, down };
+      const go = { i: "eye", t: loc("Show me", "Zeigen"), s: loc("the next of them", "nächste Einheit"), f: () => ((kit().sure = 0), next()) };
+      return { go, up: go, left: { i: "cross", t: loc("Not yet", "Noch nicht"), s: loc("keep planning", "weiterplanen"), f: back }, right: { i: "end", t: loc("Commit anyway", "Bestätigen"), s: loc("they do nothing", "sie warten"), f: ready }, down };
     }
     if (pick) {
       const go = shown ? { i: "check", t: knob(shown), f: ok } : { ...out },
         l = pick.box == "dos" && s && s.site ? yards().filter((t) => t.c != s.site.c || t.r != s.site.r) : [];
-      return { go, up: shown && go, left: l.length ? { i: "build", t: "Next yard", s: Rules.called(Game.S, l[0], l[0].t), f: () => site(l[0]) } : null, right: out, down };
+      return { go, up: shown && go, left: l.length ? { i: "build", t: loc("Next yard", "Nächster Bauort"), s: tr(Rules.called(Game.S, l[0], l[0].t)), f: () => site(l[0]) } : null, right: out, down };
     }
     const [kind, t] = verb(),
       tap = { t, f: ok },
-      all = { i: "menu", t: "Commands…", s: "everything else", f: list };
-    if (k == "wait") return { go: tap, left: all, right: s ? out : mate == "ready" ? null : { i: "undo", t: "Not yet", s: "let me think", f: ready }, down };
+      all = { i: "menu", t: loc("Commands…", "Befehle…"), s: loc("everything else", "alle Optionen"), f: list };
+    if (k == "wait") return { go: tap, left: all, right: s ? out : mate == "ready" ? null : { i: "undo", t: loc("Not yet", "Noch nicht"), s: loc("let me think", "kurz überlegen"), f: ready }, down };
     if (s && s.pw != null) {
       const go = { i: "target", ...tap };
-      return { go, up: go, left: prey(h || { c: 0, r: 0 }).length > 1 ? { i: "next", t: "Next target", f: hunt } : null, right: out, down };
+      return { go, up: go, left: prey(h || { c: 0, r: 0 }).length > 1 ? { i: "next", t: loc("Next target", "Nächstes Ziel"), f: hunt } : null, right: out, down };
     }
     if (s && s.un != null) {
       const go = { i: "flag", ...tap };
@@ -547,30 +548,30 @@ const Seat = (() => {
       free = u && idle.some((x) => x.id === u.id),
       n = idle.filter((x) => !mine || x.id !== mine.id).length,
       none = !M && !Game.l.length && !n,
-      go = aims() ? { i: "attack", t: "Attack", f: ok } : tap,
+      go = aims() ? { i: "attack", t: loc("Attack", "Angreifen"), f: ok } : tap,
       far = {
         i: sign,
-        t: mine ? "Next unit" : M ? "Move" : "Attack",
-        s: n > 1 ? `next of ${n} units` : n ? "one unit left" : none ? "no target in range" : "all set",
+        t: mine ? loc("Next unit", "Nächste Einheit") : M ? loc("Move", "Ziehen") : loc("Attack", "Angreifen"),
+        s: n > 1 ? (de ? `nächste von ${n} Einheiten` : `next of ${n} units`) : n ? loc("one unit left", "noch eine Einheit") : none ? loc("no target in range", "kein Ziel in Reichweite") : loc("all set", "alles bereit"),
         f: next,
-        off: n ? "" : none ? "Nobody has a target in range." : `Every ${mine ? "other " : ""}unit has its orders.${mine ? "" : ` ${L.go} + ${L.right} when you are done.`}`,
+        off: n ? "" : none ? loc("Nobody has a target in range.", "Keine Einheit hat ein Ziel in Reichweite.") : de ? `Alle ${mine ? "anderen " : ""}Einheiten haben Befehle.${mine ? "" : ` Zum Abschluss ${L.go} + ${L.right} drücken.`}` : `Every ${mine ? "other " : ""}unit has its orders.${mine ? "" : ` ${L.go} + ${L.right} when you are done.`}`,
       };
-    if (M && yards().length) Object.assign(all, { i: "build", t: "Build…", s: "and all commands" });
+    if (M && yards().length) Object.assign(all, { i: "build", t: loc("Build…", "Bauen…"), s: loc("and all commands", "und alle Befehle") });
     return {
       go,
       up:
         aims() || (mine && o && o.move && kind != "more") // Wer angekommen ist und nur noch jemanden absetzt, hat seinen Zug schon
           ? { ...go, i: sign }
           : !mine && u && (free || (!n && (Game.orderOf(u) || Game.holds(u))))
-            ? { i: sign, t: M ? "Move" : "Attack", s: free ? "this unit" : "this unit again", f: () => grasp(u) }
+            ? { i: sign, t: M ? loc("Move", "Ziehen") : loc("Attack", "Angreifen"), s: free ? loc("this unit", "diese Einheit") : loc("this unit again", "diese Einheit erneut"), f: () => grasp(u) }
             : far,
       left:
         (mine
           ? other(mine)
           : M && o && Game.yard(o.t) && (!o.u || Plan.leaving(Game.l, o.u))
-            ? { i: "build", t: "Build…", s: Rules.called(Game.S, o.t, o.t.t), f: () => site(o.t) }
+            ? { i: "build", t: loc("Build…", "Bauen…"), s: tr(Rules.called(Game.S, o.t, o.t.t)), f: () => site(o.t) }
             : (u && other(u)) || (h && undo(h))) || all,
-      right: s ? out : { i: "end", t: "Ready", s: idle.length ? `${idle.length} without orders` : "all set", f: ready },
+      right: s ? out : { i: "end", t: loc("Ready", "Bereit"), s: idle.length ? `${idle.length}${loc(" without orders", " ohne Befehl")}` : loc("all set", "alles bereit"), f: ready },
       down,
     };
   }
@@ -646,15 +647,15 @@ const Seat = (() => {
   // ---------- Fußleiste und Rad ----------
   // Aufschrift eines Knopfs, dessen data-a so beginnt
   const TWIN = { undo: "redo", redo: "undo" },
-    KNOB = { build: "Build", unload: "Unload", stay: "Keep aboard", hold: "Stay put", drop: "Withdraw", remove: "Withdraw", clear: "Withdraw", jump: "Show", alert: "Show", again: "Watch", panel: "Open", seat: "Choose" },
+    KNOB = { build: loc("Build", "Bauen"), unload: loc("Unload", "Ausladen"), stay: loc("Keep aboard", "An Bord lassen"), hold: loc("Stay put", "Bleiben"), drop: loc("Withdraw", "Zurücknehmen"), remove: loc("Withdraw", "Zurücknehmen"), clear: loc("Withdraw", "Zurücknehmen"), jump: loc("Show", "Zeigen"), alert: loc("Show", "Zeigen"), again: loc("Watch", "Ansehen"), panel: loc("Open", "Öffnen"), seat: loc("Choose", "Wählen") },
     sheet = () => kit().E[pick.box].querySelector(".scroll") || kit().E[pick.box];
   /** Was ein Tipp auf dem Knopf n einer Tafel bewirkt. */
   function knob(n) {
     const a = n.dataset.a;
-    if (/^(hit|build|power):/.test(a) && n.matches(".h-set, .h-p-plan")) return "Withdraw";
-    if (a.startsWith("hit:")) return "Attack";
-    if (a == "hold" && Game.role() != "M") return "Hold fire";
-    return KNOB[a.replace(/:.*/, "")] || "Confirm";
+    if (/^(hit|build|power):/.test(a) && n.matches(".h-set, .h-p-plan")) return loc("Withdraw", "Zurücknehmen");
+    if (a.startsWith("hit:")) return loc("Attack", "Angreifen");
+    if (a == "hold" && Game.role() != "M") return loc("Hold fire", "Feuer einstellen");
+    return KNOB[a.replace(/:.*/, "")] || loc("Confirm", "Bestätigen");
   }
   const kbd = (t) => Split.kbd(t),
     WAYS = ["up", "left", "right", "down"];
@@ -663,26 +664,26 @@ const Seat = (() => {
   function act() {
     const { E, put, hide, many, ic, emb, sure } = kit(),
       k = Game.phase,
-      foe = FACTION[3 - on].s,
+      foe = tr(FACTION[3 - on].s),
       W = ways(),
       n = k == "plan" ? Game.idle().length : 0,
       tip = (c, w = W[c]) => (w ? `<span class="h-key h-at-${c}${w.off ? " h-off" : ""}" data-w="${c}">${kbd(c == "go" ? L.go || "" : "+" + (L[c] || ""))}<span>${w.t}</span></span>` : ""),
       done = (i, b, s) => `<div class="h-ready h-done">${ic(i)}<span><b>${b}</b><small>${s}</small></span></div>`;
     const up = W.up != W.go && W.up; // In Listen bewirkt ↑ dasselbe wie der Tipp: Das muss nicht zweimal dastehen
-    let l = tip("go", wheel ? { t: "Close" } : W.go) + tip("left") + (up || W.down ? `<span class="h-col">${tip("up", up)}${tip("down")}</span>` : ""),
+    let l = tip("go", wheel ? { t: loc("Close", "Schließen") } : W.go) + tip("left") + (up || W.down ? `<span class="h-col">${tip("up", up)}${tip("down")}</span>` : ""),
       r = "";
     if (k == "plan") {
-      const end = W.right.t != "Back",
+      const end = W.right.f != back,
         calm = Game.S.U.some((x) => x.p == on && Game.holds(x)),
-        s = n ? `${many(n, "unit")} without orders` : Game.l.length ? many(Game.l.length, "order") + " given" : calm ? "Everyone stands by" : "Nothing to order";
+        s = n ? `${many(n, "unit")}${loc(" without orders", " ohne Befehl")}` : Game.l.length ? many(Game.l.length, "order") + loc(" given", " erteilt") : calm ? loc("Everyone stands by", "Alle warten") : loc("Nothing to order", "Nichts zu befehlen");
       r = `<div class="h-ready${end ? "" : " h-step"}" data-w="right">${kbd("+" + (L.right || ""))}<span><b>${W.right.t}</b>${end ? `<small class="num">${s}</small>` : ""}</span></div>`;
-      if (mate == "ready") r = `<div class="h-mate">${emb(3 - on)}${ic("check")}<span>${foe} is ready</span></div>` + r;
+      if (mate == "ready") r = `<div class="h-mate">${emb(3 - on)}${ic("check")}<span>${foe}${loc(" is ready", " ist bereit")}</span></div>` + r;
     } else if (k == "wait") {
       // Sind beide so weit, läuft gleich die Runde
       if (mate == "ready") l = "";
-      r = tip("right") + done("check", "Ready", mate == "ready" ? "So is " + foe : foe + " is still planning");
-    } else if (k == "play" && !through) l = tip("go", { t: "Next" }) + tip("right", { t: "Skip the round" });
-    else if (k == "play" && mate == "watch") r = done("eye", "One moment", foe + " is still watching");
+      r = tip("right") + done("check", loc("Ready", "Bereit"), mate == "ready" ? (de ? foe + " auch" : "So is " + foe) : foe + loc(" is still planning", " plant noch"));
+    } else if (k == "play" && !through) l = tip("go", { t: loc("Next", "Weiter") }) + tip("right", { t: loc("Skip the round", "Runde überspringen") });
+    else if (k == "play" && mate == "watch") r = done("eye", loc("One moment", "Moment"), foe + loc(" is still watching", " sieht noch zu"));
     put(E.act, `<div class="h-legend">${l}</div>${r}`);
     // In kleinen Fenstern nimmt der Haken des anderen den Aufschriften den Platz: Dann rücken sie zusammen
     const b = E.act.firstChild;
@@ -694,7 +695,7 @@ const Seat = (() => {
     lit = "";
     hide(E.sure, !(k == "plan" && sure));
     if (k == "plan" && sure)
-      put(E.sure, `<p><b>${many(sure, "unit has", "units have")} no orders.</b> ${Game.role() == "M" ? `${sure == 1 ? "It stays" : "They stay"} put. Land units dig in.` : `${sure == 1 ? "It holds its" : "They hold their"} fire.`}</p>`);
+      put(E.sure, `<p><b>${many(sure, "unit has", "units have")}${loc(" no orders.", " keinen Befehl.")}</b> ${de ? kit().waiting(sure) : Game.role() == "M" ? `${sure == 1 ? "It stays" : "They stay"} put. Land units dig in.` : `${sure == 1 ? "It holds its" : "They hold their"} fire.`}</p>`);
     hide(E.wheel, !wheel);
     if (!wheel) return;
     put(E.wheel, `<i></i>` + WAYS.map((c) => (W[c] ? `<div class="h-way h-to-${c}${W[c].off ? " h-off" : ""}">${kbd(L[c] || "")}${ic(W[c].i)}<span><b>${W[c].t}</b>${W[c].s ? `<small>${W[c].s}</small>` : ""}</span></div>` : "")).join(""));
@@ -718,30 +719,30 @@ const Seat = (() => {
       co = S.co || [],
       go = (a, i, t, k = "") => bt(a, "h-line2 h-cmd", `${ic(i)}<span>${t}</span>${k}`),
       num = (n) => ` <span class="dim num">${n}</span>`,
-      way = (d) => (d ? `${d} ${d > 1 ? "hexes" : "hex"} away` : "right here");
+      way = (d) => (d ? `${d} ${d > 1 ? loc("hexes", "Felder") : loc("hex", "Feld")}${loc(" away", " entfernt")}` : loc("right here", "hier"));
     return [
-      "Commands",
+      loc("Commands", "Befehle"),
       (plan
         ? yards()
-            .map((t) => go(`seat:yard:${t.c},${t.r}`, "build", `Build at the ${Rules.called(S, t, t.t).toLowerCase()}` + (h ? num(way(Hex.dist(t, h))) : "")))
+            .map((t) => go(`seat:yard:${t.c},${t.r}`, "build", (de ? `Bauen: ${tr(Rules.called(S, t, t.t))}` : `Build at the ${Rules.called(S, t, t.t).toLowerCase()}`) + (h ? num(way(Hex.dist(t, h))) : "")))
             .join("") +
-          (co[on] ? go("panel:co", "cp", "Commander orders" + num(`${Math.floor(S.cp[on])} CP`)) : "") +
-          (n ? go("seat:staff", "chat", "Let your staff fill in the rest" + num(n)) : "") +
-          (Game.l.length ? go("panel:orders", "flag", "Orders given" + num(Game.l.length)) : "") +
-          (Game.canUndo() ? go("undo", "undo", "Undo") : "") +
-          (Game.canRedo() ? go("redo", "redo", "Redo") : "") +
+          (co[on] ? go("panel:co", "cp", loc("Commander orders", "Kommandobefehle") + num(`${Math.floor(S.cp[on])}${loc(" CP", " KP")}`)) : "") +
+          (n ? go("seat:staff", "chat", loc("Let your staff fill in the rest", "Fehlende Befehle ergänzen") + num(n)) : "") +
+          (Game.l.length ? go("panel:orders", "flag", loc("Orders given", "Erteilte Befehle") + num(Game.l.length)) : "") +
+          (Game.canUndo() ? go("undo", "undo", loc("Undo", "Rückgängig")) : "") +
+          (Game.canRedo() ? go("redo", "redo", loc("Redo", "Wiederholen")) : "") +
           alerts.map(([a, sign, t]) => bt(a, "h-line2 h-cmd", `${sign}<span>${esc(t)}</span>`)).join("") +
-          go("seat:threat", "target", Game.danger ? "Hide enemy reach" : "Show enemy reach")
+          go("seat:threat", "target", Game.danger ? loc("Hide enemy reach", "Feindliche Reichweite ausblenden") : loc("Show enemy reach", "Feindliche Reichweite anzeigen"))
         : "") +
-        (h ? go("seat:here", "eye", "About this hex") : "") +
-        go("seat:in", "plus", "Closer") +
-        go("seat:out", "minus", "Farther") +
-        go("seat:hq", "star", "Go to your headquarters") +
-        go("panel:tide", "tide-mid", "Tide and weather") +
-        (co[3 - on] ? go("panel:foe", "eye", "Enemy commander") : "") +
-        go("panel:goals", "flag", "Objectives") +
-        go("panel:log", "log", "Battle log") +
-        go("seat:pause", "menu", "Pause, save, settings", kbd("Esc")),
+        (h ? go("seat:here", "eye", loc("About this hex", "Felddetails")) : "") +
+        go("seat:in", "plus", loc("Closer", "Näher")) +
+        go("seat:out", "minus", loc("Farther", "Weiter weg")) +
+        go("seat:hq", "star", loc("Go to your headquarters", "Zum eigenen Hauptquartier")) +
+        go("panel:tide", "tide-mid", loc("Tide and weather", "Gezeiten und Wetter")) +
+        (co[3 - on] ? go("panel:foe", "eye", loc("Enemy commander", "Feindliches Kommando")) : "") +
+        go("panel:goals", "flag", loc("Objectives", "Ziele")) +
+        go("panel:log", "log", loc("Battle log", "Gefechtsbericht")) +
+        go("seat:pause", "menu", loc("Pause, save, settings", "Pause, Speichern, Einstellungen"), kbd("Esc")),
     ];
   }
 
@@ -764,7 +765,7 @@ const Seat = (() => {
       if (k != "plan" || came == Game.S.rd) return;
       came = Game.S.rd;
       const M = Game.role() == "M";
-      if (late) kit().banner({ k: "line", p: on, i: kit().SIGN[M ? "M" : "A"], t: M ? "You move" : "You attack", s: `Round ${came}. ${M ? "They attack." : "They move."}`, hold: 1500 });
+      if (late) kit().banner({ k: "line", p: on, i: kit().SIGN[M ? "M" : "A"], t: M ? loc("You move", "Du ziehst") : loc("You attack", "Du greifst an"), s: `${loc("Round ", "Runde ")}${came}. ${M ? loc("They attack.", "Der Gegner greift an.") : loc("They move.", "Der Gegner zieht.")}`, hold: 1500 });
       late = false;
       seek = true;
     });

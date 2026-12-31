@@ -16,6 +16,7 @@
 //
 // Was von außen kommt (Einladungen, Briefe, Adressen), ist fremder Text: read() prüft alles, bevor es jemand benutzt.
 const Net = (() => {
+  const { de, pick, t } = I18n;
   const TAG = "TW3",
     HK = [],
     fail = (t) => {
@@ -57,10 +58,10 @@ const Net = (() => {
     try {
       b = dec(body);
     } catch (x) {
-      fail("This code is damaged. Copy the whole message again.");
+      fail(pick("This code is damaged. Copy the whole message again.", "Dieser Code ist beschädigt. Kopiere die ganze Nachricht noch einmal."));
     }
     const t = veil(b.slice(2), kind + id);
-    if (b.length < 3 || sum(t) != b[0] * 256 + b[1]) fail("This code is incomplete. Copy the whole message again.");
+    if (b.length < 3 || sum(t) != b[0] * 256 + b[1]) fail(pick("This code is incomplete. Copy the whole message again.", "Dieser Code ist unvollständig. Kopiere die ganze Nachricht noch einmal."));
     return new TextDecoder().decode(t);
   }
   /** Befehle als kurzer Text: Wege nur als Richtungen, Zahlen zur Basis 36. */
@@ -106,7 +107,7 @@ const Net = (() => {
           case "a":
             return { t: "a", u: Z(a), e: Z(b) };
           case "m": {
-            const u = Rules.byId(S, Z(a)) || fail("These orders belong to another game."),
+            const u = Rules.byId(S, Z(a)) || fail(pick("These orders belong to another game.", "Diese Befehle gehören zu einer anderen Partie.")),
               s = b[0] == "-";
             let [x, y] = s ? [u.c2, u.r2] : [u.c, u.r];
             const path = [...b.replace("-", "")].map((i) => {
@@ -124,7 +125,7 @@ const Net = (() => {
           case "x":
             return { t: "x", i: +a };
         }
-        return fail("These orders come from another version of the game.");
+        return fail(pick("These orders come from another version of the game.", "Diese Befehle stammen aus einer anderen Spielversion."));
       });
   /** Prüfzahl des Spielstands: beide Seiten müssen dieselbe Partie vor sich haben. */
   const print = (S) => (Hex.hash(JSON.stringify([S.rd, S.rng, S.fund, S.cp, S.vp, S.U.map((u) => [u.id, u.k, u.p, u.c, u.r, u.hp])])) >>> 0) % 46656;
@@ -132,7 +133,7 @@ const Net = (() => {
   /** Findet einen Code in beliebigem Text (Nachricht, Link) und liest ihn. */
   function read(text) {
     const m = String(text || "").replace(/\s+/g, " ").match(/TW3([IO])([a-z0-9]{6})\.([\w-]+(?: [\w-]+)*)/);
-    if (!m) fail("There is no TideWar code in this text.");
+    if (!m) fail(pick("There is no TideWar code in this text.", "In diesem Text ist kein TideWar-Code enthalten."));
     // Manche Messenger brechen lange Codes um; erst ganz, dann nur bis zum ersten Leerzeichen lesen
     let t,
       b = m[3].replace(/ /g, "");
@@ -143,7 +144,7 @@ const Net = (() => {
     }
     const code = TAG + m[1] + m[2] + "." + b;
     if (m[1] == "I") return { kind: "invite", id: m[2], code, setup: guest(t) };
-    const [, rd, p, chk, l] = t.match(/^([0-9a-z]+)\|([12])\|([0-9a-z]+)\|(.*)$/s) || fail("These orders come from another version of the game.");
+    const [, rd, p, chk, l] = t.match(/^([0-9a-z]+)\|([12])\|([0-9a-z]+)\|(.*)$/s) || fail(pick("These orders come from another version of the game.", "Diese Befehle stammen aus einer anderen Spielversion."));
     return { kind: "orders", id: m[2], code, rd: Z(rd), p: +p, chk: Z(chk), l };
   }
   /** Einladung aus fremder Hand: Karte, Seite und Regeln müssen stimmen. */
@@ -152,12 +153,12 @@ const Net = (() => {
     try {
       o = JSON.parse(t);
     } catch (x) {}
-    if (!o || (o.host !== 1 && o.host !== 2) || typeof o.map != "string") fail("This invitation comes from another version of the game.");
-    if (!Gen.list.some((m) => m.id == o.map) && !Gen.parse(o.map)) fail("This invitation uses a chart your version doesn’t have.");
+    if (!o || (o.host !== 1 && o.host !== 2) || typeof o.map != "string") fail(pick("This invitation comes from another version of the game.", "Diese Einladung stammt aus einer anderen Spielversion."));
+    if (!Gen.list.some((m) => m.id == o.map) && !Gen.parse(o.map)) fail(pick("This invitation uses a chart your version doesn’t have.", "Die Karte für diese Einladung fehlt in deiner Spielversion."));
     // Eine Regel, die diese Version nicht kennt, ließe die beiden Partien schon in der ersten Runde auseinanderlaufen
     const opt = Sim.tame(o.opt);
     if (opt.seed == null || Object.keys(o.opt).some((k) => JSON.stringify(o.opt[k]) != JSON.stringify(opt[k])))
-      fail("This invitation comes from another version of the game.");
+      fail(pick("This invitation comes from another version of the game.", "Diese Einladung stammt aus einer anderen Spielversion."));
     opt.v ??= 3; // So alt ist eine Einladung, in der noch kein Stand der Regeln steht
     return { map: o.map, opt, name: typeof o.name == "string" ? o.name.replace(/\s+/g, " ").trim().slice(0, 60) : "", host: o.host };
   }
@@ -191,14 +192,14 @@ const Net = (() => {
   const kinds = () => (db(), [
     {
       id: "letter",
-      n: "By letter",
-      d: "You swap short codes over any messenger. Each of you plans whenever there is time, for an evening or for a month.",
+      n: pick("By letter", "Per Brief"),
+      d: pick("You swap short codes over any messenger. Each of you plans whenever there is time, for an evening or for a month.", "Ihr tauscht kurze Codes über einen Messenger eurer Wahl aus. Jeder plant, wenn er Zeit hat. Eine Partie kann einen Abend oder einen Monat dauern."),
       ok: true,
     },
     {
       id: "direct",
-      n: "Direct",
-      d: "Orders travel by themselves. Works when you both open the shared version of the game inside Claude.",
+      n: pick("Direct", "Direkt"),
+      d: pick("Orders travel by themselves. Works when you both open the shared version of the game inside Claude.", "Die Befehle werden automatisch übermittelt. Dazu müsst ihr beide die geteilte Spielversion in Claude öffnen."),
       ok: live,
     },
   ]);
@@ -210,7 +211,7 @@ const Net = (() => {
     if (o.opt.seed == null) o.opt = { ...o.opt, seed: crypto.getRandomValues(new Uint32Array(1))[0] };
     last = { kind, id, me: o.host, setup: { ...setup, ...o, mode: "net", me: o.host } };
     if (kind == "direct") {
-      const d = (await db()) || fail("Direct play needs the shared version of the game inside Claude.");
+      const d = (await db()) || fail(pick("Direct play needs the shared version of the game inside Claude.", "Für eine Direktpartie braucht ihr die geteilte Spielversion in Claude."));
       await d.doc("games/current").set({ id, setup: JSON.stringify(o) });
       set({ kind, step: "invited" });
       return { id, code: id, url: "" };
@@ -223,13 +224,13 @@ const Net = (() => {
     let id, o, kind;
     if (code && /TW3/.test(code)) {
       const q = read(code);
-      if (q.kind != "invite") fail("This is a set of orders, not an invitation. Open the running game to use it.");
+      if (q.kind != "invite") fail(pick("This is a set of orders, not an invitation. Open the running game to use it.", "Das sind Befehle. Öffne dafür die laufende Partie."));
       ({ id, setup: o } = q);
       kind = "letter";
     } else {
-      const d = (await db()) || fail("Paste the whole invitation.");
+      const d = (await db()) || fail(pick("Paste the whole invitation.", "Füge die ganze Einladung ein."));
       const s = await d.doc("games/current").get();
-      if (!s.exists || !s.data().setup) fail("Nobody is hosting yet.");
+      if (!s.exists || !s.data().setup) fail(pick("Nobody is hosting yet.", "Noch niemand hat eine Partie eröffnet."));
       id = s.data().id;
       o = guest(s.data().setup);
       kind = "direct";
@@ -248,7 +249,7 @@ const Net = (() => {
    *   got    Brief der Gegenseite für die laufende Runde, falls er schon da ist
    */
   function link(net = last) {
-    if (!net) fail("No online game is open.");
+    if (!net) fail(pick("No online game is open.", "Es ist keine Onlinepartie geöffnet."));
     const me = (cur = { kind: net.kind, id: net.id, code: net.code || "", sent: net.sent || null, got: net.got || "" });
     let stop = null,
       over = false,
@@ -294,7 +295,7 @@ const Net = (() => {
       });
     }
     async function viaDb(S, p, l) {
-      const d = (await db()) || fail("The connection is gone."),
+      const d = (await db()) || fail(pick("The connection is gone.", "Die Verbindung ist abgebrochen.")),
         ref = (n) => d.doc(`games/${me.id}-${S.rd}-${n}`);
       for (let i = 0; ; i++) {
         try {
@@ -331,17 +332,17 @@ const Net = (() => {
   }
   /** Prüft gelesene Befehle gegen die laufende Partie. */
   function orders(q, S, id, me) {
-    if (q.kind == "invite") fail("This is the invitation. You need the orders of this round.");
-    if (q.id != id) fail("These orders belong to another game.");
-    if (q.p == me) fail("These are your own orders. Paste the ones you received.");
-    if (q.rd < S.rd) fail(`These orders are for round ${q.rd}, which is over. This is round ${S.rd}.`);
-    if (q.rd != S.rd) fail(`These orders are for round ${q.rd}, but this device is still in round ${S.rd}.`);
-    if (q.chk != print(S)) fail("Your two games no longer match. Both of you need the same version of TideWar.");
+    if (q.kind == "invite") fail(pick("This is the invitation. You need the orders of this round.", "Das ist die Einladung. Du brauchst die Befehle für diese Runde."));
+    if (q.id != id) fail(pick("These orders belong to another game.", "Diese Befehle gehören zu einer anderen Partie."));
+    if (q.p == me) fail(pick("These are your own orders. Paste the ones you received.", "Das sind deine eigenen Befehle. Füge die ein, die du erhalten hast."));
+    if (q.rd < S.rd) fail(de ? `Die Befehle sind für die vergangene Runde ${q.rd}. Jetzt läuft Runde ${S.rd}.` : `These orders are for round ${q.rd}, which is over. This is round ${S.rd}.`);
+    if (q.rd != S.rd) fail(de ? `Die Befehle sind für Runde ${q.rd}. Auf diesem Gerät läuft noch Runde ${S.rd}.` : `These orders are for round ${q.rd}, but this device is still in round ${S.rd}.`);
+    if (q.chk != print(S)) fail(pick("Your two games no longer match. Both of you need the same version of TideWar.", "Eure Spielstände stimmen nicht mehr überein. Ihr braucht dieselbe Version von TideWar."));
     let l = null;
     try {
       l = unpack(S, q.l);
     } catch (x) {}
-    return l || fail("These orders come from another version of the game.");
+    return l || fail(pick("These orders come from another version of the game.", "Diese Befehle stammen aus einer anderen Spielversion."));
   }
   /**
    * Brief der Gegenseite für die laufende Partie: prüfen und dazulegen; er bleibt im Spielstand, bis die Runde gespielt ist.
@@ -350,7 +351,7 @@ const Net = (() => {
    */
   function arrive(text) {
     const q = read(text);
-    if (!cur || !Game.S) fail("Open the game these orders belong to first.");
+    if (!cur || !Game.S) fail(pick("Open the game these orders belong to first.", "Öffne zuerst die Partie, zu der diese Befehle gehören."));
     const l = orders(q, Game.S, cur.id, Game.me);
     cur.got = q.code;
     if (open) {
@@ -373,8 +374,8 @@ const Net = (() => {
   function mail(net, rd) {
     const l = [];
     if (!net || net.kind != "letter") return l;
-    if (net.code && rd == 1) l.push({ n: "invitation", code: url(net.code) });
-    if (net.sent && net.sent.code) l.push({ n: `letter for round ${net.sent.rd}`, code: url(net.sent.code), now: net.sent.rd == rd });
+    if (net.code && rd == 1) l.push({ n: pick("invitation", "Einladung"), code: url(net.code) });
+    if (net.sent && net.sent.code) l.push({ n: de ? `Brief für Runde ${net.sent.rd}` : `letter for round ${net.sent.rd}`, code: url(net.sent.code), now: net.sent.rd == rd });
     return l;
   }
 
@@ -394,25 +395,25 @@ const Net = (() => {
       document.body.append(box);
     }
     const u = url(o.net.sent.code),
-      foe = ["", "Meridian", "Cinder"][3 - o.me],
+      foe = t(FACTION[3 - o.me].s),
       here = !!o.foe;
     box.innerHTML = `<form class="sheet" role="dialog" aria-modal="true" aria-labelledby="l-h">
-      <h2 id="l-h">Round ${o.S.rd}. Your orders are sealed.</h2>
-      ${here ? `<p class="l-here">The letter from ${foe} is here. Send yours before you play the round, or they are stuck in it.</p>` : ""}
-      <label for="l-out">Send this letter to ${foe}.${here ? "" : " It stays valid until the round is played."}</label>
+      <h2 id="l-h">${de ? `Runde ${o.S.rd}. Deine Befehle sind versiegelt.` : `Round ${o.S.rd}. Your orders are sealed.`}</h2>
+      ${here ? `<p class="l-here">${de ? `Der Brief von ${foe} ist da. Schick erst deinen ab, damit auch die Gegenseite diese Runde spielen kann.` : `The letter from ${foe} is here. Send yours before you play the round, or they are stuck in it.`}</p>` : ""}
+      <label for="l-out">${de ? `Schick diesen Brief an ${foe}.` : `Send this letter to ${foe}.`}${here ? "" : pick(" It stays valid until the round is played.", " Er gilt, bis die Runde gespielt ist.")}</label>
       <div class="l-row"><textarea id="l-out" readonly rows="3" spellcheck="false">${esc(u)}</textarea>
-        <div class="l-bt"><button type="button" class="bt main" data-a="copy">Copy</button>${
-          navigator.share ? '<button type="button" class="bt" data-a="share">Share</button>' : ""
+        <div class="l-bt"><button type="button" class="bt main" data-a="copy">${pick("Copy", "Kopieren")}</button>${
+          navigator.share ? `<button type="button" class="bt" data-a="share">${pick("Share", "Teilen")}</button>` : ""
         }</div></div>
       ${
         here
           ? ""
-          : `<label for="l-in">When their letter arrives, paste it here.</label>
+          : `<label for="l-in">${pick("When their letter arrives, paste it here.", "Füge hier den Brief der Gegenseite ein, sobald er da ist.")}</label>
       <textarea id="l-in" rows="3" spellcheck="false" autocomplete="off"></textarea>
       <p class="l-err" role="alert"></p>`
       }
-      <div class="l-foot"><button type="button" class="bt" data-a="later">${Save.ok ? "Save and leave" : "Leave"}</button>
-        <button type="submit" class="bt main"${here ? "" : " disabled"}>${here ? `Play round ${o.S.rd}` : "Open letter"}</button></div>
+      <div class="l-foot"><button type="button" class="bt" data-a="later">${Save.ok ? pick("Save and leave", "Speichern und verlassen") : pick("Leave", "Verlassen")}</button>
+        <button type="submit" class="bt main"${here ? "" : " disabled"}>${here ? (de ? `Runde ${o.S.rd} spielen` : `Play round ${o.S.rd}`) : pick("Open letter", "Brief öffnen")}</button></div>
     </form>`;
     const $ = (s) => box.querySelector(s),
       inp = $("#l-in"),
@@ -458,13 +459,13 @@ const Net = (() => {
         }
         if (!done && mail) mail.out = was;
         if (!out.isConnected) return; // inzwischen liegt ein anderer Bogen da
-        note.textContent = done ? ask : "This browser won’t copy. The letter is selected, copy it yourself.";
+        note.textContent = done ? ask : pick("This browser won’t copy. The letter is selected, copy it yourself.", "Der Browser kann den Brief nicht kopieren. Der Text ist markiert. Kopiere ihn selbst.");
         snd(done ? "confirm" : "deny");
-        e.target.textContent = done ? "Copied" : "Copy";
+        e.target.textContent = done ? pick("Copied", "Kopiert") : pick("Copy", "Kopieren");
       }
       if (a == "share")
         navigator
-          .share({ title: "TideWar", text: `TideWar, round ${o.S.rd}`, ...(/^http/.test(u) ? { url: u } : { text: u }) })
+          .share({ title: "TideWar", text: de ? `TideWar, Runde ${o.S.rd}` : `TideWar, round ${o.S.rd}`, ...(/^http/.test(u) ? { url: u } : { text: u }) })
           .then(posted, () => {});
       // Ohne Speicher wäre die Partie damit verloren: Das Pausenmenü sagt das und fragt nach
       if (a == "later") Save.ok ? App.leave() : Menu.open("pause");

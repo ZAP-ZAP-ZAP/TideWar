@@ -1,5 +1,13 @@
 // Alle Zahlen des Spiels. Hier wird ausbalanciert – die Logik dazu steht in rules.js und sim.js.
 
+// Englischer Grundzustand auch für die eigenständigen Testseiten und den Kern ohne DOM.
+// lang.js richtet vor dem Aufbau der Oberfläche die gewählte Sprache ein.
+const I18n = {
+  de: false,
+  pick: (en, de) => I18n.de ? de : en,
+  t: (s) => s,
+};
+
 // ---------- Einheiten ----------
 // Kürzel, Name, Kosten, Verteidigung, Bewegung, Reichweite (min-max), Klasse,
 // Angriff gegen Infanterie/Fahrzeuge/Panzer/Helis/Jets/Schiffe/U-Boote (hex: a = 10, b = 11),
