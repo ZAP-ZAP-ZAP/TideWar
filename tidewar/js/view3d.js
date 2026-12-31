@@ -1059,6 +1059,8 @@ const Render = (() => {
     pick,
     project,
     icon: (...a) => (ready ? Army.icon(...a) : null), // vorher müsste das Menü auf die Shader warten
+    /** Standbild des Kartentischs für die Menüs: Versprechen auf eine Leinwand oder null (Table.still). */
+    desk: async (...a) => (ready && !GL.lost ? Table.still(...a) : null),
     ear,
     rect: () => (Stage.cam ? Stage.rect() : []),
     cam,

@@ -419,7 +419,53 @@ const Menu = (() => {
   /** Die Grafikkarte war kurz weg: Was derweil gezeichnet wurde, blieb leer. */
   function afresh() {
     for (const c of $$("canvas[data-ok]")) delete c.dataset.ok;
+    table.key = "";
     hang();
+  }
+
+  // ---------- Kartentisch hinter den Blättern ----------
+  // Ein Standbild des 3D-Tischs, gerechnet, sobald die Darstellung so weit ist, und behalten, bis sich Fenster oder Güte ändern.
+  // Ohne 3D bleibt das gemalte Holz aus menu.css. Wer eine Seite darauf legen will, gibt ihr in menu.css „--wood: var(--still, …)“.
+  const table = { key: "", next: "", t: 0, url: "" };
+  /** Was auf dem Tisch liegt: nur neben den Blättern des Gefechtsaufbaus, also nur, wo er dreispaltig ist (menu.css). */
+  function things(w, h) {
+    if (w <= 1080 || w < h) return [];
+    const x = (px) => (px < 0 ? 1 + px / w : px / w),
+      y = (px) => (px < 0 ? 1 + px / h : px / h),
+      k = h / 900; // Die Gegenstände wachsen mit der Bildhöhe
+    return [
+      ...(h < 860 ? [] : [{ k: "compass", u: x(122 * k), v: y(-80 * k), a: 0.3 }]), // sonst reicht das Verzeichnis bis unten
+      { k: "pencil", u: x(-700 * k), v: y(32 * k), a: 0.04 },
+      { k: "dividers", u: x(-420 * k), v: y(36 * k), a: 0.08 },
+      { k: "books", u: x(-20 * k), v: y(-20 * k), a: 1.32 },
+    ];
+  }
+  /** Bestellt das Bild neu, wenn es nicht mehr passt. Ändert sich das Fenster gerade noch, wartet es, bis Ruhe ist. */
+  function lay(dt) {
+    const v = lib.view,
+      w = innerWidth,
+      h = innerHeight,
+      key = v && v.desk ? [w, h, typeof GL == "undefined" ? "" : GL.level].join() : "";
+    if (key == table.key) return;
+    if (key != table.next) return void ((table.next = key), (table.t = 0.25));
+    if ((table.t -= dt) > 0) return;
+    table.key = key;
+    if (!key) return cover("");
+    const s = Math.min(devicePixelRatio || 1, 2, 1920 / w, 1920 / h);
+    v.desk(Math.round(w * s), Math.round(h * s), things(w, h)).then((c) => {
+      if (table.key != key) return;
+      if (!c) return void (table.key = table.next = ""); // noch nicht so weit: gleich noch einmal
+      c.toBlob((b) => b && table.key == key && cover(URL.createObjectURL(b)), "image/jpeg", 0.9);
+    });
+  }
+  async function cover(url) {
+    const im = new Image(),
+      old = table.url;
+    im.src = url;
+    if (url) await im.decode().catch(() => {}); // sonst blitzt beim Wechsel der leere Grund auf
+    table.url = url;
+    url ? root.style.setProperty("--still", `url("${url}") 50% 50% / cover no-repeat`) : root.style.removeProperty("--still");
+    if (old) URL.revokeObjectURL(old);
   }
 
   // ---------- Seekarte der Kampagne ----------
@@ -1505,7 +1551,7 @@ const Menu = (() => {
       mine = G.mode == "hot" || p == G.me,
       t = G.mode == "hot" ? `Player ${p}` : mine ? "You" : G.mode == "net" ? "Your friend" : "Opponent";
     return (
-      `<article class="m-co${big ? " big" : ""}"><button class="m-swap" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}. Choose another commander">${photo(k, mine ? "calm" : "grim")}</button>` +
+      `<article class="m-co sheet${big ? " big" : ""}"><button class="m-swap" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}. Choose another commander">${photo(k, mine ? "calm" : "grim")}</button>` +
       `<div><p class="m-side-of">${emblem(p)}${t}, ${FACTION[p].n}</p><h3>${esc(c.n)}</h3><p>${esc(c.pd)}</p></div>` +
       (G.mode == "hot" ? hand(p) : "") +
       (big ? `<ul class="m-powers">${c.pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)}</span></li>`).join("")}</ul>` : "") +
@@ -1541,7 +1587,7 @@ const Menu = (() => {
       `<div class="m-index scroll" role="radiogroup" aria-label="Charts">${index()}</div>` +
       `<article class="m-table sheet scroll"><div class="m-view">${plan("big")}<div class="m-water">${levelBar()}</div></div><div class="m-about">${about()}</div>` +
       `<div class="m-terms m-rules">${terms()}</div><div class="m-hint">${hint()}</div></article>` +
-      `<aside class="m-cast scroll">${sides()}</aside><footer class="m-go"><button class="bt${on ? "" : " main"}" data-do="start" data-k="start" data-s="confirm" data-first>${GO[G.mode]}<span>${esc(board.n)}</span></button></footer></div>`
+      `<aside class="m-cast scroll">${sides()}</aside><footer class="m-go"><button class="bt${on ? "" : " main"}" data-do="start" data-k="start" data-s="confirm" data-first>${ic("move")}<b>${GO[G.mode]}</b><span>${esc(board.n)}</span></button></footer></div>`
     );
   }
   /** Wasserstand der Vorschau und Tidentafel der Karte. */
@@ -1559,7 +1605,7 @@ const Menu = (() => {
       if (isRnd()) $$(".m-index [aria-checked]").forEach((b) => check(b, b.dataset.v == "rnd"));
       fill(".m-about", about());
       wire();
-      $(".m-go span").textContent = board.n;
+      $(".m-go .bt > span:last-child").textContent = board.n;
       const c = $(".m-plan");
       c.classList.remove("m-fresh");
       void c.offsetWidth;
@@ -2910,6 +2956,7 @@ const Menu = (() => {
     if (!cur) return;
     if (cur.page.frame) cur.page.frame(dt);
     paint();
+    lay(dt);
   }
   return {
     init,

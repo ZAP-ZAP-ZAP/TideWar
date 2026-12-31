@@ -1472,6 +1472,12 @@ const GL = (() => {
     }
     tick && tick(1);
   }
+  /** Übersetzt einzelne Programme nebenher; das Versprechen erfüllt sich, wenn sie ohne Stocken zu benutzen sind. */
+  async function steep(l) {
+    for (const p of l) kick(p);
+    const t = Q.tier;
+    while (!gl.isContextLost() && t == Q.tier && !l.every((p) => ripe(p, t))) await nap(30);
+  }
   /** Fx.init() backt mit einem Programm: wartet, bis es übersetzt ist, ohne den Browser anzuhalten. */
   async function oven() {
     const p = progs.find((p) => p.name == BAKE);
@@ -1595,6 +1601,7 @@ const GL = (() => {
     /** Alle Programme, für Prüfungen: build(p, tier) übersetzt eines und wirft bei Fehlern. */
     progs,
     build,
+    steep,
     get q() {
       return Q;
     },

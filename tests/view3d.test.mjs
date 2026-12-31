@@ -15,7 +15,7 @@ function scene(name, query, f) {
   test(name, { skip, timeout: 90000 }, async () => {
     const { page, close } = await launch({ w: 900, h: 600 });
     try {
-      await page.goto(`${srv.url}tests/dev/play3d.html?hand=1&gfx=low&${query}`);
+      await page.goto(`${srv.url}tests/dev/play3d.html?hand=1${/gfx=/.test(query) ? "" : "&gfx=low"}&${query}`);
       await page.waitFor("window.tick_", 40000);
       await page.eval(`window.run_ = async (stop, max = 90, dt = 0.05) => {
         // Bilder machen, bis stop() gilt; liefert, wie viele Sekunden man zusieht, oder -1, wenn nichts mehr vorangeht
@@ -475,6 +475,35 @@ describe("3D-Darstellung", { concurrency: 3 }, () => {
       assert.ok(low <= n * 0.05, `${id}: ${low} von ${n} Szenen schlecht einzusehen`);
       assert.ok(a > 0.8 && d > 0.85 && hit > 0.9, id + ": " + [a, d, hit]);
     }
+  });
+
+  // Die Menüs legen ein Standbild des Tischs hinter ihre Blätter. Es entsteht mitten in der Partie und leiht sich deren Tisch
+  scene("Kartentisch: Das Standbild für die Menüs zeigt Holz und Gegenstände und lässt den Tisch der Partie, wie er war", "gfx=mid&map=k1", async (page) => {
+    const r = await page.eval(`(async () => {
+      show_(Situ.army("temperate", { day: 3 }));
+      View.cam.home({ ms: 0 });
+      await see_(null, { max: 0.5 });
+      const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+      c.width = 160; c.height = 100;
+      const pic = (im) => (g.drawImage(im, 0, 0, 160, 100), [...g.getImageData(0, 0, 160, 100).data]),
+        gap = (a, b) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0) / a.length,
+        game = () => (tick_(0), pic(document.querySelector("#c"))),
+        was = game(), rest = gap(was, game()),
+        bare = await View.desk(480, 300), full = await View.desk(480, 300, [{ k: "compass", u: 0.25, v: 0.5, a: 0.3 }]),
+        a = pic(bare), b = pic(full), cut = (l, x0, x1) => l.filter((_, i) => { const x = (i >> 2) % 160; return x >= x0 && x < x1 });
+      return {
+        size: [bare.width, bare.height],
+        light: a.reduce((s, x) => s + x, 0) / a.length,
+        thing: gap(cut(a, 30, 50), cut(b, 30, 50)), // wo der Kompass liegt …
+        else: gap(cut(a, 110, 160), cut(b, 110, 160)), // … und weit daneben
+        rest, after: gap(was, game()), gl: GL.gl.getError(),
+      };
+    })()`);
+    assert.deepEqual(r.size, [480, 300]);
+    assert.equal(r.gl, 0);
+    assert.ok(r.light > 60 && r.light < 180, JSON.stringify(r));
+    assert.ok(r.thing > 1 && r.else < 0.1, JSON.stringify(r));
+    assert.ok(r.after <= r.rest + 0.5, "der Tisch der Partie sieht aus wie zuvor: " + JSON.stringify(r));
   });
 
   // Taucht die Kamera zwischen die Figuren, wird das Modell auf dem Kartentisch zur Welt: ringsum See, darüber Himmel

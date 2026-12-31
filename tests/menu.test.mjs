@@ -291,6 +291,30 @@ describe("Menüs", { concurrency: 2 }, () => {
         await P.key("Escape");
         assert.equal(await P.eval("Menu.page"), "title", "Escape schließt das Titelbild nicht");
       });
+      await t.test("Gefecht: Hinter den Blättern liegt der 3D-Tisch, und er passt sich dem Fenster an", async () => {
+        await P.eval("Menu.open('skirmish'); 0");
+        const wood = () => P.eval(`getComputedStyle(document.querySelector("${LIVE}.m-setup")).backgroundImage`),
+          // Seitenverhältnis des Bildes und wie viel darauf zu sehen ist: Eine leere Fläche hätte überall dieselbe Farbe
+          look = () =>
+            P.eval(`(async () => {
+              const im = new Image(), c = document.createElement("canvas"), g = c.getContext("2d");
+              im.src = getComputedStyle(document.querySelector("#menu")).getPropertyValue("--still").match(/url\\("(.+?)"\\)/)[1];
+              await im.decode();
+              c.width = 64; c.height = 40;
+              g.drawImage(im, 0, 0, 64, 40);
+              const l = [...g.getImageData(0, 0, 64, 40).data].filter((_, i) => i % 4 == 0), m = l.reduce((a, b) => a + b) / l.length;
+              return { url: im.src, form: im.width / im.height, light: m, rough: Math.sqrt(l.reduce((s, x) => s + (x - m) ** 2, 0) / l.length) };
+            })()`);
+        await P.waitFor(`document.querySelector("#menu").style.getPropertyValue("--still")`, 15000);
+        assert.match(await wood(), /blob:/);
+        const a = await look();
+        assert.ok(Math.abs(a.form - 1.6) < 0.01 && a.light > 20 && a.light < 140 && a.rough > 5, JSON.stringify(a));
+        await P.resize(1000, 800);
+        await P.waitFor(`!document.querySelector("#menu").style.getPropertyValue("--still").includes(${JSON.stringify(a.url)})`, 15000);
+        assert.ok(Math.abs((await look()).form - 1.25) < 0.01);
+        await P.resize(1280, 800);
+        await P.eval("Menu.open('title'); 0");
+      });
       await t.test("vom Titel bis zum Spielstart nur mit der Tastatur", async () => {
         await P.eval(`document.querySelector("${LIVE}[data-k=skirmish]").focus(); 0`);
         await P.key("Enter");
@@ -645,6 +669,16 @@ describe("Menüs", { concurrency: 2 }, () => {
           await P.clickOn(LIVE + go);
           assert.ok((await hint()).startsWith(HQ), go);
         }
+      });
+      await t.test("Gefecht: Der Startknopf nennt die gewählte Karte, und ohne 3D liegt gemaltes Holz dahinter", async () => {
+        await P.eval(`Lab.prof("fresh"); 0`);
+        await open("skirmish");
+        const go = () => P.eval(`[...document.querySelectorAll('${LIVE}.m-go [data-k=start] > :is(b, span)')].map((e) => e.textContent).filter(Boolean)`);
+        assert.deepEqual(await go(), ["Start", "Tea Break"]);
+        await P.clickOn(LIVE + "[data-k=map-k1]");
+        assert.deepEqual(await go(), ["Start", "Green Valley"]);
+        assert.equal(await P.eval(`document.querySelector("#menu").style.getPropertyValue("--still")`), "");
+        assert.match(await P.eval(`getComputedStyle(document.querySelector("${LIVE}.m-setup")).backgroundImage`), /data:image\/svg/);
       });
       await t.test("Gefecht: Auf breiten Schirmen rückt beim Umstellen nichts unter dem Zeiger weg", async () => {
         const bad = [];

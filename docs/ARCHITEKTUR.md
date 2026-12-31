@@ -775,6 +775,9 @@ Gegenständen. Dort gilt eigenes Licht: das Fenster (Sonne oder Mond), dazu eine
 Schattenkarten reichen nur um den Block, deshalb blickt `Table.frame` einmal je Karte von oben auf den Tisch; aus diesem Höhenbild
 (Platz 28) kommen die Schatten der Gegenstände. `KIT` enthält ihre Modelle, `lay` ordnet sie an: Flaches auf die Kartenränder,
 Hohes so weit weg, dass es nie vor dem Spielfeld steht (Test „Kartentisch“). Güte low zeichnet nur Holz und Karte.
+`Table.still(w, h, items)` verspricht ein Standbild desselben Tischs bei Lampenlicht, ohne Block und Karte, als 2D-Leinwand; `items`
+legen Gegenstände aus `KIT` an Stellen des Bildes. Die beiden Programme dafür entstehen beim ersten Mal und werden nebenher
+übersetzt (`GL.steep`). Die Menüs holen es über `View.desk` (§20); ohne 3D liefert es `null`.
 
 **Küste am Kartenrand.** Reicht Land bis an den Rand, stünde es in der offenen See als gerade Schnittwand da. Stattdessen wächst
 mit `open` eine Küste aus dem Block: ein Ring zusätzlicher Bodenkacheln (`fringe`), gezeichnet mit demselben Programm wie der
@@ -1259,6 +1262,15 @@ Schlussgespräch, die Karte bleibt dabei frei (`solid` = false, `body.in-tale`),
 gerade eine Runde, nennt sie den gezeigten Stand, nicht den schon errechneten, und aus einer Wiederholung führt sie zurück zum
 Bericht. Was hinter einer Seite liegt (Karte und Oberfläche), ist `inert`. Eine Seite ist ein Eintrag in `PAGES`; ihre
 Bedienelemente tragen `data-do="aktion"`.
+
+**Menü und Spiel aus einem Guss.** Muster ist das Einrichtungsblatt (`draft`: Gefecht, zu zweit, Fernpartie). Dafür gilt: Was man
+liest, steht auf gebrauchtem Papier (`.m-table`, `.m-co.sheet`: Körnung, Falze, Büroklammer). Was man bedient, ist dunkel mit
+Messingkante wie die Instrumente im Spiel (`.m-index`, `.m-seg`, `.m-step`), und der Hauptknopf sieht aus wie „Commit“ (`.m-go`:
+Zeichen, Befehl, darunter worauf er sich bezieht). Messing trägt nur, was gerade gewählt ist, dazu der Hauptknopf.
+Dahinter liegt der Kartentisch: `lay` bestellt ein Standbild (`View.desk`), sobald die Darstellung so weit ist, und wieder, wenn sich
+Fenster oder Güte ändern, und legt es als `--still` an `#menu`. Ohne 3D bleibt das gemalte Holz `--flat`. Eine weitere Seite bekommt
+den Tisch mit einer Zeile in `menu.css`: `--wood: var(--still, var(--flat))`. Was darauf liegt, sagt `things`; neben schmalen
+Blättern ist dafür kein Platz.
 
 **Tasten im Menü:** Pfeile und W A S D bewegen den Fokus (`steer`), Enter und Leertaste drücken, Esc geht zurück. Wohin ein Pfeil
 führt, ergibt sich aus der Lage der Elemente (`nearest`); neue sind also von selbst erreichbar, solange sie Knopf, Feld oder

@@ -4,6 +4,9 @@
   --U: var(--u);
   --violet: #6b2d6e; /* Überdruck wie auf echten Seekarten, gleiche Farbe wie in mini.js */
   --soft: rgba(239, 229, 207, 0.74); /* zweite Lesestufe auf dem Tisch */
+  /* Gemaltes Holz. Kann die Darstellung 3D, legt menu.js zusätzlich ein Bild des echten Kartentischs in --still */
+  --flat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0016 .02' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='0 .9 .15 1 .1 .8 .2 1 0 .9 .2'/%3E%3C/feComponentTransfer%3E%3CfeColorMatrix values='0 0 0 0 .01 0 0 0 0 .008 0 0 0 0 .006 .46 0 0 0 0' result='r'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .24' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .005 0 0 0 0 .004 0 0 0 0 .003 0 .7 0 0 -.24'/%3E%3CfeMerge%3E%3CfeMergeNode in='r'/%3E%3CfeMergeNode/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='1200' height='600' filter='url(%23g)'/%3E%3C/svg%3E")
+    0 0 / 1200px 600px;
   overflow: hidden;
 }
 /* Leer liegt es sonst über der Karte: Chrome legt es auf Touchgeräten mit den Anzeigen in eine Ebene und zeichnet dort
@@ -89,6 +92,7 @@ html.calm #menu * {
 
 /* ---- Kartentisch ---- */
 .m-desk {
+  --wood: var(--flat);
   position: absolute;
   inset: 0;
   padding: calc(var(--st) + var(--pad)) calc(var(--sr) + var(--pad)) calc(var(--sb) + var(--pad))
@@ -96,8 +100,7 @@ html.calm #menu * {
   background:
     radial-gradient(70% 60% at 44% 26%, rgba(239, 214, 160, 0.09), transparent),
     radial-gradient(120% 100% at 45% 30%, transparent 34%, rgba(6, 13, 20, 0.66)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0016 .02' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='0 .9 .15 1 .1 .8 .2 1 0 .9 .2'/%3E%3C/feComponentTransfer%3E%3CfeColorMatrix values='0 0 0 0 .01 0 0 0 0 .008 0 0 0 0 .006 .46 0 0 0 0' result='r'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .24' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .005 0 0 0 0 .004 0 0 0 0 .003 0 .7 0 0 -.24'/%3E%3CfeMerge%3E%3CfeMergeNode in='r'/%3E%3CfeMergeNode/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='1200' height='600' filter='url(%23g)'/%3E%3C/svg%3E")
-      0 0 / 1200px 600px,
+    var(--wood),
     #32261b;
 }
 .m-head {
@@ -1417,7 +1420,11 @@ a.m-link {
 }
 
 /* ---- Gefechtsaufbau: Verzeichnis | Blatt | Besetzung ---- */
+/* Muster für die übrigen Seiten: der echte Kartentisch, darauf Papier zum Lesen und Schiefer mit Messing zum Bedienen,
+   wie die Instrumente im Spiel. */
 .m-setup {
+  --wood: var(--still, var(--flat));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .022' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .25 0 0 0 0 .1 .34 0 0 0 -.115'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)'/%3E%3C/svg%3E");
   display: grid;
   grid-template:
     "bar bar bar" auto
@@ -1451,6 +1458,25 @@ a.m-link {
   grid-area: index;
   scrollbar-width: none;
 }
+@media (min-width: 1081px) and (min-aspect-ratio: 1/1) {
+  .m-setup {
+    background:
+      linear-gradient(rgba(6, 13, 20, 0.5), transparent calc(110px * var(--u))),
+      radial-gradient(120% 110% at 50% 40%, transparent 50%, rgba(6, 13, 20, 0.5)),
+      var(--wood),
+      #32261b;
+  }
+  .m-index {
+    align-self: start;
+    max-height: 100%;
+    padding: calc(8px * var(--u)) 0;
+    border: solid var(--line);
+    border-width: 1px 0 1px 1px;
+    border-radius: 2px 0 0 2px;
+    background: var(--ink);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
 .m-index button {
   display: flex;
   align-items: baseline;
@@ -1481,6 +1507,7 @@ a.m-link {
 .m-index [aria-checked="true"] {
   background: var(--paper);
   color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--brass);
 }
 .m-index [aria-checked="true"] b {
   font-weight: 600;
@@ -1502,6 +1529,25 @@ a.m-link {
   grid-template: minmax(calc(260px * var(--u)), 1fr) auto auto auto / minmax(0, 1fr);
   gap: calc(16px * var(--u));
   padding: calc(20px * var(--u)) calc(24px * var(--u)) calc(16px * var(--u));
+}
+/* Gebrauchtes Papier: in der Mitte längs und quer gefaltet, zum Rand hin vergilbt */
+.m-table,
+.m-co.sheet {
+  --dim: #534b38; /* dunkler als sonst auf Papier: Flecken und Falze nehmen Kontrast */
+  background: var(--grain), var(--paper);
+  box-shadow:
+    inset 0 0 calc(46px * var(--u)) rgba(122, 84, 34, 0.24),
+    inset 0 0 0 1px rgba(255, 250, 236, 0.5),
+    0 2px 3px rgba(0, 0, 0, 0.45),
+    0 18px 44px rgba(0, 0, 0, 0.5);
+}
+.m-table {
+  --crease: rgba(94, 66, 28, 0.17), rgba(94, 66, 28, 0.03) 46%, rgba(255, 252, 240, 0.75) 50%, rgba(94, 66, 28, 0.13) 54%, transparent;
+  background:
+    linear-gradient(90deg, transparent, var(--crease)) 50% 0 / calc(34px * var(--u)) 100% no-repeat,
+    linear-gradient(transparent, var(--crease)) 0 50% / 100% calc(34px * var(--u)) no-repeat,
+    var(--grain),
+    var(--paper);
 }
 .m-view {
   display: grid;
@@ -1538,7 +1584,7 @@ a.m-link {
   grid-template-columns: repeat(auto-fit, minmax(calc(290px * var(--u)), 1fr));
   column-gap: calc(34px * var(--u));
 }
-/* Formularzeile: Beschriftung, Wert mit Pfeilen; Abweichungen stehen wie eine Kartenberichtigung in Violett */
+/* Formularzeile: Beschriftung, Wert mit Pfeilen; Abweichungen stehen auf Violett, der Farbe einer Kartenberichtigung */
 .m-rule {
   display: flex;
   align-items: center;
@@ -1551,26 +1597,45 @@ a.m-link {
 .m-void {
   border-top-color: transparent;
 }
+/* Zählwerk: der Wert im Fenster, links und rechts die Tasten */
 .m-step {
   display: grid;
-  grid-template-columns: calc(30px * var(--u)) minmax(calc(92px * var(--u)), auto) calc(30px * var(--u));
+  grid-template-columns: calc(28px * var(--u)) minmax(calc(92px * var(--u)), auto) calc(28px * var(--u));
   align-items: center;
+  height: calc(27px * var(--u));
+  border-radius: 2px;
+  background: linear-gradient(#1c3344, var(--ink) 30%, #071019);
+  box-shadow:
+    0 0 0 1px var(--brass2),
+    0 1px 2px 1px rgba(10, 23, 34, 0.35);
+  color: var(--paper);
 }
 .m-step b {
-  padding: 0 0.3em;
+  align-self: stretch;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0.4em;
+  align-content: center;
+  justify-content: center;
+  padding: 0 0.5em;
+  border: solid rgba(216, 165, 74, 0.4);
+  border-width: 0 1px;
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
   cursor: default;
 }
+.m-step b:focus-visible {
+  outline-offset: 3px;
+}
 .m-step button {
   display: grid;
   place-items: center;
-  height: calc(32px * var(--u));
+  height: 100%;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--dim);
+  color: var(--brass);
   cursor: pointer;
 }
 .m-step .ic {
@@ -1578,18 +1643,17 @@ a.m-link {
   height: 1em;
 }
 .m-rule.off b {
-  color: var(--violet);
+  background: var(--violet);
 }
 .m-rule.off s {
-  color: var(--dim);
+  color: rgba(239, 229, 207, 0.8);
   font-weight: 400;
-  text-decoration-color: var(--violet);
   text-decoration-thickness: 1.5px;
 }
 @media (hover: hover) {
   .m-step button:hover {
+    background: var(--brass);
     color: var(--ink);
-    background: rgba(10, 23, 34, 0.08);
   }
 }
 /* Immer zwei Zeilen hoch: Die Seekarte darüber nimmt den Rest, sonst rücken die Regeln beim Klicken unter dem Zeiger weg */
@@ -1661,16 +1725,58 @@ a.m-link {
 .m-cast .m-lvl .m-seg button {
   padding: 0 0.3em;
 }
-.m-cast .m-seg [aria-checked="true"] {
-  background: var(--paper);
+/* Schalter wie an einem Gerät: Schiefer im Messingrahmen, die gewählte Stellung leuchtet und trägt den Zeiger */
+.m-setup .m-seg {
+  --cut: rgba(216, 165, 74, 0.3);
+  --rim: var(--cut);
+  border: 0;
+  background: linear-gradient(#1c3344, var(--ink) 30%, #071019);
+  box-shadow:
+    0 0 0 1px var(--brass2),
+    0 2px 5px 1px rgba(0, 0, 0, 0.35);
+  color: var(--paper);
+}
+.m-setup .m-seg button {
+  position: relative;
+}
+.m-setup .m-seg [aria-checked="true"] {
+  background: var(--brass);
   color: var(--ink);
 }
+.m-setup .m-seg [aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0.8em;
+  height: 0.38em;
+  margin-left: -0.4em;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+/* Personalblatt des Kommandeurs, das Foto steckt unter einer Klammer */
 .m-co {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: calc(12px * var(--u)) calc(14px * var(--u));
   align-items: start;
+  padding: calc(14px * var(--u));
   line-height: 1.35;
+}
+.m-swap {
+  position: relative;
+}
+.m-swap::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(-7px * var(--u));
+  left: calc(12px * var(--u));
+  width: calc(7px * var(--u));
+  height: calc(22px * var(--u));
+  border: calc(1.6px * var(--u)) solid #6d7072;
+  border-radius: 99px;
+  box-shadow: 0.5px 1px 1px rgba(10, 23, 34, 0.5);
 }
 .m-co h3 {
   margin: calc(3px * var(--u)) 0 calc(4px * var(--u));
@@ -1734,7 +1840,7 @@ a.m-link {
 .m-hand-of kbd {
   display: inline-block;
   min-width: 1.9em;
-  color: var(--paper);
+  color: var(--ink);
   text-align: center;
 }
 .m-hand-of kbd + kbd {
@@ -1767,14 +1873,34 @@ a.m-link {
   grid-area: go;
   margin-left: calc(26px * var(--u));
 }
+/* Hauptknopf wie „Commit“ im Spiel: Zeichen, Befehl, darunter worauf er sich bezieht */
 .m-go .bt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 0 calc(14px * var(--u));
   width: 100%;
   min-height: calc(56px * var(--u));
-  justify-content: space-between;
-  font-size: calc(17px * var(--u));
+  text-align: left;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
-.m-go span {
+.m-go .bt:not(.main) {
+  background: rgba(10, 23, 34, 0.72); /* darunter können Bücher liegen */
+}
+.m-go .ic {
+  grid-row: span 2;
+  align-self: center;
+  width: calc(28px * var(--u));
+  height: calc(28px * var(--u));
+}
+.m-go b {
+  font-size: calc(17px * var(--u));
+  line-height: 1.2;
+}
+.m-go .bt > span:last-child {
+  font-size: calc(13px * var(--u));
   font-weight: 400;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1937,6 +2063,7 @@ a.m-link {
   }
   .m-step {
     grid-template-columns: 44px minmax(calc(92px * var(--u)), auto) 44px;
+    height: auto;
   }
   .m-rule {
     min-height: 46px;

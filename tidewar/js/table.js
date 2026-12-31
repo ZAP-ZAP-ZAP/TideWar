@@ -3,6 +3,7 @@
 //   Table.load({ box, paper, img, seed })   Block [x0, z0, x1, z1], Karte { w, h, c, s } samt Bild, Würfel der Anordnung
 //   Table.frame()     vor GL.frame(): erneuert bei Bedarf das Höhenbild für die Schatten
 //   Table.solid(uO)   zeichnet; uO: offene See wie in ground.js (bei 1 gibt es keinen Tisch)
+//   Table.still(w, h, items)   Standbild des leeren Tischs bei Lampenlicht für die Menüs, siehe unten
 //   Table.lay(box, paper, seed)   nur die Anordnung [{ k, x, z, a }], Table.build(k) nur das Netz: laufen auch in Node
 //
 // Die Gegenstände liegen außerhalb der Schattenkarten der Sonne. Ihre Schatten kommen aus einem Höhenbild der Tischplatte,
@@ -41,6 +42,9 @@ const Table = (() => {
     }
     /** Fensterlicht: hell um den Block, nach außen läuft es ins dunkle Zimmer aus. */
     float pane(vec2 p) {
+#ifdef STILL
+      return 1.;
+#endif
       vec2 q = p - (uX.xy + uX.zw) * .5, e = smoothstep(17., 4., abs(vec2(q.x + q.y * .3, q.y)) - (uX.zw - uX.xy) * .5);
       return e.x * e.y * (1. - .35 * sunC.w);
     }
@@ -71,6 +75,9 @@ const Table = (() => {
     vec2 turn(vec2 p) { p -= uP.xy; return vec2(p.x * uR.x + p.y * uR.y, p.y * uR.x - p.x * uR.y); }
     /** Zum Rand hin ins Dunkel. Zieht sich die See vom Horizont zurück, stünde dort sonst ein schwarzer Strich. */
     vec3 seat(vec3 c, vec3 p) {
+#ifdef STILL
+      return c;
+#endif
       vec2 m = (p.xz - (uX.xy + uX.zw) * .5) / (uX.zw - uX.xy);
       c *= mix(1., .22, smoothstep(.6, 1.7, length(m)));
       return mix(c, fogC.rgb * mix(.88, .68, sunC.w), smoothstep(.5, .95, uO.x) * smoothstep(40., 110., length(eye.xyz - p)));
@@ -441,5 +448,69 @@ const Table = (() => {
     for (const k in stock) stock[k].draw(P.item);
   }
 
-  return { FLOOR, KIT, build, lay, load, frame, solid };
+  // ---------- Standbild für die Menüs ----------
+  const FAR = 900, // hier liegen Block und Seekarte, wenn sie nicht im Bild sein sollen
+    TALL = 27; // so viel Tisch zeigt das Bild von oben bis unten
+  let Q = null; // Programme des Standbilds, erst beim ersten Mal übersetzt
+  /** Der Tisch ohne Modell und Karte, von oben gesehen, bei Lampenlicht: verspricht eine 2D-Leinwand mit w × h Punkten oder null.
+      items: [{ k, u, v, a }] Gegenstand, Ort im Bild (0..1) und Drehung; a in Bogenmaß. */
+  async function still(w, h, items = []) {
+    if (!GL.gl) return null;
+    Q ||= {
+      desk: GL.prog("table-still", DESK_VS, ROOM + DESK_FS, { STILL: 1 }),
+      item: GL.prog("table-still-item", ITEM_VS, ROOM + ITEM_FS, { STILL: 1 }),
+    };
+    await GL.steep(Object.values(Q));
+    if (GL.lost) return null;
+    const half = TALL / 2,
+      wide = (half * w) / h,
+      eye = [0, FLOOR + half / Math.tan(0.17), 9],
+      cam = GL.look(eye, [0, FLOOR, 0], 0.34, w / h, 5, 400),
+      spot = (u, v) => {
+        const { o, d } = GL.ray(cam, u, v),
+          t = (FLOOR - o[1]) / d[1];
+        return [o[0] + d[0] * t, o[2] + d[2] * t];
+      },
+      was = [S, U, chart, top, P],
+      paper = { w: 0.1, h: 0.1, c: 1, s: 0 },
+      box = [-wide - 4, -half - 4, wide + 4, half + 4],
+      all = [FAR, FAR, FAR + 40, FAR + 40],
+      lamp = spot(0.5, 0.2);
+    try {
+      S = { box, paper, items: items.map(({ k, u, v, a }) => ({ k, x: spot(u, v)[0], z: spot(u, v)[1], a })) };
+      U = {
+        tChart: 12,
+        tTop: 28,
+        uT: [box[0], box[1], 1 / (box[2] - box[0]), 1 / (box[3] - box[1])],
+        uX: all,
+        uP: [FAR, FAR, 0.05, 0.05],
+        uR: [1, 0],
+        uL: [lamp[0], FLOOR + 13, lamp[1], 0],
+        uO: null,
+      };
+      top = null;
+      P = { ...P, ...Q };
+      stale = true;
+      frame();
+      return GL.snap(w, h, {
+        cam,
+        // Es ist Nacht, das Zimmer dahinter braun: Vom Mond kommt nur so viel, dass die Gegenstände Schatten werfen
+        env: {
+          ...GL.day(11, "clear"),
+          ...{ map: [1, 1, 2, 2], grid: 0, over: 0, noFow: 1, water: -99, cloud: 0, dens: 0, vig: 0, night: 1 },
+          ...{ sun: [-0.45, 0.8, -0.4], sunC: [0.5, 0.4, 0.3], sky: [0.34, 0.27, 0.2], gnd: [0.16, 0.1, 0.06], exp: 2.5 },
+        },
+        alpha: false,
+        top: FLOOR + TOP,
+        bot: FLOOR,
+        solid: () => solid([0, 0, 0, 0]),
+      });
+    } finally {
+      if (top) GL.gl.deleteTexture(top.t), GL.gl.deleteFramebuffer(top.f);
+      [S, U, chart, top, P] = was;
+      stale = true; // Stapel und Höhenbild gehören wieder dem Tisch der Partie
+    }
+  }
+
+  return { FLOOR, KIT, build, lay, load, frame, solid, still };
 })();
