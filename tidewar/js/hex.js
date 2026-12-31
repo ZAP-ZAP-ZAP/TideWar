@@ -111,6 +111,48 @@ const Hex = (() => {
     }
     return l;
   };
+  // ---------- Überall gleich rechnen ----------
+  // Math.sin, Math.cos, Math.hypot und ** 2 darf jeder Browser in der letzten Stelle anders runden. Beim Bau einer Karte kann das
+  // über ein Feld entscheiden, und in einer Fernpartie stünden zwei verschiedene Karten auf dem Tisch. Diese hier bestehen nur aus
+  // Grundrechenarten und der Wurzel, und die sind genau festgelegt. Verfahren und Zahlen wie in fdlibm (Sun, 1993); gedacht für
+  // Winkel bis zu einigen Tausend.
+  const turnOf = (x) => {
+    // Rest zum nächsten Vielfachen n von π/2, in zwei Zahlen: Eine allein verlöre bei großen Winkeln zu viele Stellen
+    const n = Math.round(x * 0.6366197723675814),
+      t = x - n * 1.5707963267341256,
+      w0 = n * 6.077100506303966e-11,
+      r = t - w0,
+      w = n * 2.0222662487959506e-21 - (t - r - w0),
+      a = r - w;
+    return [a, r - a - w, n & 3];
+  };
+  const sinOf = (x, y) => {
+    const z = x * x,
+      v = z * x,
+      r = 0.00833333333332249 + z * (-0.0001984126982985795 + z * (0.0000027557313707070068 + z * (-2.5050760253406863e-8 + z * 1.58969099521155e-10)));
+    return x - (z * (0.5 * y - v * r) - y + v * 0.16666666666666632);
+  };
+  const cosOf = (x, y) => {
+    const z = x * x,
+      r = z * (0.0416666666666666 + z * (-0.001388888888887411 + z * (0.00002480158728947673 + z * (-2.7557314351390663e-7 + z * (2.087572321298175e-9 + z * -1.1359647557788195e-11))))),
+      h = 0.5 * z,
+      w = 1 - h;
+    return w + (1 - w - h + (z * r - x * y));
+  };
+  const sin = (x) => {
+    const [a, b, q] = turnOf(x),
+      v = q & 1 ? cosOf(a, b) : sinOf(a, b);
+    return q & 2 ? -v : v;
+  };
+  const cos = (x) => {
+    const [a, b, q] = turnOf(x),
+      v = q & 1 ? sinOf(a, b) : cosOf(a, b);
+    return q == 1 || q == 2 ? -v : v;
+  };
+  const sq = (x) => x * x;
+  /** Länge des Pfeils (x, y). */
+  const len = (x, y) => Math.sqrt(x * x + y * y);
+
   /** Zahl aus Text oder Zahlen, z. B. für Karten-Codes. */
   const hash = (...a) => {
     let h = 2166136261;
@@ -226,6 +268,10 @@ const Hex = (() => {
     weigh,
     shuffle,
     hash,
+    sin,
+    cos,
+    sq,
+    len,
     path,
     along,
     heap,

@@ -172,9 +172,12 @@ const Snd = (() => {
         } catch (x) {}
       if (!live) return null;
     }
-    if (live.ctx.state == "suspended" && !document.hidden) live.ctx.resume();
+    if (live.ctx.state != "running" && !document.hidden) wake();
     return live;
   }
+  /** Lässt den Ton weiterlaufen. Nach einem Anruf oder Wecker steht er auf iPhone und iPad nicht auf „suspended“, sondern auf
+      „interrupted“. Solange der Anruf noch läuft, lehnt der Browser ab; der nächste Druck versucht es wieder. */
+  const wake = () => void live.ctx.resume().catch(() => {});
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(vol));
@@ -208,7 +211,7 @@ const Snd = (() => {
     document.addEventListener("visibilitychange", () => {
       if (!live) return;
       if (document.hidden) live.ctx.suspend();
-      else if (!quiet) live.ctx.resume();
+      else if (!quiet) wake();
     });
 
   // ---------- Messen ----------

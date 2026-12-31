@@ -118,6 +118,22 @@ test("Kommandeure: Die Beschreibungen nennen die Zahlen, mit denen gerechnet wir
 });
 
 // ---------- Hex ----------
+test("Hex: eigener Sinus, Kosinus und Länge sind so genau wie die des Rechners", () => {
+  const r = rng(11),
+    f = new Float64Array(1),
+    n = new BigInt64Array(f.buffer),
+    bits = (x) => ((f[0] = x), n[0]);
+  for (let i = 0; i < 40000; i++) {
+    const x = (r() - 0.5) * (i & 1 ? 12 : 400),
+      y = (r() - 0.5) * 60;
+    for (const [a, b] of [[Hex.sin(x), Math.sin(x)], [Hex.cos(x), Math.cos(x)], [Hex.len(x, y), Math.hypot(x, y)]]) {
+      const d = bits(a) - bits(b);
+      assert.ok(d <= 2n && d >= -2n, `${x}, ${y}: ${a} statt ${b}`);
+    }
+  }
+  assert.deepEqual([Hex.sin(0), Hex.cos(0), Hex.len(3, -4)], [0, 1, 5]);
+  assert.ok(Math.abs(Hex.sin(Math.PI)) < 1e-15 && Hex.cos(Math.PI) == -1 && Hex.sin(-Math.PI / 2) == -1);
+});
 test("Hex: Nachbarn, Abstand und Umrechnung passen zusammen", () => {
   for (let r = 0; r < 9; r++)
     for (let c = 0; c < 9; c++) {

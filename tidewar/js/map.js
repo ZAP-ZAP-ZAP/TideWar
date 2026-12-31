@@ -28,11 +28,11 @@ const Maps = (() => {
     const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
       ph = [0, 1, 2, 3, 4, 5].map(() => rnd() * 6.28),
       f = (c, r) =>
-        Math.sin(c * 0.38 + ph[0]) +
-        Math.sin(r * 0.47 + ph[1]) +
-        0.8 * Math.sin(c * 0.5 + r * 0.35 + ph[2]) +
-        0.6 * Math.sin(c * 0.9 - r * 0.7 + ph[3]),
-      q = (c, r) => Math.sin(c * 0.7 + ph[4]) + Math.sin(r * 0.8 + ph[5]),
+        Hex.sin(c * 0.38 + ph[0]) +
+        Hex.sin(r * 0.47 + ph[1]) +
+        0.8 * Hex.sin(c * 0.5 + r * 0.35 + ph[2]) +
+        0.6 * Hex.sin(c * 0.9 - r * 0.7 + ph[3]),
+      q = (c, r) => Hex.sin(c * 0.7 + ph[4]) + Hex.sin(r * 0.8 + ph[5]),
       M = [],
       nbl = (c, r) =>
         NB[r & 1].map((d) => [c + d[0], r + d[1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < w && y < h),
@@ -129,7 +129,7 @@ const Maps = (() => {
         if (
           r > 1 &&
           r < h - 2 &&
-          ((c - cx) / (w * 0.24)) ** 2 + ((r - cy) / (h * 0.46)) ** 2 < 1 &&
+          Hex.sq((c - cx) / (w * 0.24)) + Hex.sq((r - cy) / (h * 0.46)) < 1 &&
           !"12".includes(M[r][c])
         )
           M[r][c] = "~";

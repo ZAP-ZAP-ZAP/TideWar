@@ -364,12 +364,12 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
   const odd = (f) => (x, y) => (f(x, y) - f(-x, -y)) * 0.7;
   // Grundformen: Abstand zur Kante in Feldern, innen positiv
   const blob = (x, y, r, k = 1, w = 0) => {
-    const c = Math.cos(w),
-      s = Math.sin(w);
+    const c = Hex.cos(w),
+      s = Hex.sin(w);
     return (a, b) => {
       const u = (a - x) * c + (b - y) * s,
         v = (b - y) * c - (a - x) * s;
-      return r - Math.hypot(u, v * k);
+      return r - Hex.len(u, v * k);
     };
   };
   const bar = (x0, y0, x1, y1, r0, r1 = r0) => {
@@ -378,7 +378,7 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
       l = dx * dx + dy * dy || 1;
     return (a, b) => {
       const t = Math.max(0, Math.min(1, ((a - x0) * dx + (b - y0) * dy) / l));
-      return r0 + (r1 - r0) * t - Math.hypot(a - x0 - t * dx, b - y0 - t * dy);
+      return r0 + (r1 - r0) * t - Hex.len(a - x0 - t * dx, b - y0 - t * dy);
     };
   };
   const pair = (f) => (x, y) => Math.max(f(x, y), f(-x, -y));
@@ -420,12 +420,12 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
           m = s * span(R, 1.2, 2.6),
           k = s * span(R, -0.1, 0.35),
           w0 = span(R, 2, 2.5) + A * 0.045,
-          g = (y) => m * Math.sin((y / B) * Math.PI * 0.95) + k * y,
+          g = (y) => m * Hex.sin((y / B) * Math.PI * 0.95) + k * y,
           y1 = B * span(R, 0.62, 0.82),
           kind = Hex.rnd(R) * (B > 6 ? 3 : 2);
         return {
           f: join(
-            (x, y) => Math.abs(x - g(y)) * 0.88 - w0 - 1.6 * (y / B) ** 2,
+            (x, y) => Math.abs(x - g(y)) * 0.88 - w0 - 1.6 * Hex.sq(y / B),
             pair(blob(g(y1) + span(R, -0.8, 0.8), y1, span(R, 1.2, 1.7), 1.2, span(R, 0, 3))),
           ),
           base: [home(A), B * span(R, -0.4, 0.4)],
@@ -442,11 +442,11 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
         const s = odds(R, 0.5) ? 1 : -1,
           m = s * A * span(R, 0.18, 0.28),
           k = odds(R, 0.6) ? 1 : 1.45,
-          g = (y) => m * Math.sin((y / B) * Math.PI * k),
-          e = (y) => (m * Math.PI * k * Math.cos((y / B) * Math.PI * k)) / B,
+          g = (y) => m * Hex.sin((y / B) * Math.PI * k),
+          e = (y) => (m * Math.PI * k * Hex.cos((y / B) * Math.PI * k)) / B,
           w = span(R, 1.1, 1.3) + A * 0.025;
         return {
-          f: (x, y) => Math.abs(x - g(y)) / Math.hypot(1, e(y)) - w - 2.2 * Math.max(0, Math.abs(y / B) - 0.62),
+          f: (x, y) => Math.abs(x - g(y)) / Hex.len(1, e(y)) - w - 2.2 * Math.max(0, Math.abs(y / B) - 0.62),
           base: [home(A), B * span(R, -0.45, 0.45)],
           fords: [["off", odds(R, 0.6) ? "." : "b"], ["mid", "="]],
         };
@@ -461,7 +461,7 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
           k = s * span(R, 0.05, 0.2),
           m = s * span(R, 0.4, 1.4),
           t = B * span(R, 0.42, 0.52),
-          g = (x) => k * x + m * Math.sin((x / A) * Math.PI),
+          g = (x) => k * x + m * Hex.sin((x / A) * Math.PI),
           u = odds(R, 0.5) ? 1 : -1,
           x1 = A * span(R, 0.14, 0.34) * u,
           x2 = -A * span(R, 0.35, 0.7) * u,
@@ -470,7 +470,7 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
           x3 = odds(R, 0.4) ? 0 : x1 * span(R, 0.9, 1.1);
         return {
           f: join(
-            cut((x, y) => t + B * 0.34 * (x / A) ** 2 - Math.abs(y - g(x)), bay(r1)),
+            cut((x, y) => t + B * 0.34 * Hex.sq(x / A) - Math.abs(y - g(x)), bay(r1)),
             pair(blob(x2, g(x2) - t - span(R, 2.6, 3.4), span(R, 1.2, 1.8), 1.3)),
           ),
           base: [home(A), g(home(A)) + span(R, -0.8, 0.8)],
@@ -489,12 +489,12 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
           x0 = -A * 0.72,
           L = [[x0, y0, B * 0.36 + 0.9]],
           far = (x, y, r) =>
-            L.every(([a, b, q]) => Math.min(Math.hypot(a - x, b - y), Math.hypot(a + x, b + y)) > r + q + 1.5);
+            L.every(([a, b, q]) => Math.min(Hex.len(a - x, b - y), Hex.len(a + x, b + y)) > r + q + 1.5);
         for (let i = 0; i < 160 && L.length < 3 + A / 2.6; i++) {
           const x = span(R, -A * 0.95, A * 0.2),
             y = span(R, -B * 0.92, B * 0.92),
             r = span(R, 1.25, 1.6 + B * 0.13);
-          if (far(x, y, r) && Math.hypot(x, y) > r + 1.2) L.push([x, y, r]);
+          if (far(x, y, r) && Hex.len(x, y) > r + 1.2) L.push([x, y, r]);
         }
         const isle = ([x, y, r], i) => pair(blob(x, y, r, i ? span(R, 1, 1.5) : 0.86, i ? span(R, 0, 3) : 1.57));
         return {
@@ -512,9 +512,9 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
         const a = A * 0.7,
           b = B * 0.68,
           t = span(R, 1.2, 1.45) + B * 0.04,
-          gap = (w, r) => pair(bar(0, 0, Math.cos(w) * A * 1.4, -Math.sin(w) * A * 1.4, r)),
-          far = (x, y) => Math.hypot(x / a, y / b),
-          ring = (x, y) => t - Math.hypot(x, y) * Math.abs(1 - 1 / (far(x, y) || 1e-9));
+          gap = (w, r) => pair(bar(0, 0, Hex.cos(w) * A * 1.4, -Hex.sin(w) * A * 1.4, r)),
+          far = (x, y) => Hex.len(x / a, y / b),
+          ring = (x, y) => t - Hex.len(x, y) * Math.abs(1 - 1 / (far(x, y) || 1e-9));
         return {
           f: join(
             cut(ring, gap(span(R, 1, 1.25), 1.25), gap(Math.PI - span(R, 0.95, 1.3), 1)),
@@ -537,8 +537,8 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
           m = s * span(R, 0.4, 1.2),
           w = span(R, 1.05, 1.2) + A * 0.018,
           y1 = s * B * span(R, 0.3, 0.45),
-          k = (y) => S * (0.72 + 0.28 * Math.cos((y / B) * 2.6)),
-          g = (y) => m * Math.sin((y / B) * Math.PI),
+          k = (y) => S * (0.72 + 0.28 * Hex.cos((y / B) * 2.6)),
+          g = (y) => m * Hex.sin((y / B) * Math.PI),
           x1 = g(y1) - k(y1);
         // zwei Hauptarme, dazwischen ein schräger Verbindungsarm
         return {
@@ -588,7 +588,7 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
           base: [home(A), B * span(R, -0.4, 0.4)],
           fords: [],
           low: (x) => sand - Math.abs(x),
-          drain: (u, v) => 2.6 + B * 0.1 - Math.hypot(u * 0.8, Math.max(0, Math.abs(v) - y)),
+          drain: (u, v) => 2.6 + B * 0.1 - Hex.len(u * 0.8, Math.max(0, Math.abs(v) - y)),
         };
       },
     },
@@ -751,7 +751,7 @@ f f . . . . f . ~ d d d d ~ . . . f . ~ d ~ . . . m m f
       mark(S.lush, i, n5(x, y));
       if (P.f(x + n1(x, y) * 1.5, y + n2(x, y) * 1.2) + S.fine[i] * 0.55 > 0) put(i, { t: "." });
     }
-    const d = (i) => Math.hypot(X[i] - P.base[0], Y[i] - P.base[1]);
+    const d = (i) => Hex.len(X[i] - P.base[0], Y[i] - P.base[1]);
     S.hq = ids.reduce((a, i) => (d(i) < d(a) ? i : a));
     S.foe = N - 1 - S.hq;
     for (const i of ids) if (dist(i, S.hq) <= 2) put(i, { t: "." });

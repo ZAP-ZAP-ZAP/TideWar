@@ -13,6 +13,7 @@ const drawn = async (P) => {
 };
 /** Das Kampfprotokoll: { Runde: Zeilen }. */
 async function book(P) {
+  await drawn(P); // Drei Runden im Zeitraffer passen auf einem vollen Rechner in ein Bild: Eine längst geschlossene Tafel ist dann noch zu sehen
   await P.eval(`document.querySelector(".h-panel")?.dataset.k == "log" && document.querySelector(".h-panel").offsetParent || UI.toggle("log"); 0`);
   await P.until(`document.querySelector(".h-panel")?.dataset.k == "log"`, 5000);
   await drawn(P);
@@ -128,14 +129,17 @@ scene("Gegen die KI: Protokoll nach dem Neuladen vollständig, letzte Runde noch
   await P.plan();
   assert.deepEqual(await book(P), a);
   // Der Knopf im Protokoll
+  await drawn(P);
   await P.eval(`UI.toggle("log"); 0`);
+  await drawn(P);
   await sleep(400);
   assert.equal(await P.text("[data-a=again]"), "Watch round 3 again");
   await P.eval(`window.PH = []; window.EV = 0; Game.on("phase", (k) => void PH.push(k)); Game.on("ev", () => void EV++); 0`);
   await P.click("[data-a=again]");
   await P.until(`Game.phase == "play" && EV > 0`, 8000);
   assert.equal(await P.eval("Game.encore"), true);
-  assert.equal(await P.eval(`!!document.querySelector(".h-panel")?.offsetParent`), false, "die Tafel macht dem Schlachtfeld Platz");
+  // Die Tafel schließt mit dem ersten Bild der Runde, auf einem vollen Rechner also etwas nach ihrem ersten Ereignis
+  await P.until(`!document.querySelector(".h-panel")?.offsetParent`, 5000).catch(() => assert.fail("die Tafel macht dem Schlachtfeld keinen Platz"));
   await sleep(600);
   await P.page.key(" "); // vorspulen wie sonst auch
   await P.eval("Game.skip(2); 0");
@@ -261,6 +265,34 @@ scene("Fernpartie: Fenster zu, während die entscheidende Runde läuft. Der Brie
   await B.eval("Game.skip(2); 0");
   await B.until(`Menu.page == "result"`, 20000);
   assert.equal(await A.eval("Game.S.over"), await B.eval("Game.S.over"));
+});
+
+scene("Fernpartie: Bloßes Öffnen ist noch keine Änderung, auch nicht mit versiegelten Befehlen", {}, async (P) => {
+  const at = () => P.eval("Save.nets()[0].at"),
+    look = async (m) => {
+      await sleep(350);
+      await P.eval(`App.leave(); 0`);
+      const was = await at();
+      await P.open("view=2d", { keep: true });
+      await P.eval("App.resume(Save.nets()[0].net.id); 0");
+      await P.until(`/^(plan|wait)$/.test(Game.phase)`, 15000);
+      await sleep(400);
+      await P.eval(`dispatchEvent(new Event("pagehide")); 0`);
+      assert.equal(await at(), was, m);
+    };
+  await P.open("view=2d");
+  await P.eval(`(async () => { const s = { map: "k1", opt: {}, me: 1, name: "Probe" }; await Net.host(s, "letter"); App.resume(App.stash(s)); })()`);
+  await P.plan();
+  await look("gerade eingeladen");
+  await P.eval("Game.advise(1); 0");
+  await look("halb geplant");
+  const open = await at();
+  await P.eval("Game.end(); 0");
+  await P.until(`Game.phase == "wait"`, 5000);
+  assert.ok((await at()) > open, "Versiegeln ist eine");
+  await look("versiegelt");
+  await P.eval("Net.posted(); 0");
+  await look("versiegelt und abgeschickt");
 });
 
 scene("Zu zweit im Nebel: Fahrspuren verraten der anderen Seite nichts", { w: 1366, h: 768 }, async (P) => {

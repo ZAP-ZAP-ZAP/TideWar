@@ -215,10 +215,12 @@ const App = (() => {
     done = null;
     cams = {};
     met = {};
-    mark = { gid: s.gid || (s.net ? s.net.id : seed().toString(36)), sig: "", at: s.at || 1 };
+    mark = { gid: s.gid || (s.net ? s.net.id : seed().toString(36)), sig: null, at: s.at || 1 };
     Menu.close();
     Game.resume(s, s.net ? Net.link(s.net) : s.mode == "hot" ? Split.open() : null);
-    mark.sig = print(Game.save()); // Fortsetzen allein ist noch keine Änderung
+    // Fortsetzen allein ist noch keine Änderung. Bis hierher sichert keep() nichts: Eine Fernpartie, deren Befehle schon versiegelt
+    // sind, meldet noch in Game.resume() „wait“ und bekäme sonst einen neuen Zeitpunkt, als wäre sie weitergegangen
+    mark.sig = print(Game.save());
     UI.show(true);
     return true;
   }
@@ -298,13 +300,14 @@ const App = (() => {
   // ---------- Speichern ----------
   // Die laufende Partie: Kennung, woran man eine Änderung erkennt, und wann sie zuletzt weiterging. Gespeichert wird mit
   // diesem Zeitpunkt; ein altes Fenster, das nur noch zugemacht wird, überschreibt damit keinen neueren Stand.
+  // sig null: Die Partie wird gerade erst geöffnet.
   let mark = { gid: "", sig: "", at: 0 };
   const print = (s) => (s ? JSON.stringify([s.S.rd, s.l, s.l2, s.net]) : "");
   function keep(now) {
     clearTimeout(keepT);
     const f = () => {
       const s = Game.save();
-      if (!s || ended()) return;
+      if (!s || ended() || mark.sig == null) return;
       const sig = print(s);
       if (mark.sig != sig) mark.at = Date.now();
       mark.sig = sig;

@@ -229,6 +229,29 @@ test("Fenster gewechselt: Der Ton pausiert und kommt wieder, aber nicht, wenn er
   assert.deepEqual(r, ["suspended", "running", "suspended", "suspended", "running"]);
 });
 
+test("Anruf auf dem iPhone: Der nächste Druck weckt den Ton, und solange der Browser ablehnt, bleibt es ohne Fehler still", async () => {
+  await fresh();
+  const r = await page.eval(`(async () => {
+    Snd.on();
+    // So meldet es Safari: ein vierter Zustand, und resume() lehnt ab, bis der Anruf vorbei ist
+    const ctx = Snd.ctx, out = [], bad = [];
+    let state = "interrupted", busy = true, n = 0;
+    addEventListener("unhandledrejection", (e) => bad.push(String(e.reason)));
+    Object.defineProperty(ctx, "state", { configurable: true, get: () => state });
+    ctx.resume = () => (n++, busy ? Promise.reject(new DOMException("busy", "InvalidStateError")) : ((state = "running"), Promise.resolve()));
+    Snd.on();
+    await new Promise((r) => setTimeout(r, 50));
+    out.push(n, state);
+    busy = false;
+    Snd.on();
+    out.push(n, state);
+    Snd.on();
+    out.push(n);
+    await new Promise((r) => setTimeout(r, 50));
+    return [out, bad];
+  })()`);
+  assert.deepEqual(r, [[1, "interrupted", 2, "running", 2], []]);
+});
 test("vorgerechnete Klänge: gleicher Schlüssel, gleicher Klang; Rauschen ist jedes Mal dasselbe", async () => {
   await fresh();
   const sum = `[...Snd.noise("pink").getChannelData(0).subarray(0, 500)].reduce((a, x) => a + Math.abs(x), 0)`;

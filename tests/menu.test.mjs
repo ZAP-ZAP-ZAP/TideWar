@@ -216,7 +216,11 @@ const KIT = `window.Kit = {
           const q = p.getBoundingClientRect(), f = getComputedStyle(p);
           if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(f.overflowY)) cut |= b.bottom > q.bottom - 44 || b.top < q.top - 1;
           // Eine Leiste, die seitwärts rollt, schneidet das letzte Wort an: Gemessen wird nur, was davon zu sehen ist
-          if (p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(f.overflowX)) (x0 = Math.max(x0, q.left)), (x1 = Math.min(x1, q.right));
+          if (p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(f.overflowX)) {
+            // und die Reiterleiste läuft dort aus
+            const soft = (k) => (f.maskImage && f.maskImage != "none" ? 28 * (+f.getPropertyValue("--more-" + k) || 0) : 0);
+            (x0 = Math.max(x0, q.left + soft("l"))), (x1 = Math.min(x1, q.right - soft("r")));
+          }
         }
         const t = document.elementFromPoint((x0 + x1) / 2, b.y + b.height / 2);
         if (!cut && x1 - x0 > 3 && t && (t.contains(e) || e.contains(t))) l.push({ x: x0, y: b.y, w: x1 - x0, h: b.height, c: s.color, o, big: parseFloat(s.fontSize) >= 24, t: n.data.trim().slice(0, 28) });
@@ -785,6 +789,42 @@ describe("Menüs", { concurrency: 2 }, () => {
           }
         }
         assert.deepEqual(bad, []);
+        await P.eval(`Lab.prof("mid"); 0`);
+        await size(1280, 800);
+      });
+      await t.test("Reiter: Die Leiste läuft nur da weich aus, wo sie weitergeht, und nie über dem gewählten", async () => {
+        const ends = () => P.eval(`(async () => {
+            const e = document.querySelector("${LIVE}.m-index"), s = getComputedStyle(e), out = [], far = e.scrollWidth - e.clientWidth;
+            for (const x of [0, far / 2, far]) {
+              e.scrollLeft = x;
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+              out.push(["l", "r"].map((k) => +s.getPropertyValue("--more-" + k)).join(" "));
+            }
+            return [far > 0, s.maskImage != "none", out.join(", ")];
+          })()`),
+          clear = () => P.eval(`(() => {
+            const e = document.querySelector("${LIVE}.m-index"), b = e.querySelector("[aria-checked=true], [aria-selected=true]").getBoundingClientRect(), r = e.getBoundingClientRect(),
+              s = getComputedStyle(e), soft = (k) => 28 * s.getPropertyValue("--more-" + k);
+            return b.left >= r.left + soft("l") - 1 && b.right <= r.right - soft("r") + 1;
+          })()`);
+        for (const [w, h] of [[844, 390], [390, 844]]) {
+          await size(w, h, 1, 1);
+          for (const [pg, l] of [["skirmish", ["k1", "tea", "long", "k3"]], ["hotseat", ["long", "k1"]]])  {
+            await P.eval(`Lab.prof("fresh"); Save.prof.last = { map: "k5" }; 0`);
+            await open(pg);
+            for (const m of l) {
+              await P.eval(`document.querySelector("${LIVE}[data-k=map-${m}]").click(); 0`);
+              await sleep(500); // die Leiste rollt weich nach
+              assert.ok(await clear(), `${pg} ${w}×${h}: ${m} liegt im auslaufenden Rand`);
+            }
+            assert.deepEqual(await ends(), [true, true, "0 1, 1 1, 1 0"], `${pg} ${w}×${h}`);
+          }
+        }
+        // Passt alles hinein, läuft nichts aus
+        await open("manual", '"tides"');
+        await size(1080, 760);
+        await sleep(200);
+        assert.deepEqual((await ends())[2], "0 0, 0 0, 0 0");
         await P.eval(`Lab.prof("mid"); 0`);
         await size(1280, 800);
       });

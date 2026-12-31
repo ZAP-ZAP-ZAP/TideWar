@@ -1992,11 +1992,16 @@ a.m-link {
     flex-wrap: wrap;
     margin-bottom: calc(12px * var(--u));
   }
+  /* Wo die Leiste weitergeht, läuft sie aus (--more-l, --more-r: 0 bis 1, siehe fade() in menu.js) */
   .m-index {
+    --soft: 28px;
     display: flex;
     overflow-x: auto;
     margin: 0 calc(-1 * var(--pad));
     padding: 0 var(--pad);
+    scroll-padding-inline: calc(var(--pad) + var(--soft));
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 calc(var(--more-l, 0) * var(--soft)), #000 calc(100% - var(--more-r, 0) * var(--soft)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 calc(var(--more-l, 0) * var(--soft)), #000 calc(100% - var(--more-r, 0) * var(--soft)), transparent);
   }
   .m-index button {
     flex: none;

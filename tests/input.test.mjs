@@ -76,7 +76,8 @@ describe("Eingaben", { concurrency: 4 }, () => {
   scene("Tastatur: Cursor, Auswahl, Befehle, Kommandant, Tafeln", {}, async (P) => {
     await start(P, "&opt=" + encodeURIComponent(JSON.stringify({ co: ["holt", "stahl"], cp: [12, 12], fund: [2000, 2000] })));
     const key = (k, mod) => P.page.key(k, mod).then(() => sleep(60)),
-      is = async (s, m) => assert.ok(await P.eval(s), m + ": " + s);
+      // Die Oberfläche zeichnet sich erst mit dem nächsten Bild neu, und das dauert auf einem vollen Rechner länger als 60 ms
+      is = (s, m) => P.until(s, 4000).catch(() => assert.fail(m + ": " + s));
 
     // Cursor: jede Taste geht auf dem Bildschirm in ihre Richtung, auch bei gedrehter Karte
     const WAY = { q: [-1, -1], e: [1, -1], a: [-1, 0], d: [1, 0], z: [-1, 1], c: [1, 1] };
@@ -617,10 +618,9 @@ describe("Eingaben", { concurrency: 4 }, () => {
       navigator.getGamepads = () => [g];
       window.push_ = (i, v = 1) => { g.buttons[i] = { pressed: !!v, value: v } };
     })()`);
+    // Genau ein Bild lang: Über drei Bilder gehalten wiederholt sich das Steuerkreuz auf einem vollen Rechner schon von selbst
     return async (i) => {
-      await P.eval(`push_(${i}); 0`);
-      await frames(P);
-      await P.eval(`push_(${i}, 0); 0`);
+      await P.eval(`(async () => { const n = frames_; push_(${i}); while (frames_ == n) await new Promise(requestAnimationFrame); push_(${i}, 0); })()`);
       await frames(P);
     };
   }
@@ -685,6 +685,75 @@ describe("Eingaben", { concurrency: 4 }, () => {
     await sleep(420);
     await hit(3);
     await P.sent(1);
+  });
+
+  scene("Gamepad: In den Menüs stellt es Regler, rollt lange Blätter und wandert in jede Richtung", { w: 1280, h: 640 }, async (P) => {
+    const hit = await gamepad(P),
+      at = () => P.eval(`(() => { const e = document.activeElement; return e.dataset.k || e.dataset.step || e.id || e.className })()`),
+      open = async (p, ...a) => {
+        await P.eval(`Menu.open(${[p, ...a].map((x) => JSON.stringify(x)).join()}); 0`);
+        await P.until(`Menu.page == "${p}"`, 3000);
+        await sleep(350);
+      },
+      // Steht das Blatt? Es rollt weich
+      rest = (sel) => P.eval(`(async () => { const e = document.querySelector("#menu .m-page:not([inert]) ${sel}"); for (let i = 0, n = 0, p = -1; i < 90 && n < 5; i++) { await new Promise(requestAnimationFrame); n = e.scrollTop == p ? n + 1 : 0; p = e.scrollTop; } return [Math.round(e.scrollTop), e.scrollHeight - e.clientHeight]; })()`);
+    await P.open();
+    // Regler: links und rechts stellen ihn und führen nicht weg, hoch und runter gehen zur nächsten Zeile
+    await open("settings");
+    await P.eval(`Save.set("music", 0.5); 0`);
+    await open("settings");
+    const id = await P.eval(`(() => { const e = document.querySelector("#menu .m-page:not([inert]) [data-opt=music]"); e.focus(); return e.id })()`);
+    await hit(15);
+    await hit(15);
+    assert.deepEqual([await at(), await P.eval(`Save.get("music")`)], [id, 0.6], "rechts macht lauter");
+    await hit(14);
+    assert.deepEqual([await at(), await P.eval(`Save.get("music")`)], [id, 0.55], "links leiser");
+    await hit(13);
+    assert.notEqual(await at(), id, "runter geht es weiter");
+    // Lange Blätter: Das Steuerkreuz rollt das Blatt mit dem Fokus, der rechte Stick auch dann, wenn der Fokus woanders steht
+    await open("manual", "units");
+    const sheet = ".m-pagee";
+    await P.eval(`document.querySelector("#menu .m-page:not([inert]) ${sheet}").focus(); 0`);
+    await hit(13);
+    const [y] = await rest(sheet);
+    assert.ok(y > 40, "Steuerkreuz rollt: " + y);
+    await hit(12);
+    assert.ok((await rest(sheet))[0] < y, "und zurück");
+    await P.eval(`document.querySelector("#menu .m-page:not([inert]) [data-k=back]").focus(); pad_.axes[3] = 1; 0`);
+    await sleep(500);
+    await P.eval(`pad_.axes[3] = 0; 0`);
+    const [z] = await rest(sheet);
+    assert.ok(z > 150, "rechter Stick rollt: " + z);
+    assert.equal(await at(), "back", "der Fokus bleibt");
+    await P.eval(`pad_.axes[3] = -1; 0`);
+    await sleep(700);
+    await P.eval(`pad_.axes[3] = 0; 0`);
+    assert.ok((await rest(sheet))[0] < z);
+    // Einrichtungsblatt: Seitwärts geht es zur Seite, nicht zum nächsten Knopf der Reihe nach, und eine Regel stellt man mit links, rechts oder A
+    await open("skirmish");
+    await P.eval(`document.querySelector("#menu .m-page:not([inert]) .m-index [aria-checked=true]").focus(); 0`);
+    const x = `document.activeElement.getBoundingClientRect().left`,
+      x0 = await P.eval(x);
+    await hit(15);
+    assert.ok((await P.eval(x)) > x0 + 40, "rechts liegt rechts");
+    const rule = `(() => { const e = document.querySelector("#menu .m-page:not([inert]) [data-step]"); return e.textContent.trim() })()`;
+    await P.eval(`document.querySelector("#menu .m-page:not([inert]) [data-step]").focus(); 0`);
+    const was = await P.eval(rule);
+    await hit(15);
+    const now = await P.eval(rule);
+    assert.notEqual(now, was, "rechts stellt die Regel");
+    await hit(14);
+    assert.equal(await P.eval(rule), was, "links stellt sie zurück");
+    await sleep(420);
+    await hit(0);
+    assert.equal(await P.eval(rule), now, "A stellt sie weiter wie Enter");
+    // Wer eben noch die Maus hatte, sieht trotzdem, wo der Fokus steht
+    await open("settings");
+    const [mx, my] = await P.eval(`(() => { const r = document.querySelector("#menu .m-page:not([inert]) h1").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()`);
+    await P.page.click(mx, my);
+    await hit(13);
+    await hit(13);
+    assert.notEqual(await P.eval(`getComputedStyle(document.activeElement).outlineStyle`), "none", "der Rahmen ist zu sehen");
   });
 
   scene("Gamepad: Auch bauen und die Leiste bedienen geht ohne Maus", {}, async (P) => {

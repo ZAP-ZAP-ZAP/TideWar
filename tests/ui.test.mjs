@@ -622,7 +622,14 @@ test("Bedienoberfläche", { concurrency: true, timeout: 120000 }, async (t) => {
       for (const f of [(s) => p.eval(s), (s) => D.seat(1, s), (s) => D.seat(2, s)]) await f(`for(const S of [Game.S,Game.V])S.U.forEach((u)=>(u.nm="Q"+u.id+"Q"));0`);
       // Seite 1 plant und liest ihre Befehle nach; rechts und auf dem Tisch darunter ändert sich davon nichts
       await D.until(2, `!T.text(".h-ban")&&!!T.text(".h-look")`); // Der Titel ist weg, und das Feld unter dem Cursor steht da
-      const was = await hud(2);
+      // Auch die Kamera rollt noch aus, und ihr Rahmen steht auf der Übersichtskarte: warten, bis sich nichts mehr rührt
+      let was = "";
+      for (let i = 0, same = 0; i < 40 && same < 3; i++) {
+        const now = await hud(2);
+        same = now == was ? same + 1 : 0;
+        was = now;
+        await sleep(100);
+      }
       await D.seat(1, `Game.advise(),UI.toggle("orders"),0`);
       await D.until(1, `/Q\\d+Q/.test(T.text(".h-panel"))`);
       assert.equal(await hud(2), was);

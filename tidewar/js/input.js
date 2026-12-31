@@ -452,7 +452,7 @@ const Input = (() => {
   }
 
   // ---------- Gamepad ----------
-  const pad = { b: [], q: [], t: 0, d: null }; // b: Knöpfe beim letzten Bild, q: seither gedrückt
+  const pad = { b: [], q: [], t: 0, d: null, film: false }; // b: Knöpfe beim letzten Bild, q: seither gedrückt, film: lief da der Vorspann?
   // Zu zweit vor einem Bildschirm gilt nur die Tastatur: Ein Gamepad führte sonst beide Cursor zugleich
   const plugged = () => !Seat.on && (Menu.page || !Split.state) && navigator.getGamepads && [...navigator.getGamepads()].find((x) => x && x.connected && x.mapping == "standard");
   /** Ein Gamepad meldet sich nicht von selbst wie Maus und Tasten. Gezeichnet wird aber nicht bei jedem Takt, in Ruhe nur gut
@@ -460,8 +460,12 @@ const Input = (() => {
   function poll() {
     const g = plugged();
     if (!g) return false;
+    // Was den Vorspann überspringt, gilt nicht auch noch der Seite dahinter: Der Knopf zählt erst nach dem Loslassen wieder
+    const film = Film.active || pad.film;
+    pad.film = Film.active;
     g.buttons.forEach((b, i) => {
-      if (!b.pressed) pad.b[i] = false;
+      if (film) (pad.b[i] = b.pressed), (pad.q[i] = false);
+      else if (!b.pressed) pad.b[i] = false;
       else if (!pad.b[i]) pad.q[i] = true;
     });
     return g.buttons.some((b) => b.pressed) || g.axes.some((v) => abs(v) > 0.18);
@@ -487,18 +491,25 @@ const Input = (() => {
     if (a0 || b || x || y0 || ls || start) Snd.on();
     if (a0 || b || x || y0 || ls || dx || dy || ax(2) || ax(3)) UI.stay();
     if (start) return Menu.page ? Menu.back() : back();
-    // Menüs, Dialoge und, solange der Fokus dort ist (Bauliste, rechter Stick gedrückt), die Oberfläche: Er wandert durch die Knöpfe
+    // Dialoge und, solange der Fokus dort ist (Bauliste, rechter Stick gedrückt), die Oberfläche: Er wandert durch die Knöpfe.
+    // Menüs führen ihn selbst, wie mit den Pfeiltasten
     const hud = document.getElementById("hud"),
       inner = !Menu.page && !UI.modal && hud.contains(document.activeElement),
-      root = Menu.page ? document.getElementById("menu") : letter() || (UI.modal || inner ? hud : null);
+      root = letter() || (UI.modal || inner ? hud : null);
     if (b) return inner && document.activeElement.blur(), back(1);
     pad.t -= rt;
     const go = hypot(dx, dy) > 0.5 && pad.t <= 0;
     if (hypot(dx, dy) < 0.3) pad.t = 0;
     if (go) pad.t = pad.d ? 0.13 : 0.32;
     pad.d = go || (pad.d && hypot(dx, dy) > 0.3);
+    if (Menu.page) {
+      if (go) Menu.press(abs(dx) > abs(dy) ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : dy > 0 ? "ArrowDown" : "ArrowUp");
+      if (a) Menu.press("Enter");
+      if (ax(3)) Menu.roll(ax(3) * 1100 * rt);
+      return;
+    }
     if (root) {
-      if (a && UI.modal && !Menu.page && UI.advance()) return;
+      if (a && UI.modal && UI.advance()) return;
       const f = knobs(root);
       if (!f.length) return;
       const n = f.indexOf(document.activeElement);

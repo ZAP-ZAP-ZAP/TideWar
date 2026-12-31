@@ -259,6 +259,12 @@ Karte; `Gen.parse(code)` liefert die Angaben dazu, `Gen.code(Angaben)` den Code.
 `Gen.TYPES`, `Gen.SIZES` für die Auswahl. `Gen.paint` malt eine Karte schön und groß (Vorschau im Menü, Lagebesprechung),
 `Mini.draw` klein und schnell (Übersicht im Spiel, Auswertung).
 
+**In jedem Browser dieselbe Karte:** Übertragen wird in einer Fernpartie nur der Code, bauen muss die Karte jedes Gerät selbst.
+`Math.sin`, `Math.cos`, `Math.hypot` und `**` darf jeder Browser in der letzten Stelle anders runden, und Chrome und Safari tun das.
+Weicht nur sie ab, ändert sich etwa jede achtzigste Zufallskarte. Beim Bau einer Karte und in den Regeln deshalb nur `Hex.sin`,
+`Hex.cos`, `Hex.sq` und `Hex.len` benutzen: Sie bestehen aus Grundrechenarten und der Wurzel, die überall gleich sind. Beim Zeichnen
+ist es gleich. `tests/mapgen.test.mjs` verfälscht die eingebauten Funktionen und vergleicht.
+
 **Gleiche Bedingungen:** Handgebaute und Zufallskarten sind punktsymmetrisch. Das geht nur mit gerader Zeilenzahl, sonst
 verrutscht die Spiegelung um eine halbe Spalte. Die klassischen haben eine ungerade; dort dreht `even` in `map.js` die Hälfte
 von Spieler 1 genau auf die von Spieler 2. Bleibt gemessen ein Vorteil, bekommt die schwächere Seite eine Einheit mehr
@@ -276,7 +282,8 @@ wer anfängt. Sind beide zugleich am Ziel und gleichauf, geht es weiter.
 `Snd.duck(to, sec)` (Musik weicht aus), `Snd.dim(v)` (Gefecht hinter dem Titelbild in die Ferne rücken), `Snd.quiet = true` (Ton
 ganz aus, Einstellung `quiet`; `Snd.on()` liefert dann null), `D.wet[gruppe]` = Zugang zum Hall, `Snd.MIX` = Grundmischung der
 Gruppen, `Snd.bounce(sec, f)` rechnet offline. `Snd.room(sec, dunkel, rate)` rechnet einen Hallraum; `rate` muss die des Kontexts
-sein, sonst bleibt das ganze Spiel stumm. Messen:
+sein, sonst bleibt das ganze Spiel stumm. `Snd.on()` weckt den Ton aus jedem Zustand, der nicht `running` ist: Nach einem Anruf
+meldet Safari auf iPhone und iPad `interrupted` statt `suspended`, und `resume()` lehnt ab, bis der Anruf vorbei ist. Messen:
 `node tests/audio.mjs out.wav --sec 20 --load audio,score --js "…" --spec out.png`.
 
 **`Score`** (Musik): `cue(name, { bar })` wechselt taktgenau das Stück:
@@ -1138,6 +1145,8 @@ setzt die zuletzt gespielte fort, jede Seite dazu die ihrer Art.
 
 **Mehrere Fenster:** Das Spiel darf mehrfach offen sein, jeder Brief einer Fernpartie öffnet ein weiteres Fenster. Deshalb trägt
 jeder Spielstand `gid` (welche Partie) und `at` (letzte echte Änderung: Runde, Befehle, Briefe; bloßes Öffnen zählt nicht).
+Solange `App.resume` eine Partie öffnet, ist `mark.sig` null und `keep` sichert nichts: Eine Fernpartie mit versiegelten Befehlen
+meldet schon dabei `wait`.
 `Save.keep` und `Save.keepNet` lassen einen jüngeren Stand liegen und liefern dann false. Eine beendete Partie hinterlässt den
 Grabstein `{ gid, at }`, damit kein altes Fenster sie wieder einträgt (Fernpartien 60 Tage lang). Vom Profil schreibt jedes
 Fenster nur, was es selbst geändert hat, Zähler (`stat`) werden addiert. Kehrt man in ein Fenster zurück, holt `main.js` den
@@ -1262,6 +1271,8 @@ Menu.back() → bool     // Escape
 Menu.page              // "" = geschlossen
 Menu.frame(dt)         // jedes Bild
 Menu.solid             // true: Die Seite verdeckt die Karte, die Darstellung dahinter ruht
+Menu.press(k)          // Gamepad: k = "ArrowUp" … oder "Enter", geht denselben Weg wie die Taste
+Menu.roll(px)          // Gamepad: rechter Stick rollt das Blatt mit dem Fokus, sonst das größte
 Menu.step              // zählt jeden Wechsel des Blatts (Eingaben: gilt ein Doppelklick noch demselben?)
 ```
 
@@ -1294,6 +1305,14 @@ Drei Ausnahmen: In den Einstellungen geht es Zeile für Zeile (`row`), bei den R
 weil links und rechts dort den Wert ändern, und in eine Auswahlgruppe hinein immer zur getroffenen Wahl. Gruppen wählen beim
 Wandern gleich mit, außer denen, durch die man auf dem Einrichtungsblatt nur hindurchkommt. `tests/menu.test.mjs` läuft das ganze
 Blatt so ab: Alles muss zu erreichen sein, und nichts darf sich dabei verstellen.
+
+**Gamepad im Menü:** Steuerkreuz und linker Stick gehen als Pfeiltasten durch `Menu.press`, A als Enter. Neue Seiten brauchen also
+nichts Eigenes. Was bei Tasten der Browser selbst tut (Regler stellen, Blätter rollen, Knöpfe drücken), erledigt `press`. In Dialogen
+und in der Leiste des laufenden Spiels wandert der Fokus weiter der Reihe nach (`knobs` in `input.js`). Ein Knopf, der eben den
+Vorspann übersprungen hat, zählt erst nach dem Loslassen wieder (`Input.poll`), sonst drückte er auch auf der Seite dahinter.
+
+**Reiter:** Wo `.m-index` als Leiste liegt und seitwärts weitergeht, läuft sie weich aus. `fade` setzt dafür `--more-l` und
+`--more-r` (0 bis 1); den Rest macht die Maske in `menu.css`. `scroll-padding-inline` hält den gewählten Reiter aus dem Rand heraus.
 
 ## 21. Partien auf zwei Geräten (`net.js`)
 

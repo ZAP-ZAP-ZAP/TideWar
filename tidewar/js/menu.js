@@ -138,6 +138,7 @@ const Menu = (() => {
     el.classList.add(way > 0 ? "m-in" : "m-in-back");
     page.ready && page.ready(arg);
     hang();
+    fade();
     aim();
     say(way > 0 ? (old ? "page" : "open") : "page");
   }
@@ -364,6 +365,34 @@ const Menu = (() => {
     // die man quer über das Einrichtungsblatt nur hindurchkommt
     if (b.getAttribute("role") == "radio" && b.parentNode === a.parentNode && !/^(take|lvl|lvl-map|me)$/.test(b.dataset.do)) b.click();
   }
+  const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  /** Stellt einen Regler eine Stufe weiter. */
+  function notch(t, d) {
+    t[d > 0 ? "stepUp" : "stepDown"]();
+    for (const n of ["input", "change"]) t.dispatchEvent(new Event(n, { bubbles: true }));
+  }
+  /** Gamepad: Steuerkreuz und linker Stick gehen wie die Pfeiltasten durch die Seite, A drückt wie Enter. Regler stellen, Blätter
+      rollen und Knöpfe drücken erledigt bei Tasten zum Teil der Browser; hier muss es das Menü selbst tun. */
+  function press(k) {
+    const t = document.activeElement,
+      d = DIR[k];
+    if (!cur || (!over && cur.page.keys && cur.page.keys(k))) return;
+    if (!d) return void (reach().includes(t) && t.click());
+    if (t.type == "range" && d[0]) return notch(t, d[0]);
+    if (d[1] && root.contains(t) && rolls(t, d[1])) {
+      const e = reel(t);
+      return e.scrollBy({ top: d[1] * Math.min(140, e.clientHeight * 0.4), behavior: calm() ? "auto" : "smooth" });
+    }
+    steer(...d);
+  }
+  /** Gamepad: Der rechte Stick rollt das Blatt mit dem Fokus. Steht der woanders, etwa auf dem Hauptknopf, rollt das größte. */
+  function roll(y) {
+    if (!cur) return;
+    const box = over ? over.el : cur.el,
+      size = (e) => e.clientWidth * e.clientHeight,
+      e = reel(document.activeElement) || [box, ...box.querySelectorAll("*")].filter((e) => reel(e) === e).sort((a, b) => size(b) - size(a))[0];
+    if (e) e.scrollTop += y;
+  }
   const WASD = { KeyW: "ArrowUp", KeyA: "ArrowLeft", KeyS: "ArrowDown", KeyD: "ArrowRight" };
   function key(e) {
     if (!cur || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -379,14 +408,9 @@ const Menu = (() => {
       return void back();
     }
     if (!over && cur.page.keys && cur.page.keys(k, e)) return take();
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+    const d = DIR[k];
     if (!d) return;
-    if (t.type == "range" && d[0] && k != e.key) {
-      take();
-      t[d[0] > 0 ? "stepUp" : "stepDown"]();
-      for (const n of ["input", "change"]) t.dispatchEvent(new Event(n, { bubbles: true }));
-      return;
-    }
+    if (t.type == "range" && d[0] && k != e.key) return take(), notch(t, d[0]);
     if (t.tagName == "TEXTAREA" || ((text || t.type == "range") && d[0]) || (d[1] && rolls(t, d[1]))) return;
     take();
     steer(...d);
@@ -1694,6 +1718,14 @@ const Menu = (() => {
     } else fill(".m-cast", sides());
   }
   const check = (b, on) => (b.setAttribute("aria-checked", on), (b.tabIndex = on ? 0 : -1));
+  /** Wo die Reiterleiste seitwärts weitergeht, läuft sie aus, statt ein Wort hart abzuschneiden. */
+  function fade() {
+    const e = $(".m-index"),
+      far = e && e.scrollWidth - e.clientWidth;
+    if (!e) return;
+    e.style.setProperty("--more-l", Math.min(1, e.scrollLeft / 28));
+    e.style.setProperty("--more-r", Math.min(1, Math.max(0, far - e.scrollLeft) / 28));
+  }
   /** Rollt das Verzeichnis, bis die gewählte Karte ganz zu sehen ist. */
   const seek = (block, smooth) => bring($('.m-index [aria-checked="true"]'), block, smooth);
   const show = () => chart(board.S, { lvl: rules().tide ? G.tide : 0 });
@@ -2412,7 +2444,7 @@ const Menu = (() => {
   const keysPage = () => {
     const l = typeof Input == "undefined" ? [] : Input.KEYS;
     return (
-      `<p class="m-lead">Everything works with the mouse, a finger or the keyboard. A gamepad does too. Two players at one screen share the keyboard.</p>` +
+      `<p class="m-lead">Everything works with the mouse, a finger or the keyboard. A gamepad does too: in the menus, the left stick picks and adjusts, the right one scrolls. Two players at one screen share the keyboard.</p>` +
       `<section class="m-fine" data-group><h2>On the chart</h2>${entries(CHART)}</section>` +
       `<section class="m-fine" data-group><h2>Keys</h2><dl class="m-keys">${l
         .map(([k, d]) => `<div data-find><dt>${esc(k).replace(/(Ctrl [A-Z]|Shift [A-Z]|Arrow keys|Enter|Space|Tab|Esc|\b[A-Z]\b|\b\d\b|[+−,.](?= and|$))/g, "<kbd>$1</kbd>")}</dt><dd>${esc(d)}</dd></div>`)
@@ -3022,12 +3054,13 @@ const Menu = (() => {
     snap();
     root.addEventListener("click", click);
     root.addEventListener("pointerover", hover);
+    root.addEventListener("scroll", (e) => e.target.classList?.contains("m-index") && fade(), { capture: true, passive: true });
     document.addEventListener("keydown", key, true);
     addEventListener("pictures", afresh);
     let w = 0;
     addEventListener("resize", () => {
       clearTimeout(w);
-      w = setTimeout(() => cur && cur.page.resize && cur.page.resize(), 80);
+      w = setTimeout(() => cur && (cur.page.resize && cur.page.resize(), fade()), 80);
     });
   }
   function frame(dt) {
@@ -3042,6 +3075,8 @@ const Menu = (() => {
     close,
     back,
     frame,
+    press,
+    roll,
     get page() {
       return cur ? cur.name : "";
     },

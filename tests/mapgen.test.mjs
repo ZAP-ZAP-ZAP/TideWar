@@ -5,6 +5,9 @@
 // deshalb nur im Hauptthread an, die exportierten Funktionen sind die Aufträge für die Threads.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isMainThread } from "node:worker_threads";
 import { core } from "./lib/core.mjs";
 import { sane } from "./lib/fuzz.mjs";
@@ -14,6 +17,7 @@ const { pool } = isMainThread ? await import("./lib/pool.mjs") : {};
 const C = core(["mapgen"], ["Gen"]),
   { Gen, Maps, Hex, Rules, Sim, AI, UN, TR, CO, BIOME } = C,
   ME = import.meta.url,
+  JS = fileURLToPath(new URL("../tidewar/js/", import.meta.url)),
   FULL = !!process.env.FULL,
   THREADS = 8,
   OTHER = [0, 2, 1],
@@ -398,6 +402,33 @@ if (isMainThread) {
     // fehlende oder unbekannte Angaben: trotzdem eine Karte, und immer dieselbe
     for (const o of [{}, undefined, { seed: 5 }, { type: "moon", size: "xxl", biome: "cheese", seed: -3.7 }])
       assert.deepEqual(Gen.make(o), Gen.make(o));
+  });
+
+  test("Jeder Browser baut dieselbe Karte, auch wenn er Sinus, Kosinus, Wurzel und Potenz anders rundet", () => {
+    // Die letzten vier ändern sich schon, wenn nur die letzte Stelle abweicht
+    const codes = ["KELP-4471", "SKATE-0020", "AMBER-1474", "ASH-4286", "BASALT-0106", "CAMEL-3054"],
+      all = () => [...codes.map((s) => Gen.make(Gen.parse(s))), ...Gen.list.map((m) => m.make())],
+      was = all(),
+      old = {},
+      f = new Float64Array(1),
+      n = new BigInt64Array(f.buffer);
+    let k = 1;
+    for (const m of ["sin", "cos", "tan", "hypot", "pow", "exp", "log", "atan2"]) {
+      const g = (old[m] = Math[m]);
+      Math[m] = (...a) => {
+        f[0] = g(...a);
+        if (f[0]) n[0] += BigInt(((k = (k * 48271) % 2147483647) % 3) - 1);
+        return f[0];
+      };
+    }
+    try {
+      assert.notEqual(Array.from({ length: 50 }, (_, i) => Math.sin(i)).join(), Array.from({ length: 50 }, (_, i) => old.sin(i)).join(), "die Störung wirkt");
+      all().forEach((M, i) => assert.deepEqual(M, was[i], M.code || M.n));
+    } finally {
+      Object.assign(Math, old);
+    }
+    // ** rundet jeder Browser selbst und lässt sich hier nicht stören
+    for (const s of ["map", "mapgen", "sim", "rules"]) assert.doesNotMatch(readFileSync(join(JS, s + ".js"), "utf8").replace(/\/\*[^]*?\*\/|\/\/.*/g, ""), /[a-z)\]]\s*\*\*/i, s + ".js");
   });
 
   test("Kartencode: hin und zurück, großzügig beim Abtippen, streng bei Unsinn", () => {
