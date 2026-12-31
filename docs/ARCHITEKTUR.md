@@ -1272,21 +1272,28 @@ gerade eine Runde, nennt sie den gezeigten Stand, nicht den schon errechneten, u
 Bericht. Was hinter einer Seite liegt (Karte und Oberfläche), ist `inert`. Eine Seite ist ein Eintrag in `PAGES`; ihre
 Bedienelemente tragen `data-do="aktion"`.
 
-**Menü und Spiel aus einem Guss.** Muster ist das Einrichtungsblatt (`draft`: Gefecht, zu zweit, Fernpartie). Dafür gilt: Was man
-liest, steht auf gebrauchtem Papier (`.m-table`, `.m-co.sheet`: Körnung, Falze, Büroklammer). Was man bedient, ist dunkel mit
-Messingkante wie die Instrumente im Spiel (`.m-index`, `.m-seg`, `.m-step`), und der Hauptknopf sieht aus wie „Commit“ (`.m-go`:
-Zeichen, Befehl, darunter worauf er sich bezieht). Messing trägt nur, was gerade gewählt ist, dazu der Hauptknopf.
-Dahinter liegt der Kartentisch: `lay` bestellt ein Standbild (`View.desk`), sobald die Darstellung so weit ist, und wieder, wenn sich
-Fenster oder Güte ändern, und legt es als `--still` an `#menu`. Ohne 3D bleibt das gemalte Holz `--flat`. Eine weitere Seite bekommt
-den Tisch mit einer Zeile in `menu.css`: `--wood: var(--still, var(--flat))`. Was darauf liegt, sagt `things`; neben schmalen
-Blättern ist dafür kein Platz.
+**Menü und Spiel aus einem Guss.** Für jede Seite gilt: Was man liest, steht auf gebrauchtem Papier (`.sheet`: Körnung, Schatten;
+der Falz kommt aus `--fold`: das Einrichtungsblatt ist gekreuzt gefaltet, der Einsatzbefehl eine Mappe, der Brief zweimal quer). Was
+man bedient, ist dunkel mit Messingkante wie die Instrumente im Spiel (`--plate`, `--rim`: `.m-index`, `.m-seg`, `.m-step`,
+`.m-ways`, `.m-flip`, Knöpfe auf Papier). Der Hauptknopf sieht aus wie „Commit“ und entsteht mit `goTo(k, icon, title, to)` in `.m-go`:
+Zeichen, Befehl, darunter worauf er sich bezieht. Er steht unten rechts, hochkant als fester Fuß, am Handy quer oben. Messing trägt
+nur, was gerade gewählt ist, dazu der Hauptknopf. Personen liegen als Akte mit Foto und Büroklammer daneben (`dossier`).
+
+**Der Tisch dahinter.** Eine Seite mit der Klasse `.m-desk` liegt auf dem Kartentisch. `THINGS` sagt je Seite, was neben den Blättern
+liegt (Gegenstände aus `Table.KIT`, Orte in Punkten bei 900 Bildhöhe, negativ von rechts und unten); steht eine Seite dort nicht,
+bekommt sie den Tisch der Kampagne. `lay` bestellt ein Standbild (`View.desk`), sobald jemand die Seite aufschlägt, und behält es, bis
+sich Fenster oder Güte ändern; `cover` legt es als `--still` an `#menu`. Eine Seite, die gerade verlassen wird, behält ihr Bild. Bis
+1080 Punkte Breite und hochkant bleibt der Tisch leer, dort ist neben den Blättern kein Platz (`spread`). Ohne 3D liegt das gemalte
+Holz `--flat` aus `menu.css` darunter. Papier soll keinen Gegenstand verdecken, es läge sonst wie ein Brett darauf: Nach einer
+Änderung an `THINGS` Bilder in mehreren Größen ansehen.
 
 **Tasten im Menü:** Pfeile und W A S D bewegen den Fokus (`steer`), Enter und Leertaste drücken, Esc geht zurück. Wohin ein Pfeil
 führt, ergibt sich aus der Lage der Elemente (`nearest`); neue sind also von selbst erreichbar, solange sie Knopf, Feld oder
-`tabindex="0"` sind und nicht `aria-hidden`. Drei Ausnahmen: In den Einstellungen geht es Zeile für Zeile (`row`), bei den Regeln
-eines Gefechts Spalte für Spalte (`column`), weil links und rechts dort den Wert ändern, und in eine Auswahlgruppe hinein immer zur
-getroffenen Wahl. Gruppen wählen beim Wandern gleich mit, außer denen, durch die man auf dem Einrichtungsblatt nur hindurchkommt.
-`tests/menu.test.mjs` läuft das ganze Blatt so ab: Alles muss zu erreichen sein, und nichts darf sich dabei verstellen.
+`tabindex="0"` sind und nicht `aria-hidden`. Wer ein Blatt zu Ende gerollt hat, kommt zum Hauptknopf, auch wenn der darüber steht.
+Drei Ausnahmen: In den Einstellungen geht es Zeile für Zeile (`row`), bei den Regeln eines Gefechts Spalte für Spalte (`column`),
+weil links und rechts dort den Wert ändern, und in eine Auswahlgruppe hinein immer zur getroffenen Wahl. Gruppen wählen beim
+Wandern gleich mit, außer denen, durch die man auf dem Einrichtungsblatt nur hindurchkommt. `tests/menu.test.mjs` läuft das ganze
+Blatt so ab: Alles muss zu erreichen sein, und nichts darf sich dabei verstellen.
 
 ## 21. Partien auf zwei Geräten (`net.js`)
 

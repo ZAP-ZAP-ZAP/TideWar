@@ -1,5 +1,6 @@
 /* Menüs (menu.js): Papier auf dem Kartentisch. Farben, Schrift und Grundbausteine stehen in style.css.
-   Papier = Dokumente zum Lesen, dunkler Tisch = Bedienung; Messing trägt nur, was gerade zählt. */
+   Was man liest, steht auf gebrauchtem Papier. Was man bedient, ist Schiefer mit Messingkante wie die Instrumente im Spiel.
+   Messing trägt nur, was gerade zählt. */
 #menu {
   --U: var(--u);
   --violet: #6b2d6e; /* Überdruck wie auf echten Seekarten, gleiche Farbe wie in mini.js */
@@ -7,6 +8,11 @@
   /* Gemaltes Holz. Kann die Darstellung 3D, legt menu.js zusätzlich ein Bild des echten Kartentischs in --still */
   --flat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='600'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0016 .02' numOctaves='2' seed='5' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='table' tableValues='0 .9 .15 1 .1 .8 .2 1 0 .9 .2'/%3E%3C/feComponentTransfer%3E%3CfeColorMatrix values='0 0 0 0 .01 0 0 0 0 .008 0 0 0 0 .006 .46 0 0 0 0' result='r'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .24' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .005 0 0 0 0 .004 0 0 0 0 .003 0 .7 0 0 -.24'/%3E%3CfeMerge%3E%3CfeMergeNode in='r'/%3E%3CfeMergeNode/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='1200' height='600' filter='url(%23g)'/%3E%3C/svg%3E")
     0 0 / 1200px 600px;
+  /* Flecken im Papier; Falz: dunkel, Lichtkante, dunkel; Grund der Geräte und ihre Kante */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .022' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .25 0 0 0 0 .1 .34 0 0 0 -.115'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)'/%3E%3C/svg%3E");
+  --crease: rgba(94, 66, 28, 0.17), rgba(94, 66, 28, 0.03) 46%, rgba(255, 252, 240, 0.75) 50%, rgba(94, 66, 28, 0.13) 54%, transparent;
+  --plate: linear-gradient(#1c3344, var(--ink) 30%, #071019);
+  --rim: 0 0 0 1px var(--brass2), 0 2px 5px 1px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 /* Leer liegt es sonst über der Karte: Chrome legt es auf Touchgeräten mit den Anzeigen in eine Ebene und zeichnet dort
@@ -92,7 +98,7 @@ html.calm #menu * {
 
 /* ---- Kartentisch ---- */
 .m-desk {
-  --wood: var(--flat);
+  --wood: var(--still, var(--flat));
   position: absolute;
   inset: 0;
   padding: calc(var(--st) + var(--pad)) calc(var(--sr) + var(--pad)) calc(var(--sb) + var(--pad))
@@ -102,6 +108,69 @@ html.calm #menu * {
     radial-gradient(120% 100% at 45% 30%, transparent 34%, rgba(6, 13, 20, 0.66)),
     var(--wood),
     #32261b;
+}
+@media (min-width: 1081px) and (min-aspect-ratio: 1/1) {
+  .m-desk {
+    background:
+      linear-gradient(rgba(6, 13, 20, 0.5), transparent calc(110px * var(--u))),
+      radial-gradient(120% 110% at 50% 40%, transparent 50%, rgba(6, 13, 20, 0.5)),
+      var(--wood),
+      #32261b;
+  }
+}
+/* Gebrauchtes Papier: fleckig, zum Rand hin vergilbt */
+.m-page .sheet {
+  --dim: #534b38; /* dunkler als im Spiel: Flecken und Falze nehmen Kontrast */
+  background: var(--fold, linear-gradient(transparent, transparent)), var(--grain), var(--paper);
+  box-shadow:
+    inset 0 0 calc(46px * var(--u)) rgba(122, 84, 34, 0.24),
+    inset 0 0 0 1px rgba(255, 250, 236, 0.5),
+    0 2px 3px rgba(0, 0, 0, 0.45),
+    0 18px 44px rgba(0, 0, 0, 0.5);
+}
+/* Längs und quer gefaltet wie eine Seekarte */
+.m-table,
+.m-report {
+  --fold:
+    linear-gradient(90deg, transparent, var(--crease)) 50% 0 / calc(34px * var(--u)) 100% no-repeat,
+    linear-gradient(transparent, var(--crease)) 0 50% / 100% calc(34px * var(--u)) no-repeat;
+}
+/* Tasten auf Papier sind Geräte wie die auf dem Tisch */
+#menu .sheet .bt:not(.main, .red) {
+  border-color: transparent;
+  background: var(--plate);
+  box-shadow: var(--rim);
+  color: var(--paper);
+}
+#menu .sheet .bt.main {
+  border-color: transparent;
+  background: var(--brass);
+  box-shadow: var(--rim);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  #menu .sheet .bt:not(.main, .red, :disabled):hover {
+    background: var(--sea);
+  }
+  #menu .sheet .bt.main:not(:disabled):hover {
+    background: #e7b95f;
+  }
+}
+/* Unter einer Klammer */
+.m-clip {
+  position: relative;
+}
+.m-clip::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(-7px * var(--u));
+  left: calc(12px * var(--u));
+  width: calc(7px * var(--u));
+  height: calc(22px * var(--u));
+  border: calc(1.6px * var(--u)) solid #6d7072;
+  border-radius: 99px;
+  box-shadow: 0.5px 1px 1px rgba(10, 23, 34, 0.5);
 }
 .m-head {
   display: grid;
@@ -446,29 +515,34 @@ html.calm #menu * {
   grid-template-columns:
     minmax(0, calc((100dvh - 2 * var(--pad) - var(--st) - var(--sb)) * 1.272))
     var(--side);
-  justify-content: center;
+  grid-template-rows: minmax(0, auto);
+  place-content: center;
   gap: calc(28px * var(--u));
-  align-items: center;
 }
 .m-chart {
+  align-self: center;
   outline: none;
 }
 .m-blatt {
   position: relative;
   aspect-ratio: 1300 / 1022;
+  isolation: isolate;
   background: var(--paper);
   border-radius: 2px;
   box-shadow:
     0 2px 3px rgba(0, 0, 0, 0.4),
     0 22px 60px rgba(0, 0, 0, 0.55);
 }
-/* Falze: das Blatt war einmal zusammengelegt */
+/* Falze und Flecken: das Blatt war einmal zusammengelegt. Nadeln und Zirkel liegen darüber */
 .m-blatt::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
+  box-shadow: inset 0 0 calc(46px * var(--u)) rgba(122, 84, 34, 0.24);
   background:
+    var(--grain),
     linear-gradient(90deg, transparent 33.1%, rgba(10, 23, 34, 0.13) 33.3%, rgba(255, 252, 240, 0.3) 33.5%, transparent 34.6%),
     linear-gradient(90deg, transparent 66.4%, rgba(255, 252, 240, 0.26) 66.6%, rgba(10, 23, 34, 0.12) 66.8%, transparent 68%),
     linear-gradient(180deg, transparent 49.7%, rgba(10, 23, 34, 0.12) 50%, rgba(255, 252, 240, 0.28) 50.3%, transparent 51.6%),
@@ -483,6 +557,7 @@ html.calm #menu * {
   font-family: var(--font);
 }
 .m-sea {
+  z-index: -2;
   fill: var(--ink);
 }
 .m-sea .sea {
@@ -838,29 +913,30 @@ html.calm #menu * {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  gap: calc(22px * var(--u));
-  max-height: 100%;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: calc(20px * var(--u));
+  min-height: 0;
 }
 .m-slip {
   position: relative; /* wie .m-leaf */
+  align-self: start;
+  max-height: 100%;
   display: grid;
   gap: calc(12px * var(--u));
   padding: calc(22px * var(--u));
 }
+/* Liegt immer unter dem Zettel; erst im Hochformat wird daraus der feste Fuß */
+.m-camp .m-go {
+  grid-area: auto;
+  position: relative;
+  z-index: 2; /* über dem Schatten des Zettels */
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
 .m-slip.m-fresh {
   animation: m-in 0.24s var(--ease);
-}
-.m-slip .bt {
-  margin-top: calc(6px * var(--u));
-}
-.m-begin {
-  display: flex;
-  gap: calc(8px * var(--u));
-}
-.m-begin [data-do="orders"] {
-  flex: 1;
 }
 .m-place {
   color: var(--dim);
@@ -1022,20 +1098,22 @@ a.m-link {
   border-color: #b3301d;
   color: #fff;
 }
-/* Auswahl aus wenigen Punkten nebeneinander; wo es eng wird, in mehreren Reihen. Jeder Knopf bringt seinen Strich links
-   und oben mit, am Rand liegt er auf dem blassen Rahmen und ergibt mit ihm den dunklen. */
+/* Schalter wie an einem Gerät: Auswahl aus wenigen Punkten nebeneinander; wo es eng wird, in mehreren Reihen. Jeder Knopf
+   bringt seinen Strich links und oben mit. */
 .m-seg {
-  --cut: rgba(10, 23, 34, 0.24);
-  --rim: rgba(10, 23, 34, 0.42);
+  --cut: rgba(216, 165, 74, 0.3);
   display: flex;
   flex-wrap: wrap;
   width: fit-content;
   max-width: 100%;
-  border: 1px solid;
-  border-color: var(--cut) var(--rim) var(--rim) var(--cut);
+  border: 1px solid var(--cut);
   border-radius: 2px;
+  background: var(--plate);
+  box-shadow: var(--rim);
+  color: var(--paper);
 }
 .m-seg button {
+  position: relative;
   flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
@@ -1050,14 +1128,22 @@ a.m-link {
   cursor: pointer;
   transition: background 0.14s;
 }
+/* Die gewählte Stellung leuchtet und trägt den Zeiger */
 .m-seg [aria-checked="true"] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--ink);
   font-weight: 600;
 }
-.m-desk > :not(.sheet) .m-seg {
-  --cut: rgba(239, 229, 207, 0.24);
-  --rim: rgba(239, 229, 207, 0.42);
+.m-seg [aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0.8em;
+  height: 0.38em;
+  margin-left: -0.4em;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 /* Beschlüsse in Reihe auf Papier: Zeile mit Namen und Zusatz */
 .m-line {
@@ -1091,7 +1177,7 @@ a.m-link {
 }
 @media (hover: hover) {
   .m-seg button:not([aria-checked="true"]):hover {
-    background: rgba(10, 23, 34, 0.1);
+    background: rgba(239, 229, 207, 0.12);
   }
   .m-line:hover {
     padding-left: calc(8px * var(--u));
@@ -1148,30 +1234,39 @@ a.m-link {
   animation: m-show 0.18s;
 }
 
-/* ---- Einsatzbefehl: Mappe mit zwei Blättern ---- */
+/* ---- Einsatzbefehl: Mappe mit zwei Blättern | wer gegen wen, Stärke des Gegners ---- */
 .m-orders {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  justify-items: center;
-  gap: calc(14px * var(--u));
+  grid-template:
+    "bar bar bar bar" auto
+    ". folder cast ." minmax(0, 1fr)
+    ". folder go ." auto / minmax(0, 1fr) minmax(0, calc(1180px * var(--u))) calc(322px * var(--u)) minmax(0, 1fr);
+  row-gap: calc(14px * var(--u));
 }
-.m-up {
-  place-self: start;
+.m-desk > .m-bar {
+  grid-area: bar;
 }
+/* Der Falz in der Mitte trennt Besprechung und Karte */
 .m-folder {
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
-  width: min(100%, calc(1180px * var(--u)));
+  grid-area: folder;
   min-height: 0;
 }
-.m-orders .m-folder {
-  height: min(100%, calc(820px * var(--u)));
+.m-orders > .m-folder {
+  --fold: linear-gradient(90deg, transparent calc(50% - 26px), rgba(10, 23, 34, 0.13) 50%, rgba(255, 252, 240, 0.4) calc(50% + 1px), transparent calc(50% + 22px));
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
 }
-/* Falz in der Mitte */
-.m-folder {
-  background:
-    linear-gradient(90deg, transparent calc(50% - 26px), rgba(10, 23, 34, 0.13) 50%, rgba(255, 252, 240, 0.4) calc(50% + 1px), transparent calc(50% + 22px)),
-    var(--paper);
+.m-name {
+  margin-bottom: calc(6px * var(--u));
+  font-size: calc(34px * var(--u));
+  letter-spacing: 0.02em;
+}
+.m-orders .m-level .m-tides {
+  flex-basis: calc(190px * var(--u));
+}
+.m-both {
+  display: grid;
+  gap: calc(20px * var(--u));
 }
 .m-leaf {
   position: relative; /* hält die unsichtbaren Vorlesetexte bei ihrem Blatt, sonst ließe sich die ganze Seite rollen */
@@ -1190,54 +1285,9 @@ a.m-link {
   text-transform: none;
   white-space: nowrap;
 }
-.m-orders h1 {
-  margin-bottom: calc(6px * var(--u));
-}
 .m-orders .m-leaf .m-plan {
   height: clamp(130px, 30vh, 320px);
   margin-bottom: calc(6px * var(--u));
-}
-/* Fuß der Mappe: links der Gegner, rechts der Start. Wo beides nicht nebeneinander passt, steht der Start darunter. */
-.m-base {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(14px * var(--u)) calc(40px * var(--u));
-  padding: calc(14px * var(--u)) calc(34px * var(--u));
-  border-top: 1px solid var(--hair);
-}
-.m-foe,
-.m-base > footer {
-  display: flex;
-  align-items: center;
-  gap: calc(20px * var(--u));
-}
-.m-foe {
-  flex: 0 1 auto;
-  min-width: calc(50% - 20px * var(--u));
-}
-.m-foe .m-lvl {
-  flex: 1;
-}
-/* Der Satz zur Stufe richtet sich nach der Auswahl darüber und macht die Spalte nicht breiter */
-.m-foe .m-note {
-  width: 0;
-  min-width: 100%;
-}
-.m-base > footer {
-  flex: 1 1 auto;
-}
-.m-foe h2 {
-  font-size: calc(16px * var(--u));
-}
-.m-foe .m-lvl {
-  gap: calc(5px * var(--u));
-}
-.m-base > footer .bt {
-  flex: 1;
-  min-height: calc(50px * var(--u));
-  font-size: calc(17px * var(--u));
 }
 .m-talk {
   display: grid;
@@ -1300,49 +1350,61 @@ a.m-link {
   gap: calc(8px * var(--u));
 }
 .m-faces {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(12px * var(--u));
-}
-.m-faces button {
-  flex: 1 1 calc(180px * var(--u));
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  column-gap: calc(12px * var(--u));
-  padding: calc(8px * var(--u));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(180px * var(--u))), 1fr));
+  gap: 1px;
   border: 1px solid transparent;
   border-radius: 2px;
+  background: var(--plate);
+  box-shadow: var(--rim);
+  color: var(--paper);
+}
+.m-faces button {
+  display: grid;
+  grid-template: auto 1fr / auto minmax(0, 1fr);
+  column-gap: calc(12px * var(--u));
+  padding: calc(8px * var(--u));
+  border: 0;
   background: none;
+  box-shadow: 0 0 0 1px rgba(216, 165, 74, 0.3);
   text-align: left;
   cursor: pointer;
 }
 .m-faces .m-photo {
   grid-row: 1 / 3;
+  width: calc(52px * var(--u));
+}
+.m-faces span:last-child {
+  color: rgba(239, 229, 207, 0.8);
 }
 .m-faces [aria-checked="true"] {
-  border-color: var(--ink);
+  background: var(--brass);
+  color: var(--ink);
+}
+.m-faces [aria-checked="true"] span:last-child {
+  color: var(--ink);
 }
 .m-faces [aria-checked="false"] .m-photo {
   filter: saturate(0.3);
 }
-@media (max-aspect-ratio: 1/1) {
+/* Schmal oder hochkant: ein Strang, der Start bleibt unten stehen (wie beim Gefecht) */
+@media (max-width: 1080px), (max-aspect-ratio: 1/1) {
   .m-orders {
-    overflow: auto;
-    padding-bottom: 0;
-    scroll-padding-bottom: calc(var(--sb) + 92px * var(--u));
-    grid-template-rows: max-content max-content;
+    grid-template: "bar" max-content "folder" max-content "cast" minmax(max-content, 1fr) "go" max-content / minmax(0, 1fr);
   }
-  .m-folder {
-    display: block;
-    background: var(--paper);
-  }
-  .m-orders .m-folder {
-    height: auto;
+  .m-orders > .m-folder {
+    grid-template-rows: auto;
+    margin-top: calc(12px * var(--u));
   }
   .m-leaf {
     padding: calc(22px * var(--u)) calc(20px * var(--u));
     overflow: visible;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .m-orders > .m-folder {
+    --fold: linear-gradient(transparent, transparent);
+    display: block;
   }
   .m-leaf + .m-leaf {
     border-top: 1px solid var(--hair);
@@ -1350,68 +1412,54 @@ a.m-link {
   .m-orders .m-leaf .m-plan {
     height: 200px;
   }
-  .m-base {
-    display: contents;
-  }
-  .m-foe,
-  .m-base > footer {
-    border-top: 1px solid var(--hair);
-  }
-  .m-foe {
-    display: block;
-    padding: calc(22px * var(--u)) calc(20px * var(--u));
-  }
-  .m-foe .m-lvl,
+  .m-cast .m-lvl,
   .m-opt {
     container-type: inline-size;
   }
-  .m-foe h2 {
-    margin-bottom: calc(10px * var(--u));
-    font-size: calc(22px * var(--u));
-  }
-  .m-base > footer {
-    position: sticky;
-    bottom: 0;
-    background: var(--paper);
-    padding: calc(12px * var(--u)) calc(20px * var(--u)) calc(var(--sb) + 12px * var(--u));
-  }
 }
+/* Handy quer: Zurück, Stufe und Start teilen sich die Zeile über der Mappe */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .m-page .m-orders {
+    grid-template: "bar cast go" 44px "folder folder folder" minmax(0, 1fr) / auto auto minmax(0, 1fr);
+  }
+  .m-orders > .m-folder {
+    grid-template-rows: minmax(0, 1fr);
+  }
   .m-orders .m-leaf .m-plan {
     height: 48vh;
   }
-  .m-orders {
-    grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
-  }
   .m-leaf {
     padding: calc(16px * var(--u)) calc(20px * var(--u));
+    overflow: auto;
   }
-  .m-base {
-    gap: calc(8px * var(--u)) calc(14px * var(--u));
-    padding: calc(8px * var(--u)) calc(14px * var(--u));
+  .m-orders .m-both,
+  .m-orders .m-lvl .m-note {
+    display: none;
   }
-  .m-foe .m-seg button {
+  .m-page .m-orders > .m-cast {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .m-page .m-orders .m-lvl .m-seg button {
+    min-height: 42px;
     padding-inline: 0.55em;
   }
-  .m-base > footer .bt {
-    min-height: 44px;
-    font-size: calc(15px * var(--u));
-  }
-  .m-foe h2,
-  .m-foe .m-note {
-    display: none;
+  .m-orders > .m-go {
+    justify-self: end;
+    width: min(100%, calc(290px * var(--u)));
   }
 }
 
 /* Kleines Handy quer: der Weg zurück ist nur ein Pfeil, die Wasserstände stehen ohne Bild */
 @media (max-height: 480px) and (max-width: 760px) and (min-aspect-ratio: 1/1) {
-  .m-orders > .m-up {
+  .m-orders > .m-bar .bt {
     width: 44px;
     padding: 0;
     gap: 0;
     font-size: 0;
   }
-  .m-orders > .m-up .ic {
+  .m-orders > .m-bar .ic {
     font-size: calc(15px * var(--u));
   }
   .m-orders .m-level .ic {
@@ -1420,20 +1468,13 @@ a.m-link {
 }
 
 /* ---- Gefechtsaufbau: Verzeichnis | Blatt | Besetzung ---- */
-/* Muster für die übrigen Seiten: der echte Kartentisch, darauf Papier zum Lesen und Schiefer mit Messing zum Bedienen,
-   wie die Instrumente im Spiel. */
 .m-setup {
-  --wood: var(--still, var(--flat));
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .022' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .25 0 0 0 0 .1 .34 0 0 0 -.115'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23p)'/%3E%3C/svg%3E");
   display: grid;
   grid-template:
     "bar bar bar" auto
     "index table cast" minmax(0, 1fr)
     "index table go" auto / calc(218px * var(--u)) minmax(0, 1fr) calc(322px * var(--u));
   row-gap: calc(14px * var(--u));
-}
-.m-setup > .m-bar {
-  grid-area: bar;
 }
 /* Zu zweit ohne Tastatur: ein Hinweis, gleich als Erstes */
 .m-lone {
@@ -1453,19 +1494,12 @@ a.m-link {
 .touch .m-bare .m-link {
   margin-block: -13px; /* 44 Punkte für den Finger, ohne die Zeile auseinanderzuziehen */
 }
-/* Verzeichnis: die gewählte Karte ist der Reiter des Blattes daneben */
+/* Verzeichnis: der gewählte Eintrag ist der Reiter des Blattes daneben. Dasselbe im Handbuch */
 .m-index {
   grid-area: index;
   scrollbar-width: none;
 }
 @media (min-width: 1081px) and (min-aspect-ratio: 1/1) {
-  .m-setup {
-    background:
-      linear-gradient(rgba(6, 13, 20, 0.5), transparent calc(110px * var(--u))),
-      radial-gradient(120% 110% at 50% 40%, transparent 50%, rgba(6, 13, 20, 0.5)),
-      var(--wood),
-      #32261b;
-  }
   .m-index {
     align-self: start;
     max-height: 100%;
@@ -1504,22 +1538,22 @@ a.m-link {
 .m-index i {
   font-style: normal;
 }
-.m-index [aria-checked="true"] {
+.m-index :is([aria-checked="true"], [aria-selected="true"]) {
   background: var(--paper);
   color: var(--ink);
   box-shadow: inset 3px 0 0 var(--brass);
 }
-.m-index [aria-checked="true"] b {
+.m-index :is([aria-checked="true"], [aria-selected="true"]) b {
   font-weight: 600;
 }
-.m-index [aria-checked="true"] span {
+.m-index :is([aria-checked="true"], [aria-selected="true"]) span {
   color: #474030;
 }
-.m-index [aria-checked="true"]:focus-visible {
+.m-index :is([aria-checked="true"], [aria-selected="true"]):focus-visible {
   outline-color: var(--sea);
 }
 @media (hover: hover) {
-  .m-index button:not([aria-checked="true"]):hover {
+  .m-index button:not([aria-checked="true"], [aria-selected="true"]):hover {
     background: rgba(239, 229, 207, 0.1);
   }
 }
@@ -1529,25 +1563,6 @@ a.m-link {
   grid-template: minmax(calc(260px * var(--u)), 1fr) auto auto auto / minmax(0, 1fr);
   gap: calc(16px * var(--u));
   padding: calc(20px * var(--u)) calc(24px * var(--u)) calc(16px * var(--u));
-}
-/* Gebrauchtes Papier: in der Mitte längs und quer gefaltet, zum Rand hin vergilbt */
-.m-table,
-.m-co.sheet {
-  --dim: #534b38; /* dunkler als sonst auf Papier: Flecken und Falze nehmen Kontrast */
-  background: var(--grain), var(--paper);
-  box-shadow:
-    inset 0 0 calc(46px * var(--u)) rgba(122, 84, 34, 0.24),
-    inset 0 0 0 1px rgba(255, 250, 236, 0.5),
-    0 2px 3px rgba(0, 0, 0, 0.45),
-    0 18px 44px rgba(0, 0, 0, 0.5);
-}
-.m-table {
-  --crease: rgba(94, 66, 28, 0.17), rgba(94, 66, 28, 0.03) 46%, rgba(255, 252, 240, 0.75) 50%, rgba(94, 66, 28, 0.13) 54%, transparent;
-  background:
-    linear-gradient(90deg, transparent, var(--crease)) 50% 0 / calc(34px * var(--u)) 100% no-repeat,
-    linear-gradient(transparent, var(--crease)) 0 50% / 100% calc(34px * var(--u)) no-repeat,
-    var(--grain),
-    var(--paper);
 }
 .m-view {
   display: grid;
@@ -1604,10 +1619,8 @@ a.m-link {
   align-items: center;
   height: calc(27px * var(--u));
   border-radius: 2px;
-  background: linear-gradient(#1c3344, var(--ink) 30%, #071019);
-  box-shadow:
-    0 0 0 1px var(--brass2),
-    0 1px 2px 1px rgba(10, 23, 34, 0.35);
+  background: var(--plate);
+  box-shadow: var(--rim);
   color: var(--paper);
 }
 .m-step b {
@@ -1725,35 +1738,6 @@ a.m-link {
 .m-cast .m-lvl .m-seg button {
   padding: 0 0.3em;
 }
-/* Schalter wie an einem Gerät: Schiefer im Messingrahmen, die gewählte Stellung leuchtet und trägt den Zeiger */
-.m-setup .m-seg {
-  --cut: rgba(216, 165, 74, 0.3);
-  --rim: var(--cut);
-  border: 0;
-  background: linear-gradient(#1c3344, var(--ink) 30%, #071019);
-  box-shadow:
-    0 0 0 1px var(--brass2),
-    0 2px 5px 1px rgba(0, 0, 0, 0.35);
-  color: var(--paper);
-}
-.m-setup .m-seg button {
-  position: relative;
-}
-.m-setup .m-seg [aria-checked="true"] {
-  background: var(--brass);
-  color: var(--ink);
-}
-.m-setup .m-seg [aria-checked="true"]::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 0.8em;
-  height: 0.38em;
-  margin-left: -0.4em;
-  background: var(--ink);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
 /* Personalblatt des Kommandeurs, das Foto steckt unter einer Klammer */
 .m-co {
   display: grid;
@@ -1762,21 +1746,6 @@ a.m-link {
   align-items: start;
   padding: calc(14px * var(--u));
   line-height: 1.35;
-}
-.m-swap {
-  position: relative;
-}
-.m-swap::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: calc(-7px * var(--u));
-  left: calc(12px * var(--u));
-  width: calc(7px * var(--u));
-  height: calc(22px * var(--u));
-  border: calc(1.6px * var(--u)) solid #6d7072;
-  border-radius: 99px;
-  box-shadow: 0.5px 1px 1px rgba(10, 23, 34, 0.5);
 }
 .m-co h3 {
   margin: calc(3px * var(--u)) 0 calc(4px * var(--u));
@@ -1881,15 +1850,18 @@ a.m-link {
 }
 .m-go {
   grid-area: go;
+  display: flex;
+  gap: calc(8px * var(--u));
   margin-left: calc(26px * var(--u));
 }
 /* Hauptknopf wie „Commit“ im Spiel: Zeichen, Befehl, darunter worauf er sich bezieht */
 .m-go .bt {
+  flex: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
   gap: 0 calc(14px * var(--u));
-  width: 100%;
+  min-width: 0;
   min-height: calc(56px * var(--u));
   text-align: left;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
@@ -1897,7 +1869,12 @@ a.m-link {
 .m-go .bt:not(.main) {
   background: rgba(10, 23, 34, 0.72); /* darunter können Bücher liegen */
 }
-.m-go .ic {
+.m-go .m-film {
+  flex: none;
+  display: flex;
+  gap: calc(8px * var(--u));
+}
+.m-go :not(.m-film) > .ic {
   grid-row: span 2;
   align-self: center;
   width: calc(28px * var(--u));
@@ -1989,15 +1966,14 @@ a.m-link {
     align-self: center;
   }
 }
-/* Schmal oder hochkant: ein Strang, der Start bleibt unten stehen */
+/* Schmal oder hochkant: ein Strang, der Hauptknopf bleibt unten stehen */
 @media (max-width: 1080px), (max-aspect-ratio: 1/1) {
   .m-setup {
-    grid-template:
-      "bar" max-content
-      "index" max-content
-      "table" max-content
-      "cast" max-content
-      "go" max-content / minmax(0, 1fr);
+    grid-template: "bar" max-content "index" max-content "table" max-content "cast" minmax(max-content, 1fr) "go" max-content / minmax(0, 1fr);
+  }
+  .m-setup,
+  .m-orders,
+  .m-online {
     align-content: start;
     row-gap: 0;
     overflow: auto;
@@ -2007,7 +1983,7 @@ a.m-link {
   }
   .m-lone {
     grid-template-areas: "bar" "bare" "index" "table" "cast" "go";
-    grid-template-rows: repeat(6, max-content);
+    grid-template-rows: repeat(4, max-content) minmax(max-content, 1fr) max-content;
   }
   .m-bare {
     margin-bottom: calc(14px * var(--u));
@@ -2084,25 +2060,27 @@ a.m-link {
   }
 }
 
-/* ---- Online ---- */
+/* ---- Online: laufende Partien und Post | wen man einlädt ---- */
 .m-online {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  gap: calc(14px * var(--u));
-  justify-items: center;
+  grid-template:
+    "bar bar bar bar" auto
+    ". folder cast ." minmax(0, max-content)
+    ". folder go ." 1fr / minmax(0, 1fr) minmax(0, calc(860px * var(--u))) calc(372px * var(--u)) minmax(0, 1fr);
+  row-gap: calc(14px * var(--u));
 }
-.m-online > .m-bar {
-  justify-self: start;
+@media (max-width: 1080px), (max-aspect-ratio: 1/1) {
+  .m-online > .m-cast {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .m-online .m-ways {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(300px * var(--u))), 1fr));
+  }
 }
 .m-online > .m-folder,
-.m-letter {
-  align-self: center;
+.m-online > .m-go {
+  align-self: start;
   max-height: 100%;
-  overflow: auto;
-}
-.m-online > .m-folder {
-  grid-template-rows: none;
-  grid-auto-rows: max-content;
 }
 .m-online .m-leaf {
   display: grid;
@@ -2115,12 +2093,24 @@ a.m-link {
 .m-online .m-leaf > .bt {
   justify-self: start;
 }
-.m-running {
-  grid-column: 1 / -1;
-  border-bottom: 1px solid var(--hair);
+/* Einladung und Abspann: ein Brief, zweimal gefaltet */
+.m-mail,
+.m-credits {
+  display: grid;
+  grid-template: "bar" auto "letter" minmax(0, 1fr) / minmax(0, 1fr);
+  gap: calc(14px * var(--u));
 }
-.m-running + .m-leaf {
-  border-top: 0;
+.m-letter {
+  --fold:
+    linear-gradient(transparent, var(--crease)) 0 33.3% / 100% calc(34px * var(--u)) no-repeat,
+    linear-gradient(transparent, var(--crease)) 0 66.6% / 100% calc(34px * var(--u)) no-repeat;
+  grid-area: letter;
+  place-self: center;
+  max-height: 100%;
+  overflow: auto;
+}
+.m-running {
+  border-bottom: 1px solid var(--hair);
 }
 .m-running ul {
   display: grid;
@@ -2152,45 +2142,50 @@ a.m-link {
   max-width: 100%;
   white-space: normal;
 }
+/* Wahlschalter mit Lämpchen */
 .m-ways {
   display: grid;
-  gap: calc(10px * var(--u));
+  border-radius: 2px;
+  background: var(--plate);
+  box-shadow: var(--rim);
 }
 .m-ways button {
   position: relative;
   display: grid;
   gap: calc(3px * var(--u));
-  padding: calc(4px * var(--u)) 0 calc(4px * var(--u)) calc(34px * var(--u));
+  padding: calc(14px * var(--u)) calc(16px * var(--u)) calc(14px * var(--u)) calc(46px * var(--u));
   border: 0;
   background: none;
+  color: var(--soft);
   text-align: left;
   line-height: 1.4;
   cursor: pointer;
 }
+.m-ways button + button {
+  border-top: 1px solid rgba(216, 165, 74, 0.3);
+}
+.m-ways [aria-checked="true"] {
+  color: var(--paper);
+}
 .m-ways button:disabled {
-  color: var(--dim);
   cursor: default;
 }
-/* Ankreuzfeld wie im Formular */
 .m-ways button::before {
   content: "";
   position: absolute;
-  left: 2px;
-  top: calc(6px * var(--u));
-  width: calc(16px * var(--u));
-  height: calc(16px * var(--u));
-  border: 1.5px solid currentColor;
+  left: calc(17px * var(--u));
+  top: calc(18px * var(--u));
+  width: calc(12px * var(--u));
+  height: calc(12px * var(--u));
   border-radius: 50%;
+  background: #071019;
+  box-shadow: 0 0 0 calc(2px * var(--u)) var(--brass2);
 }
-.m-ways [aria-checked="true"]::after {
-  content: "";
-  position: absolute;
-  left: calc(2px + 4.5px * var(--u));
-  top: calc(10.5px * var(--u));
-  width: calc(7px * var(--u));
-  height: calc(7px * var(--u));
-  border-radius: 50%;
-  background: var(--ink);
+.m-ways [aria-checked="true"]::before {
+  background: radial-gradient(circle at 40% 35%, #ffe9b0, var(--brass) 70%);
+  box-shadow:
+    0 0 0 calc(2px * var(--u)) var(--brass2),
+    0 0 calc(10px * var(--u)) rgba(216, 165, 74, 0.7);
 }
 .m-page textarea {
   display: block;
@@ -2223,6 +2218,7 @@ a.m-link {
   margin-bottom: calc(4px * var(--u));
 }
 .m-letter {
+  position: relative; /* wie .m-leaf */
   display: grid;
   gap: calc(16px * var(--u));
   width: min(100%, calc(600px * var(--u)));
@@ -2230,6 +2226,9 @@ a.m-link {
 }
 .m-letter > .bt {
   justify-self: start;
+}
+.m-mail .m-letter h2 {
+  font-size: calc(26px * var(--u));
 }
 /* Einladung aus einem Link: Karte über die ganze Breite, darunter die beiden Kommandeure */
 .m-letter .m-got {
@@ -2271,12 +2270,12 @@ a.m-link {
   .m-running ul {
     grid-template-columns: minmax(0, 1fr);
   }
-  .m-online {
+  .m-mail,
+  .m-credits {
     overflow: auto;
     align-content: start;
     grid-template-rows: max-content max-content;
   }
-  .m-online > .m-folder,
   .m-letter {
     align-self: start;
     max-height: none;
@@ -2290,20 +2289,47 @@ a.m-link {
   }
 }
 
+/* Schmal oder hochkant: ein Strang; quer am Handy bleibt die Einladung daneben */
+@media (max-width: 1080px), (max-aspect-ratio: 1/1) {
+  .m-online {
+    grid-template: "bar" max-content "folder" max-content "cast" minmax(max-content, 1fr) "go" max-content / minmax(0, 1fr);
+  }
+  .m-online > .m-folder {
+    max-height: none;
+    margin-top: calc(12px * var(--u));
+    overflow: visible;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .m-page .m-online {
+    grid-template: "bar go" 44px "folder cast" minmax(0, 1fr) / minmax(0, 1fr) calc(300px * var(--u));
+  }
+  .m-online > .m-folder {
+    max-height: 100%;
+    overflow: auto;
+  }
+  .m-page .m-online > .m-cast {
+    gap: calc(10px * var(--u));
+  }
+}
+
 /* ---- Handbuch: Buch mit Griffregister ---- */
 .m-manual {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: calc(14px * var(--u));
+  grid-template:
+    "bar bar bar bar" auto
+    ". index page ." minmax(0, 1fr) / minmax(0, 1fr) calc(190px * var(--u)) minmax(0, calc(1010px * var(--u))) minmax(0, 1fr);
+  row-gap: calc(14px * var(--u));
 }
 .m-manual input {
   width: min(100%, calc(260px * var(--u)));
   min-height: calc(40px * var(--u));
   margin-left: auto;
   padding: 0 0.8em;
-  border: 1px solid rgba(239, 229, 207, 0.42);
+  border: 0;
   border-radius: 2px;
-  background: rgba(10, 23, 34, 0.5);
+  background: var(--plate);
+  box-shadow: var(--rim);
   color: var(--paper);
   caret-color: var(--paper);
 }
@@ -2311,40 +2337,14 @@ a.m-link {
   color: var(--dim);
   opacity: 1;
 }
-.m-book {
-  display: grid;
-  grid-template-columns: calc(150px * var(--u)) minmax(0, 1fr);
-  width: min(100%, calc(1180px * var(--u)));
-  min-height: 0;
-  margin: 0 auto;
-}
-.m-tabs {
-  display: grid;
-  align-content: start;
-  gap: calc(4px * var(--u));
-  padding-top: calc(26px * var(--u));
-}
 .m-tabs button {
-  min-height: calc(44px * var(--u));
-  padding: 0 calc(14px * var(--u));
-  border: 0;
-  border-radius: 2px 0 0 2px;
-  background: #b9ab8b;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  outline-offset: -3px;
-  outline-color: var(--sea);
-  /* hintere Reiter schauen nur ein Stück heraus */
-  margin-left: calc(14px * var(--u));
-  transition: margin 0.18s var(--ease);
+  min-height: max(44px, calc(42px * var(--u)));
+  align-items: center;
 }
-.m-tabs [aria-selected="true"] {
-  margin-left: 0;
-  background: var(--paper);
-  font-weight: 600;
-}
+/* Links ist es gebunden: Die Seite wölbt sich zum Rücken hin */
 .m-pagee {
+  --fold: linear-gradient(90deg, rgba(94, 66, 28, 0.3), rgba(94, 66, 28, 0.08) 14px, transparent 44px);
+  grid-area: page;
   min-height: 0;
   padding: calc(34px * var(--u)) calc(44px * var(--u)) calc(44px * var(--u));
   outline-offset: -3px;
@@ -2370,14 +2370,6 @@ a.m-link {
 }
 .m-chapter > .m-lead {
   margin-bottom: calc(20px * var(--u));
-}
-@media (hover: hover) {
-  .m-tabs button:hover {
-    margin-left: calc(6px * var(--u));
-  }
-  .m-tabs [aria-selected="true"]:hover {
-    margin-left: 0;
-  }
 }
 /* Tafeln */
 .m-plates {
@@ -2728,10 +2720,9 @@ a.m-link {
   margin-top: calc(14px * var(--u));
 }
 @media (max-width: 1080px), (max-aspect-ratio: 1/1) {
-  .m-book {
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-  }
   .m-manual {
+    grid-template: "bar" auto "index" auto "page" minmax(0, 1fr) / minmax(0, 1fr);
+    row-gap: 0;
     padding-left: var(--sl);
     padding-right: var(--sr);
     padding-bottom: 0;
@@ -2739,23 +2730,9 @@ a.m-link {
   .m-manual > .m-bar {
     flex-wrap: wrap;
     gap: calc(12px * var(--u));
-    padding: 0 var(--pad);
+    padding: 0 var(--pad) calc(12px * var(--u));
   }
-  .m-tabs {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 var(--pad);
-    gap: 3px;
-  }
-  .m-tabs button,
-  .m-tabs button:hover {
-    flex: none;
-    margin: calc(8px * var(--u)) 0 0;
-    border-radius: 2px 2px 0 0;
-  }
-  .m-tabs [aria-selected="true"],
-  .m-tabs [aria-selected="true"]:hover {
+  .m-manual > .m-index {
     margin: 0;
   }
   .m-pagee {
@@ -2886,9 +2863,9 @@ a.m-link {
   position: relative;
   width: calc(44px * var(--u));
   height: calc(22px * var(--u));
-  border: 1px solid var(--ink);
   border-radius: 2px;
-  background: transparent;
+  background: var(--plate);
+  box-shadow: var(--rim);
   transition: background 0.16s;
 }
 .m-flip > i::after {
@@ -2898,14 +2875,14 @@ a.m-link {
   top: 2px;
   bottom: 2px;
   width: calc(50% - 3px);
-  background: var(--ink);
+  background: rgba(239, 229, 207, 0.6);
   transition: transform 0.18s var(--ease), background 0.16s;
 }
 .m-flip[aria-checked="true"] > i {
-  background: var(--sea);
+  background: var(--brass);
 }
 .m-flip[aria-checked="true"] > i::after {
-  background: var(--paper);
+  background: var(--ink);
   transform: translateX(calc(100% + 2px));
 }
 .m-slide {
@@ -3045,12 +3022,6 @@ a.m-link {
 }
 
 /* ---- Abspann ---- */
-.m-credits {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  overflow: auto;
-}
 .m-credits .m-letter {
   gap: calc(20px * var(--u));
 }
@@ -3538,7 +3509,7 @@ a.m-link {
     }
   }
   .m-camp {
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
     gap: 0;
     padding: var(--st) 0 0;
   }
@@ -3575,22 +3546,25 @@ a.m-link {
     position: relative;
     z-index: 1;
     gap: calc(9px * var(--u));
-    padding: calc(16px * var(--u)) var(--pad) calc(var(--sb) + 16px * var(--u));
+    padding: calc(16px * var(--u)) var(--pad);
     border-radius: 0;
+  }
+  .m-camp .m-go {
+    padding: calc(10px * var(--u)) var(--pad) calc(var(--sb) + 10px * var(--u));
+    background: var(--ink);
+    border-top: 1px solid var(--hair);
   }
   .m-camp .m-slip .dim {
     display: none;
   }
-  .m-camp .m-slip .bt {
-    min-height: 46px;
-  }
   .m-chart {
+    align-self: stretch;
     height: 100%;
     overflow: auto;
     scrollbar-width: none;
   }
   .m-camp {
-    justify-content: stretch;
+    place-content: stretch;
   }
   .m-blatt {
     width: 1040px;
@@ -3655,9 +3629,10 @@ a.m-link {
   .m-camp {
     grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(300px * var(--u));
     gap: calc(14px * var(--u));
-    align-items: stretch;
+    place-content: stretch;
   }
   .m-chart {
+    align-self: stretch;
     overflow: auto;
     scrollbar-width: none;
   }
@@ -3665,8 +3640,6 @@ a.m-link {
     width: 940px;
   }
   .m-side {
-    grid-template-rows: auto minmax(0, 1fr);
-    align-content: stretch;
     gap: calc(10px * var(--u));
   }
   .m-camp .m-head {
@@ -3692,22 +3665,8 @@ a.m-link {
     display: none;
   }
   .m-camp .m-slip {
-    --in: calc(14px * var(--u));
-    align-content: start;
     gap: calc(8px * var(--u));
-    padding: var(--in) calc(16px * var(--u)) 0;
-    overflow: auto;
-  }
-  /* Der Knopf bleibt am unteren Rand des Zettels stehen, der Text rollt darunter durch */
-  .m-camp .m-begin {
-    position: sticky;
-    bottom: 0;
-    padding: calc(6px * var(--u)) 0 var(--in);
-    background: var(--paper);
-  }
-  .m-camp .m-slip .bt {
-    margin: 0;
-    min-height: 44px;
+    padding: calc(12px * var(--u)) calc(16px * var(--u));
   }
   .m-more {
     margin-top: 0;
@@ -3717,6 +3676,7 @@ a.m-link {
   }
   /* Überschriften kosten hier zu viel Höhe: Zurück, Reiter und Hauptknopf teilen sich eine Zeile */
   .m-setup > .m-bar h1,
+  .m-orders > .m-bar h1,
   .m-camp .m-has h1,
   .m-manual > .m-bar h1 {
     position: absolute;
@@ -3727,6 +3687,10 @@ a.m-link {
   }
   .m-setup {
     grid-template: "bar index go" 44px "table table cast" minmax(0, 1fr) / auto minmax(0, 1fr) calc(272px * var(--u));
+  }
+  .m-setup,
+  .m-orders,
+  .m-online {
     overflow: hidden;
     padding-bottom: 0;
   }
@@ -3737,7 +3701,8 @@ a.m-link {
   .m-bare {
     margin: calc(10px * var(--u)) 0 0 calc(14px * var(--u));
   }
-  .m-setup > .m-bar {
+  .m-setup > .m-bar,
+  .m-orders > .m-bar {
     gap: calc(8px * var(--u));
     margin: 0 calc(12px * var(--u)) 0 0;
   }
@@ -3775,33 +3740,31 @@ a.m-link {
     min-height: 44px;
   }
   .m-manual {
-    grid-template: "back tabs find" 52px "page page page" minmax(0, 1fr) / auto minmax(0, 1fr) auto;
-    gap: 0;
+    grid-template: "back index find" 44px "page page page" minmax(0, 1fr) / auto minmax(0, 1fr) auto;
   }
-  .m-manual > .m-bar,
-  .m-book {
+  .m-manual > .m-bar {
     display: contents;
   }
   .m-manual > .m-bar .bt {
     grid-area: back;
-    align-self: start;
     margin: 0 calc(12px * var(--u)) 0 var(--pad);
-  }
-  .m-tabs {
-    grid-area: tabs;
-    padding: 0;
   }
   .m-manual input {
     grid-area: find;
-    width: calc(150px * var(--u));
+    width: calc(172px * var(--u));
     min-height: 44px;
     margin: 0 var(--pad) 0 calc(12px * var(--u));
   }
-  .m-pagee {
-    grid-area: page;
+  .m-letter {
+    gap: calc(12px * var(--u));
+    width: min(100%, calc(680px * var(--u)));
+    padding: calc(18px * var(--u)) calc(28px * var(--u));
+  }
+  .m-credits .m-letter {
+    gap: calc(12px * var(--u));
   }
   .m-credits .m-logo {
-    max-width: calc(300px * var(--u));
+    max-width: calc(220px * var(--u));
   }
 }
 

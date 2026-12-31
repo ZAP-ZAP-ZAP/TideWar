@@ -68,6 +68,10 @@ const Menu = (() => {
   const bring = (b, block, smooth) =>
     b && b.scrollIntoView({ block, inline: "center", behavior: smooth && !calm() ? "smooth" : "auto" });
 
+  /** Hauptknopf auf dem Tisch wie „Commit“ im Spiel: Zeichen, Befehl, darunter worauf er sich bezieht. o: { s: Klang, on: nicht
+      der Hauptknopf, solange anderes wichtiger ist, x: weitere Attribute } */
+  const goTo = (k, i, t, to, o = {}) =>
+    `<button class="bt${o.on ? "" : " main"}" data-do="${k}" data-k="${k}" data-s="${o.s ?? "confirm"}"${o.x || ""}>${ic(i)}<b>${t}</b><span>${esc(to)}</span></button>`;
   /** Zurück-Knopf oben auf der Seite; t nennt das Ziel. */
   const upTo = (t, cls = "") => `<button class="bt ${cls}" data-do="back" data-k="back" data-s="">${ic("back") || "‹ "}${t}</button>`;
 
@@ -124,7 +128,11 @@ const Menu = (() => {
     el.innerHTML = page.html(arg);
     cur = { name, page, arg, el, solo: way > 0 && !old && SUB.includes(name) };
     root.append(el);
-    if (old) leave(old, way);
+    if (old) {
+      old.el.style.setProperty("--still", root.style.getPropertyValue("--still")); // Die gehende Seite behält ihren Tisch
+      leave(old, way);
+    }
+    cover();
     // Karte und Anzeigen dahinter sind weder mit Tab noch für Vorleseprogramme erreichbar
     for (const id of BEHIND) document.getElementById(id)?.toggleAttribute("inert", true);
     el.classList.add(way > 0 ? "m-in" : "m-in-back");
@@ -344,6 +352,8 @@ const Menu = (() => {
     // Quer über das Blatt soll niemand an einer Regel hängen bleiben, die der nächste Druck verstellt
     let b = dy ? row(l, a, dy) || (a.dataset.step && column(l, a, dy)) : nearest(l.filter((e) => !e.dataset.step), a, dx, 0);
     b = b || nearest(l, a, dx, dy);
+    // Wer ein Blatt zu Ende gelesen hat, kommt zum Hauptknopf, auch wenn der wie am Handy quer darüber steht
+    if (!b && dy > 0 && a.tabIndex == 0 && !a.dataset.do) b = l.find((e) => e.matches(".m-go .main"));
     if (!b) return;
     // In eine Auswahlgruppe hinein geht es zur getroffenen Wahl
     if (b.getAttribute("role") == "radio" && b.parentNode !== a.parentNode) b = l.find((e) => e.parentNode === b.parentNode && e.getAttribute("aria-checked") == "true") || b;
@@ -419,53 +429,97 @@ const Menu = (() => {
   /** Die Grafikkarte war kurz weg: Was derweil gezeichnet wurde, blieb leer. */
   function afresh() {
     for (const c of $$("canvas[data-ok]")) delete c.dataset.ok;
-    table.key = "";
+    table.size = table.next = "";
     hang();
   }
 
   // ---------- Kartentisch hinter den Blättern ----------
-  // Ein Standbild des 3D-Tischs, gerechnet, sobald die Darstellung so weit ist, und behalten, bis sich Fenster oder Güte ändern.
-  // Ohne 3D bleibt das gemalte Holz aus menu.css. Wer eine Seite darauf legen will, gibt ihr in menu.css „--wood: var(--still, …)“.
-  const table = { key: "", next: "", t: 0, url: "" };
-  /** Was auf dem Tisch liegt: nur neben den Blättern des Gefechtsaufbaus, also nur, wo er dreispaltig ist (menu.css). */
-  function things(w, h) {
-    if (w <= 1080 || w < h) return [];
-    const x = (px) => (px < 0 ? 1 + px / w : px / w),
-      y = (px) => (px < 0 ? 1 + px / h : px / h),
-      k = h / 900; // Die Gegenstände wachsen mit der Bildhöhe
-    return [
-      ...(h < 860 ? [] : [{ k: "compass", u: x(122 * k), v: y(-80 * k), a: 0.3 }]), // sonst reicht das Verzeichnis bis unten
-      { k: "pencil", u: x(-700 * k), v: y(32 * k), a: 0.04 },
-      { k: "dividers", u: x(-420 * k), v: y(36 * k), a: 0.08 },
-      { k: "books", u: x(-20 * k), v: y(-20 * k), a: 1.32 },
-    ];
-  }
-  /** Bestellt das Bild neu, wenn es nicht mehr passt. Ändert sich das Fenster gerade noch, wartet es, bis Ruhe ist. */
+  // Ein Standbild des 3D-Tischs je Seite, gerechnet, sobald die Darstellung so weit ist und jemand die Seite aufschlägt, und
+  // behalten, bis sich Fenster oder Güte ändern. Ohne 3D bleibt das gemalte Holz aus menu.css.
+  const table = { size: "", next: "", t: 0, busy: 0, pics: {}, old: [] };
+  // Was neben den Blättern liegt: [Gegenstand, Ort in Punkten bei 900 Bildhöhe, Drehung, nötige Höhe des Fensters].
+  // Negative Orte zählen von rechts und unten. Papier soll keinen Gegenstand verdecken: Es läge sonst wie ein Brett darauf.
+  const THINGS = {
+    campaign: [
+      ["lens", -140, -330, 2.3, 860],
+      ["mug", -100, -170, 0.9, 700],
+    ],
+    mission: [
+      ["pencil", -790, 32, 0.04],
+      ["dividers", -510, 34, 0.08],
+      ["books", -120, -250, 1.32, 860],
+    ],
+    setup: [
+      ["compass", 122, -80, 0.3, 860], // sonst reicht das Verzeichnis bis unten
+      ["pencil", -700, 32, 0.04],
+      ["dividers", -420, 36, 0.08],
+      ["books", -20, -20, 1.32],
+    ],
+    online: [
+      ["compass", 122, -80, 0.3],
+      ["pencil", -700, 32, 0.04],
+      ["books", -20, -20, 1.32],
+    ],
+    manual: [
+      ["compass", 110, -110, 0.3, 700],
+      ["pencil", -760, 32, 0.04],
+      ["books", -10, -60, 1.5],
+    ],
+    result: [
+      ["pencil", -330, -42, 0.05],
+      ["dividers", 150, -46, 0.06],
+    ],
+    credits: [
+      ["compass", 122, -100, 0.3],
+      ["dividers", -420, 60, 0.08],
+      ["books", -20, -20, 1.32],
+    ],
+  };
+  /** Anordnung der offenen Seite; neben schmalen Blättern ist kein Platz, dort bleibt der Tisch leer (menu.css). */
+  const spread = () => (innerWidth <= 1080 || innerWidth < innerHeight ? "" : $(".m-setup") ? "setup" : THINGS[cur.name] ? cur.name : "campaign");
+  const things = (n, w, h) =>
+    (THINGS[n] || [])
+      .filter(([, , , , min = 0]) => h >= min)
+      .map(([k, x, y, a]) => ({ k, u: (x < 0 ? 1 : 0) + (x * h) / 900 / w, v: (y < 0 ? 1 : 0) + y / 900, a }));
+  /** Bestellt das Bild der offenen Seite, wenn es noch fehlt. Ändert sich das Fenster gerade noch, wartet es, bis Ruhe ist. */
   function lay(dt) {
     const v = lib.view,
       w = innerWidth,
       h = innerHeight,
-      key = v && v.desk ? [w, h, typeof GL == "undefined" ? "" : GL.level].join() : "";
-    if (key == table.key) return;
-    if (key != table.next) return void ((table.next = key), (table.t = 0.25));
-    if ((table.t -= dt) > 0) return;
-    table.key = key;
-    if (!key) return cover("");
+      size = v && v.desk ? [w, h, typeof GL == "undefined" ? "" : GL.level].join() : "";
+    if (size != table.size) {
+      if (size != table.next) return void ((table.next = size), (table.t = 0.25));
+      if ((table.t -= dt) > 0) return;
+      table.size = size;
+      table.old.push(...Object.values(table.pics));
+      table.pics = {};
+      if (!size) cover();
+    }
+    const n = spread();
+    if (!size || table.busy || table.pics[n]) return;
+    table.busy = 1;
     const s = Math.min(devicePixelRatio || 1, 2, 1920 / w, 1920 / h);
-    v.desk(Math.round(w * s), Math.round(h * s), things(w, h)).then((c) => {
-      if (table.key != key) return;
-      if (!c) return void (table.key = table.next = ""); // noch nicht so weit: gleich noch einmal
-      c.toBlob((b) => b && table.key == key && cover(URL.createObjectURL(b)), "image/jpeg", 0.9);
-    });
+    v.desk(Math.round(w * s), Math.round(h * s), things(n, w, h))
+      .then((c) => c && new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.9)))
+      .then(async (b) => {
+        if (!b) return void (table.size = table.next = ""); // noch nicht so weit: gleich noch einmal
+        if (table.size != size) return;
+        const im = new Image();
+        im.src = URL.createObjectURL(b);
+        await im.decode().catch(() => {}); // sonst blitzt beim Wechsel der leere Grund auf
+        if (table.size != size) return URL.revokeObjectURL(im.src);
+        table.pics[n] = im;
+        cover();
+      })
+      .finally(() => (table.busy = 0));
   }
-  async function cover(url) {
-    const im = new Image(),
-      old = table.url;
-    im.src = url;
-    if (url) await im.decode().catch(() => {}); // sonst blitzt beim Wechsel der leere Grund auf
-    table.url = url;
-    url ? root.style.setProperty("--still", `url("${url}") 50% 50% / cover no-repeat`) : root.style.removeProperty("--still");
-    if (old) URL.revokeObjectURL(old);
+  /** Legt der offenen Seite ihr Bild unter; fehlt es noch, bleibt das vorige. */
+  function cover() {
+    const im = cur && table.pics[spread()];
+    if (im) root.style.setProperty("--still", `url("${im.src}") 50% 50% / cover no-repeat`);
+    else if (!table.size) root.style.removeProperty("--still");
+    else return;
+    for (const o of table.old.splice(0)) URL.revokeObjectURL(o.src);
   }
 
   // ---------- Seekarte der Kampagne ----------
@@ -1081,13 +1135,19 @@ const Menu = (() => {
       d = doneOf(m.id);
     if (st == "shut")
       return `<h2>Sealed</h2><p>These orders are opened when ${esc(lib.list[i - 1].n)} is done.</p>`;
-    const go = `<button class="bt${$(".m-kept") ? "" : " main"}" data-do="orders" data-k="orders" data-s="page">${d ? "Read the orders again" : "Open the orders"}</button>`,
-      film = `<button class="bt" data-do="film" data-k="film" data-s="page" aria-label="Film: watch the opening">${ic("play")}Film</button>`; // was vor der ersten Mission geschah
     return (
       `<p class="m-place">${esc(m.place)}${m.me == 2 ? ", for the Pact" : ""}</p><h2>${esc(m.n)}</h2><p class="m-lead">${esc(m.d)}</p>` +
       medals(m, d) +
-      `<p class="dim">${d ? `Done ${d.n == 1 ? "once" : d.n == 2 ? "twice" : word(d.n) + " times"}, best in ${pl(d.rounds, "round")}.` : `Against ${esc(who(m.co[2 - m.me]).n)}.`}</p>` +
-      `<div class="m-begin">${go}${i || !lib.film ? "" : film}</div>`
+      `<p class="dim">${d ? `Done ${d.n == 1 ? "once" : d.n == 2 ? "twice" : word(d.n) + " times"}, best in ${pl(d.rounds, "round")}.` : `Against ${esc(who(m.co[2 - m.me]).n)}.`}</p>`
+    );
+  }
+  /** Knöpfe zum Zettel: den Befehl öffnen, bei der ersten Mission auch den Film, der davor spielt. */
+  function begin(i) {
+    const m = lib.list[i];
+    if (camp.state(i) == "shut") return "";
+    return (
+      goTo("orders", "map", doneOf(m.id) ? "Read the orders again" : "Open the orders", m.n, { s: "page", on: $(".m-kept") }) +
+      (i || !lib.film ? "" : `<button class="bt m-film" data-do="film" data-k="film" data-s="page" aria-label="Film: watch the opening">${ic("play")}Film</button>`)
     );
   }
   const medals = (m, d, now) =>
@@ -1109,6 +1169,7 @@ const Menu = (() => {
     place();
     const s = $(".m-slip");
     s.innerHTML = slip(i);
+    fill(".m-go", begin(i));
     if (!quiet) s.classList.remove("m-fresh"), void s.offsetWidth, s.classList.add("m-fresh");
     look(!quiet);
   }
@@ -1160,7 +1221,7 @@ const Menu = (() => {
         `</svg><div class="m-pins">${pins}</div><svg class="m-zirkel" viewBox="0 0 ${Sea.W} ${Sea.H}" aria-hidden="true">${zirkel("shadow")}${zirkel("real")}</svg></div></div>` +
         `<div class="m-side"><header class="m-head${on ? " m-has" : ""}">${upTo("Title")}<h1>Campaign</h1>` +
         `<p>${n ? `${cap(word(n))} of ${word(l.length)} missions, ${got} of ${l.length * 3} medals.` : `${cap(word(l.length))} orders in sealed envelopes. Open the first.`}</p>${on}</header>` +
-        `<article class="m-slip sheet" aria-live="polite"></article></div></div>`
+        `<article class="m-slip sheet scroll" aria-live="polite"></article><footer class="m-go"></footer></div></div>`
       );
     },
     ready() {
@@ -1326,13 +1387,14 @@ const Menu = (() => {
       job = { m, S: Sim.create(M, opt), co: pick[0] || null, pick, lvl: m.lvl || 2, tide: 0 };
       const obj = ((opt.mis && opt.mis.obj) || []).filter((o) => o.st != "hidden");
       return (
-        `<div class="m-desk m-orders">${upTo("Chart", "m-up")}` +
-        `<article class="m-folder sheet"><section class="m-leaf scroll" tabindex="0" aria-label="Briefing"><header><h1>${esc(m.n)}</h1><p class="m-lead">${esc(m.place)}. ${esc(m.d)}</p></header>${talk(m.brief, m.me)}</section>` +
+        `<div class="m-desk m-orders"><header class="m-bar">${upTo("Chart")}<h1>Orders</h1></header>` +
+        `<article class="m-folder sheet"><section class="m-leaf scroll" tabindex="0" aria-label="Briefing"><header><h2 class="m-name">${esc(m.n)}</h2><p class="m-lead">${esc(m.place)}. ${esc(m.d)}</p></header>${talk(m.brief, m.me)}</section>` +
         `<section class="m-leaf scroll" tabindex="0" aria-label="Chart, objectives and medals">${plan()}<div class="m-water">${water()}</div>` +
         `<h2>Objectives</h2><ul class="m-tasks">${obj.map((o) => `<li>${esc(o.t)}${o.of > 1 ? ` <span class="dim">(${o.of})</span>` : ""}${o.main ? "" : ` <span class="dim">if you can</span>`}</li>`).join("")}</ul>` +
         (pick.length > 1 ? `<h2>Commander</h2><div class="m-picks">${choice()}</div>` : "") +
-        `<h2>Medals <span class="dim">kept from every attempt</span></h2>${medals(m, doneOf(m.id))}</section><div class="m-base"><div class="m-foe"><h2>Opponent</h2><div class="m-lvl">${levels(job.lvl)}</div></div>` +
-        `<footer><button class="bt main" data-do="start" data-k="start" data-s="confirm" data-first>Start the mission</button></footer></div></article></div>`
+        `<h2>Medals <span class="dim">kept from every attempt</span></h2>${medals(m, doneOf(m.id))}</section></article>` +
+        `<aside class="m-cast scroll"><div class="m-both">${both()}</div><div class="m-lvl">${levels(job.lvl)}</div></aside>` +
+        `<footer class="m-go">${goTo("start", "move", "Start the mission", m.n, { x: " data-first" })}</footer></div>`
       );
     },
     ready: () => PAGES.mission.resize(),
@@ -1354,6 +1416,7 @@ const Menu = (() => {
       co(b) {
         job.co = b.dataset.v;
         fill(".m-picks", choice());
+        fill(".m-both", both());
       },
       start() {
         const o = { lvl: job.lvl };
@@ -1361,6 +1424,12 @@ const Menu = (() => {
         spare("camp", () => lib.app.mission(job.m.id, o));
       },
     },
+  };
+  /** Wer gegen wen antritt. */
+  const both = () => {
+    const { m, co } = job,
+      k = (p) => (p == m.me && co) || [].concat(m.co[p - 1])[0];
+    return [m.me, 3 - m.me].map((p, i) => CO[k(p)] ? dossier(k(p), p, i ? "Opponent" : "You", `<span class="m-clip">${photo(k(p), i ? "grim" : "calm")}</span>`) : "").join("");
   };
   const water = () => (job.S.tide.on ? gauge(job.S, job.tide) : `<p class="dim">The sea stays where it is.</p>`),
     choice = () =>
@@ -1543,6 +1612,9 @@ const Menu = (() => {
   }
   // ---- Rechte Spalte: Seiten und Kommandeure ----
   const emblem = (p) => `<span class="m-emblem" data-f="${p}" aria-hidden="true">${(lib.art && lib.art.emblem && lib.art.emblem(p)) || ""}</span>`;
+  /** Personalblatt von k auf Seite p: Foto unter der Klammer, wer das ist und was er kann; more steht darunter. */
+  const dossier = (k, p, t, pic, more = "", cls = "") =>
+    `<article class="m-co sheet${cls}">${pic}<div><p class="m-side-of">${emblem(p)}${t}, ${FACTION[p].n}</p><h3>${esc(CO[k].n)}</h3><p>${esc(CO[k].pd)}</p></div>${more}</article>`;
   const ROLE = { M: "when you move", A: "when you strike", "*": "any round" };
   function officer(i, big) {
     const k = G.co[i],
@@ -1550,13 +1622,15 @@ const Menu = (() => {
       p = i + 1,
       mine = G.mode == "hot" || p == G.me,
       t = G.mode == "hot" ? `Player ${p}` : mine ? "You" : G.mode == "net" ? "Your friend" : "Opponent";
-    return (
-      `<article class="m-co sheet${big ? " big" : ""}"><button class="m-swap" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}. Choose another commander">${photo(k, mine ? "calm" : "grim")}</button>` +
-      `<div><p class="m-side-of">${emblem(p)}${t}, ${FACTION[p].n}</p><h3>${esc(c.n)}</h3><p>${esc(c.pd)}</p></div>` +
+    return dossier(
+      k,
+      p,
+      t,
+      `<button class="m-swap m-clip" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}. Choose another commander">${photo(k, mine ? "calm" : "grim")}</button>`,
       (G.mode == "ai" && !mine ? `<p class="m-way">${esc(c.way)}</p>` : "") +
-      (G.mode == "hot" ? hand(p) : "") +
-      (big ? `<ul class="m-powers">${c.pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)}</span></li>`).join("")}</ul>` : "") +
-      `</article>`
+        (G.mode == "hot" ? hand(p) : "") +
+        (big ? `<ul class="m-powers">${c.pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)}</span></li>`).join("")}</ul>` : ""),
+      big ? " big" : "",
     );
   }
   const kbd = (l) => l.map((k) => lib.split.kbd(k)).join("");
@@ -1588,7 +1662,7 @@ const Menu = (() => {
       `<div class="m-index scroll" role="radiogroup" aria-label="Charts">${index()}</div>` +
       `<article class="m-table sheet scroll"><div class="m-view">${plan("big")}<div class="m-water">${levelBar()}</div></div><div class="m-about">${about()}</div>` +
       `<div class="m-terms m-rules">${terms()}</div><div class="m-hint">${hint()}</div></article>` +
-      `<aside class="m-cast scroll">${sides()}</aside><footer class="m-go"><button class="bt${on ? "" : " main"}" data-do="start" data-k="start" data-s="confirm" data-first>${ic("move")}<b>${GO[G.mode]}</b><span>${esc(board.n)}</span></button></footer></div>`
+      `<aside class="m-cast scroll">${sides()}</aside><footer class="m-go">${goTo("start", "move", GO[G.mode], board.n, { on, x: " data-first" })}</footer></div>`
     );
   }
   /** Wasserstand der Vorschau und Tidentafel der Karte. */
@@ -1802,7 +1876,11 @@ const Menu = (() => {
     return (
       `<div class="m-desk m-online"><header class="m-bar">${upTo("Title")}<h1>Online</h1></header>` +
       // Laufende Partien zuerst: Ihretwegen kommt man meistens, und auf dem Handy läge die Liste sonst unter dem Rand
-      `<article class="m-folder sheet"><section class="m-leaf m-running">${running()}</section><section class="m-leaf"><h2>Invite someone</h2>` +
+      `<article class="m-folder sheet scroll"><section class="m-leaf m-running">${running()}</section>` +
+      `<section class="m-leaf"><h2>Open a message</h2><label for="m-in">Paste all of it: an invitation, or orders for a game in progress.</label>` +
+      `<textarea id="m-in" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" data-k="in">${esc(post.text || "")}</textarea><div class="m-got" aria-live="polite">${got()}</div>` +
+      (l.some((x) => x.id == "direct" && x.ok) ? `<button class="bt" data-do="direct" data-k="direct" data-s="confirm">Join the open direct game</button>` : "") +
+      `</section></article><aside class="m-cast scroll"><h2>Invite someone</h2>` +
       (l.length
         ? `<div class="m-ways" role="radiogroup" aria-label="How orders travel">${l
             .map(
@@ -1811,11 +1889,8 @@ const Menu = (() => {
             )
             .join("")}</div>`
         : `<p>This copy of the game cannot reach other people yet.</p>`) +
-      `<button class="bt main" data-do="setup" data-k="setup" data-s="page"${k.id ? "" : " disabled"}${post.got ? "" : " data-first"}>Set up a game</button></section>` +
-      `<section class="m-leaf"><h2>Open a message</h2><label for="m-in">Paste all of it: an invitation, or orders for a game in progress.</label>` +
-      `<textarea id="m-in" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" data-k="in">${esc(post.text || "")}</textarea><div class="m-got" aria-live="polite">${got()}</div>` +
-      (l.some((x) => x.id == "direct" && x.ok) ? `<button class="bt" data-do="direct" data-k="direct" data-s="confirm">Join the open direct game</button>` : "") +
-      `</section></article></div>`
+      // Messing trägt, was gerade ansteht: Läuft schon etwas oder liegt eine Nachricht da, ist das nicht die nächste Einladung
+      `</aside><footer class="m-go">${goTo("setup", "map", "Set up a game", k.n || "", { s: "page", on: post.got || nets().length, x: (k.id ? "" : " disabled") + (post.got ? "" : " data-first") })}</footer></div>`
     );
   }
   function got() {
@@ -1852,11 +1927,11 @@ const Menu = (() => {
   }
   /** Einladung, die jemand über ihren Link geöffnet hat: erst ansehen, dann annehmen. */
   const guest = () =>
-    `<div class="m-desk m-online"><header class="m-bar">${upTo("Online")}<h1>You are invited</h1></header>` +
+    `<div class="m-desk m-mail"><header class="m-bar">${upTo("Online")}<h1>You are invited</h1></header>` +
     `<article class="m-letter sheet"><div class="m-got">${got()}</div>` +
     `<div class="m-row"><button class="bt main" data-do="accept" data-k="accept" data-s="stamp" data-first>Accept and start</button><button class="bt" data-do="back" data-k="no" data-s="">Not now</button></div></article></div>`;
   const letter = () =>
-    `<div class="m-desk m-online"><header class="m-bar">${upTo("Back")}<h1>Invitation</h1></header>` +
+    `<div class="m-desk m-mail"><header class="m-bar">${upTo("Back")}<h1>Invitation</h1></header>` +
     `<article class="m-letter sheet"><h2>${esc(board.n)} is ready.</h2>` +
     (post.kind == "direct"
       ? `<p class="m-lead">The game is open. Ask your friend to choose Online and join the direct game.</p>`
@@ -1884,6 +1959,7 @@ const Menu = (() => {
     cur.el.innerHTML = html;
     const d = cur.el.firstChild;
     d.classList.add(way > 0 ? "m-in" : "m-in-back");
+    cover();
     ready();
     aim();
   }
@@ -1900,6 +1976,7 @@ const Menu = (() => {
         post.got = { err: x.message };
       }
     fill(".m-got", got());
+    $("[data-k=setup]")?.classList.toggle("main", !post.got && !nets().length);
     preview();
   }
   function preview() {
@@ -1958,6 +2035,7 @@ const Menu = (() => {
       kind(b) {
         post.kind = b.dataset.v;
         $$(".m-ways [role=radio]").forEach((x) => check(x, x === b));
+        $(".m-go .bt > span:last-child").textContent = ways().find((x) => x.id == post.kind).n;
       },
       setup() {
         post.step = "setup";
@@ -2362,8 +2440,8 @@ const Menu = (() => {
       return (
         `<div class="m-desk m-manual"><header class="m-bar">${upTo("Back")}<h1>Field manual</h1>` +
         `<input type="search" id="m-find" placeholder="Search the manual" aria-label="Search the manual" autocomplete="off" spellcheck="false" data-k="find"></header>` +
-        `<div class="m-book"><nav class="m-tabs" role="tablist" aria-label="Chapters" aria-orientation="vertical">${BOOK.map(([k, n]) => `<button role="tab" id="t-${k}" aria-controls="b-${k}" data-do="tab" data-v="${k}" data-k="tab-${k}" data-s="page">${n}</button>`).join("")}</nav>` +
-        `<article class="m-pagee sheet scroll" tabindex="0" aria-label="Chapter">${BOOK.map(([k, n]) => `<section role="tabpanel" id="b-${k}" aria-labelledby="t-${k}" class="m-chapter"></section>`).join("")}<p class="m-none" hidden></p></article></div></div>`
+        `<nav class="m-index m-tabs scroll" role="tablist" aria-label="Chapters" aria-orientation="vertical">${BOOK.map(([k, n]) => `<button role="tab" id="t-${k}" aria-controls="b-${k}" data-do="tab" data-v="${k}" data-k="tab-${k}" data-s="page"><b>${n}</b></button>`).join("")}</nav>` +
+        `<article class="m-pagee sheet scroll" tabindex="0" aria-label="Chapter">${BOOK.map(([k, n]) => `<section role="tabpanel" id="b-${k}" aria-labelledby="t-${k}" class="m-chapter"></section>`).join("")}<p class="m-none" hidden></p></article></div>`
       );
     },
     ready(arg) {
@@ -2654,12 +2732,11 @@ const Menu = (() => {
     label: "Credits",
     up: "title",
     html: () =>
-      `<div class="m-desk m-credits"><article class="m-letter sheet"><div class="m-logo" aria-hidden="true">${logo()}</div><h1>Credits</h1>` +
+      `<div class="m-desk m-credits"><header class="m-bar">${upTo("Back")}<h1>Credits</h1></header><article class="m-letter sheet"><div class="m-logo" aria-hidden="true">${logo()}</div>` +
       `<dl><div><dt>The original game</dt><dd>KerFro</dd></div><div><dt>This edition</dt><dd>made with Claude</dd></div></dl>` +
       `<p>Every ship, coastline, portrait, sound and note of music is computed while you play. There is not a single picture or sound file in the box.</p>` +
       `<p>No sailors were harmed. A number of trucks were.</p>` +
-      `<p><a class="m-link" href="stats.html" target="_blank" rel="noopener">How often it has been played</a></p>` +
-      `<button class="bt main" data-do="back" data-s="" data-first>Back</button></article></div>`,
+      `<p><a class="m-link" href="stats.html" target="_blank" rel="noopener">How often it has been played</a></p></article></div>`,
     on: { back: () => back() },
   };
 

@@ -87,7 +87,7 @@ try {
   for (const [i, m] of LIST.entries()) {
     if (i < from) continue;
     await page("mission");
-    if (!(await P.text(".m-page h1")).includes(m.n)) note(`${m.id}: Einsatzbefehl zeigt „${await P.text(".m-page h1")}“`);
+    if (!(await P.text(".m-page .m-name")).includes(m.n)) note(`${m.id}: Einsatzbefehl zeigt „${await P.text(".m-page .m-name")}“`);
     await sleep(400);
     await shot(m.id + "-befehl");
     let r;

@@ -131,7 +131,12 @@ const Table = (() => {
       ao *= 1. - .5 * smoothstep(0., 1.5, high(p, 4.));
 #endif
       vec3 col = al * light(vP, vec3(0., 1., 0.), ao);
-      col += room(vP, reflect(-v, n), .3) * (.035 + .965 * pow(1. - max(dot(n, v), 0.), 5.)) * (1. - pa) * ao;
+#ifdef STILL
+      const float ro = 1.; // blank poliert stünde die Lampe als heller Fleck auf dem freien Holz
+#else
+      const float ro = .3;
+#endif
+      col += room(vP, reflect(-v, n), ro) * (.035 + .965 * pow(1. - max(dot(n, v), 0.), 5.)) * (1. - pa) * ao;
       o = vec4(seat(col, vP), 1.);
     }`;
 

@@ -315,6 +315,28 @@ describe("Menüs", { concurrency: 2 }, () => {
         await P.resize(1280, 800);
         await P.eval("Menu.open('title'); 0");
       });
+      await t.test("Jede Seite hat ihren eigenen 3D-Tisch, und zurück auf ihr liegt wieder derselbe", async () => {
+        const url = () => P.eval(`document.querySelector("#menu").style.getPropertyValue("--still")`),
+          seen = {},
+          see = async (p, ...a) => {
+            const was = await url();
+            await P.eval(`Menu.open(${JSON.stringify(p)}, ${JSON.stringify(a[0] ?? null)}); 0`);
+            // Ein neues Bild braucht einen Augenblick; bis dahin liegt das vorige da
+            if (!seen[p]) await P.waitFor(`document.querySelector("#menu").style.getPropertyValue("--still") != ${JSON.stringify(was)}`, 15000);
+            return url();
+          };
+        await P.eval("Menu.open('title'); 0");
+        await P.resize(1282, 800); // ein neues Fenster, alle Bilder entstehen neu
+        for (const [p, a] of [["skirmish"], ["campaign"], ["mission", "light"], ["online"], ["manual", "basics"], ["credits"]]) {
+          seen[p] = await see(p, a);
+          assert.match(await P.eval(`getComputedStyle(document.querySelector("${LIVE}.m-desk")).backgroundImage`), /blob:/, p);
+        }
+        assert.equal(new Set(Object.values(seen)).size, 6, "sechs verschiedene Tische");
+        assert.equal(await see("campaign"), seen.campaign);
+        assert.equal(await see("hotseat"), seen.skirmish, "Zweispieler liegt auf dem Tisch des Gefechts");
+        await P.resize(1280, 800);
+        await P.eval("Menu.open('title'); 0");
+      });
       await t.test("vom Titel bis zum Spielstart nur mit der Tastatur", async () => {
         await P.eval(`document.querySelector("${LIVE}[data-k=skirmish]").focus(); 0`);
         await P.key("Enter");
@@ -391,7 +413,7 @@ describe("Menüs", { concurrency: 2 }, () => {
       await t.test("Kampagne: Mission starten bis zur Auswertung mit Orden", async () => {
         await go("[data-do=go][data-k=campaign]");
         await at("campaign");
-        await go(".m-slip .bt.main");
+        await go(".m-go [data-k=orders]");
         await at("mission");
         await P.key("Enter");
         await P.waitFor("Game.mode == 'camp' && !Menu.page", 8000);
@@ -629,7 +651,7 @@ describe("Menüs", { concurrency: 2 }, () => {
         }
         assert.ok(y >= max - 1, `unten angekommen: ${y} von ${max}`);
         await P.key("ArrowDown");
-        assert.equal((await at())[0], false, "danach geht der Fokus weiter");
+        assert.equal(await P.eval("document.activeElement.dataset.k"), "start", "danach geht es weiter zum Startknopf");
         await size(1280, 800);
       });
       await t.test("Gefecht: Beim allerersten Mal liegt die kleinste Karte auf dem Tisch, danach die letzte Wahl", async () => {
@@ -679,6 +701,28 @@ describe("Menüs", { concurrency: 2 }, () => {
         assert.deepEqual(await go(), ["Start", "Green Valley"]);
         assert.equal(await P.eval(`document.querySelector("#menu").style.getPropertyValue("--still")`), "");
         assert.match(await P.eval(`getComputedStyle(document.querySelector("${LIVE}.m-setup")).backgroundImage`), /data:image\/svg/);
+      });
+      await t.test("Kampagne, Mission, Online, Handbuch, Abspann: Papier auf Holz, und der Hauptknopf sagt, worauf er sich bezieht", async () => {
+        const go = () => P.eval(`[...document.querySelectorAll('${LIVE}.m-go .bt:first-child > :is(b, span)')].map((e) => e.textContent).filter(Boolean)`),
+          looks = {
+            campaign: ["Open the orders", "Low Light"],
+            mission: ["Start the mission", "Low Light"],
+            online: ["Set up a game", "By letter"],
+            manual: [],
+            credits: [],
+          };
+        for (const [w, h] of [[1280, 800], [390, 844]]) {
+          await size(w, h);
+          for (const p in looks) {
+            await P.eval(`Lab.prof("fresh"); 0`);
+            await show(p);
+            const [desk, sheets] = await P.eval(`(() => { const im = (e) => getComputedStyle(e).backgroundImage; return [im(document.querySelector("${LIVE}.m-desk")), [...document.querySelectorAll("${LIVE}.sheet")].map(im)] })()`);
+            assert.match(desk, /data:image\/svg/, p + ": Holz");
+            assert.ok(sheets.length && sheets.every((s) => /data:image\/svg/.test(s)), p + ": gebrauchtes Papier");
+            assert.deepEqual(await go(), looks[p], `${p} ${w}×${h}`);
+          }
+        }
+        await size(1280, 800);
       });
       await t.test("Gefecht: Auf breiten Schirmen rückt beim Umstellen nichts unter dem Zeiger weg", async () => {
         const bad = [];
