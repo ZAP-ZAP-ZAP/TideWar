@@ -2213,7 +2213,7 @@ const Terrain = (() => {
     V = null, // Anzeigestand
     look = null,
     tiles = [], // Kacheln des Bodens
-    skirt = [], // Kacheln der Küste davor, nur bei offener See gezeichnet
+    skirt = [], // am Tisch die Böschung, bei offener See die Küste
     T = {}, // Texturen
     level = 0,
     flow = { a: 0, b: 0, t: 1, T: 1 }, // Pegelwechsel: von, nach, Zeit, Dauer
@@ -2859,10 +2859,9 @@ const Terrain = (() => {
     shade.fill(tiles.filter((k) => k.hi > 0.3 && see(k, 5, 0)));
     refine(tiles, cam && cam.eye, px * 1.1);
     land.fill(tiles.filter((k) => see(k, 0, -9)));
-    if (open > 0.002) {
-      follow(skirt, tiles);
-      shore.fill(skirt.filter((f) => f.k.hi > -0.3 && see(f.k, 1.7, -0.5)));
-    }
+    follow(skirt, tiles);
+    // Auf dem Tisch fällt auch der Meeresrand zur Seekarte ab (1,6 × 2,8 breit).
+    shore.fill(skirt.filter((f) => open <= 0.002 ? see(f.k, 4.7, -2.5) : f.k.hi > -0.3 && see(f.k, 1.7, -0.5)));
     choppy(tiles, cam && cam.eye);
     wave.fill(tiles.filter((k) => k.lo < 0.3 && see(k, 0, level)), true);
     Sea.frame(dt, env);
@@ -2928,7 +2927,7 @@ const Terrain = (() => {
       P.ground.use().set(common());
       land.draw();
       if (open > 0.002) shore.draw();
-      if (open < 0.999) {
+      if (open > 0.002 && open < 0.999) {
         P.cut.use().set(common());
         cuts.draw();
       }
@@ -2940,7 +2939,8 @@ const Terrain = (() => {
         GL.gl.drawArrays(GL.gl.TRIANGLES, 0, 3);
         GL.gl.enable(GL.gl.CULL_FACE);
       }
-      Table.solid(common().uO);
+      const desk = common();
+      Table.solid(desk.uO, open <= 0.002 ? shore : null, desk);
       P.flora.use().set({ uL: look.leaf });
       drawKits(P.flora);
       Flora.draw({ uL: MOSS[R.biome] || MOSS.desert });
@@ -2962,7 +2962,7 @@ const Terrain = (() => {
         gl.enable(gl.CULL_FACE);
       }
       gl.disable(gl.POLYGON_OFFSET_FILL);
-      if (open > 0.5) return;
+      if (open <= 0.002 || open > 0.5) return;
       P.side.use().set(common());
       sides.draw();
     },

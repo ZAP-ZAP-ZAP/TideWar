@@ -12,6 +12,7 @@ const Tags = (() => {
     foe: { fill: "#ffb347", a: 0.2, edge: "#ffc976" },
     aim: { fill: "#ffcf4a", a: 0.42, edge: "#fff0b0" },
     site: { fill: "#d8a54a", a: 0.4, edge: "#ffe2a0" },
+    shoals: { fill: "#f6e8ac", a: 0.19, edge: "#fff1bd", dash: 1 },
     zone1: { fill: "#ffd36b", a: 0.1, edge: "#ffd98a", dash: 1 },
     zone2: { fill: "#ff8d73", a: 0.12, edge: "#ffb7a5", dash: 1 },
     danger1: { fill: "#e2523a", a: 0.13 },

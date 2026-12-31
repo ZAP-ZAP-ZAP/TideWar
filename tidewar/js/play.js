@@ -32,6 +32,7 @@ const Game = (() => {
     sel: null, // siehe select()
     hov: null, // { c, r }
     danger: false, // Gefahrenkarte an
+    shoals: false, // Watt und Strand im Plan hervorheben
     rate: 1, // Abspieltempo aus den Einstellungen
     rush: 0, // 1 = diesen Takt, 2 = alles vorspulen
     tempo: 1, // Eile dieser Runde, siehe tempo()
@@ -101,6 +102,7 @@ const Game = (() => {
       sel: null,
       hov: null,
       danger: false,
+      shoals: false,
       rush: 0,
       log: o.log ? o.log.map((x) => x) : [],
       info: about(o),
@@ -989,7 +991,7 @@ const Game = (() => {
   };
   /**
    * Was die Darstellung über der Karte zeigt:
-   *   areas: [{ kind, hex: [Index] }]  kind: go board hit range foe unload aim site zone1 zone2 danger1…3
+   *   areas: [{ kind, hex: [Index] }]  kind: go board hit range foe unload aim site zone1 zone2 shoals danger1…3
    *   lines: [{ kind: move|board|attack|unload, id, path: [[c, r]…], sel }]
    *   ghosts: [{ k, p, c, r, c2, r2, f, id }]  voraussichtliche Plätze und Bauaufträge
    *   sel, hov: { c, r } · hovKind: 0 neutral 1 erlaubt 2 Angriff 3 gesperrt
@@ -1044,6 +1046,13 @@ const Game = (() => {
       if (s && s.c != null) o.sel = { c: s.c, r: s.r };
       if (laid()) lay();
       return o;
+    }
+    if (X.shoals) {
+      const tiles = [];
+      V.G.forEach((t, i) => {
+        if (X.shoals == "beaches" ? t.t == "b" : t.fl) tiles.push(i);
+      });
+      add("shoals", tiles);
     }
     if (X.danger) {
       const N = threat();

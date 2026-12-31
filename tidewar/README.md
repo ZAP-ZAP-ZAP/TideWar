@@ -34,6 +34,11 @@ aus Kommandopunkten Befehle, die ein Gefecht drehen können. Gewonnen hat, wer d
 - Fünf Landschaften, Wetter, Tag und Nacht, Ruinen, Nachschubkisten und etwas, das unter der Bucht wohnt
 
 ## Bedienung
+Auf der **Kartenrolle** oben markiert der rote Punkt den aktuellen Wasserstand. In den unterstrichenen Runden
+ziehst du. Bei *Flats dry* kannst du das Watt überqueren, bei *Beach flooded* verschwindet der Strand.
+Klicke auf die Kurve, um die Gezeitentabelle zu öffnen. Auf großen Bildschirmen markiert *Show flats* das Watt
+und *Show beaches* die überflutbaren Strände. Bei Mittelwasser bestimmt der nächste Wechsel, welche Taste erscheint. Am gestrichelten Rand des 3D-Modells endet das Spielfeld.
+
 Maus, Finger, Tastatur und Gamepad. Alle Tasten stehen im Spiel unter *Manual → Controls*, die wichtigsten:
 
 | Taste | Wirkung |

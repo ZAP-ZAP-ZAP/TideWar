@@ -392,18 +392,8 @@
   stroke-width: 1.4;
 }
 .h-beat.h-now {
-  stroke: var(--ink);
+  stroke: var(--paper);
   stroke-width: 1.9;
-}
-.h-foot {
-  fill: var(--brass);
-}
-.h-cur {
-  fill: rgba(216, 165, 74, 0.13);
-  stroke: var(--brass);
-}
-.h-ptr {
-  fill: var(--brass);
 }
 .h-wxm,
 .h-flag {
@@ -438,10 +428,6 @@
   color: var(--paper);
   font-size: calc(16 * var(--x));
 }
-#hud[data-gauge="s"] .h-read .dim {
-  display: none;
-}
-
 /* ---- Kasse ---- */
 .h-purse {
   right: calc(var(--sr) + var(--m));
@@ -2013,7 +1999,7 @@ div.h-full {
   border-top: 1px solid var(--line);
   z-index: 1;
 }
-#hud[data-lay="tall"] :is(.h-duel, .h-tide, .h-purse, .h-co) {
+#hud[data-lay="tall"] :is(.h-duel, .h-purse, .h-co) {
   border: 0;
   box-shadow: none;
   background: none;
@@ -2929,4 +2915,213 @@ div.h-full {
 .h-seat .h-cursor {
   background-color: rgba(216, 165, 74, 0.24);
   box-shadow: inset 0 0 0 calc(2 * var(--x)) var(--brass);
+}
+
+/* Kartenrolle. Das Papier teilt die Körnung mit den Menüblättern. Beschläge und
+   Klammern sind reine Dekoration und nehmen der Karte keine Eingabefläche. */
+#hud {
+  --ivory: var(--grain), linear-gradient(104deg,#d9c79e,#f9efd6 14%,#efe2c4 76%,#dbc59b) #efe2c4;
+  --lift: 0 3px 4px #150d0880, 0 8px 17px #150d085e, inset 0 1px #fff9;
+  --navy: var(--grain), linear-gradient(152deg,#334b5d,#112a3b 80%) #173345;
+}
+#hud :is(.h-tide,.h-goals,.h-race,.h-map),
+#hud[data-lay="wide"] :is(.h-duel,.h-purse) {
+  --dim: #434538;
+  --hair: #53391352;
+  background: var(--ivory);
+  color: #142835;
+  border-color: #b6a37b;
+  box-shadow: var(--lift);
+}
+#hud .h-tide :is(.h-shoals,button.h-curve), .h-powers {
+  background: transparent;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+#hud .h-tide :focus-visible, #hud .h-powers:focus-visible { outline: 2px solid #045d86; outline-offset: -2px }
+.h-tide button.h-curve { width: 100% }
+#hud[data-lay="wide"] .h-tide {
+  top: calc(var(--st) + 7 * var(--x));
+  border: 0;
+  padding: calc(3 * var(--x)) calc(17 * var(--x)) calc(6 * var(--x));
+}
+#hud[data-lay="wide"] .h-tide::before,
+#hud[data-lay="wide"] .h-tide::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: calc(-4 * var(--x)) auto calc(-4 * var(--x)) 0;
+  width: calc(14 * var(--x));
+  height: auto;
+  border: 1px solid #453018;
+  border-radius: 2px;
+  --cap: linear-gradient(90deg,#654827,#ffe49d 36%,#be8644 62%,#614221);
+  background: var(--cap) top/100% 14% no-repeat,var(--cap) bottom/100% 14% no-repeat,
+    linear-gradient(90deg,#382717,#bf945b 33%,#653d25 72%,#362116);
+  box-shadow: 1px 2px 6px #160e0a99;
+}
+#hud[data-lay="wide"] .h-tide::after { left: auto; right: 0 }
+.h-tide .h-read {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(23 * var(--x));
+  padding: 0 calc(5 * var(--x));
+  gap: calc(3 * var(--x));
+}
+.h-read > * { display: flex; align-items: center; gap: .3em }
+.h-tide .h-read .ic { margin: 0 }
+.h-tide .h-read > b, .h-shoals[aria-pressed=true] { color: #095773 }
+.h-shoals:is(:hover,[aria-pressed=true]) { text-decoration: underline; text-underline-offset: .15em }
+.h-tide.h-narrow .h-read { font-size: calc(12 * var(--x)); padding: 0 }
+.h-tide.h-narrow .h-read > span:first-child b { display: none }
+.h-tide .h-curve text { fill:#122f38; font-weight:600 }
+.h-tide .h-curve .h-water-label { font-size:10.5px; text-anchor:middle; paint-order:stroke; stroke:#fff8df55; stroke-width:1.5px }
+.h-tide .h-curve .h-rdn { font-size:13px }
+.h-tide .h-sky { fill:#fff6dd }
+.h-tide .h-flats { fill:#c6ce91 }
+.h-tide .h-night { opacity:.19 }
+.h-tide .h-over { fill:#99c4ca }
+.h-tide .h-line { stroke:#174a58; stroke-width:2 }
+.h-tide .h-forced { stroke:#aa520a; stroke-width:3 }
+.h-tide :is(.h-grid,.h-base,.h-datum) { stroke:#233b4252; stroke-width:.8 }
+.h-tide .h-end, .h-turn { stroke:#135477; stroke-width:2 }
+.h-tide :is(.h-moon,.h-wxm,.h-flag) { color:var(--ink) }
+.h-needle { stroke:#a03425; stroke-width:1.15; opacity:.76 }
+.h-dot { fill:#993424; stroke:#fff3d4; stroke-width:1 }
+#hud:not([data-lay="wide"]) .h-tide .h-curve .h-rdn { font-size:11px }
+#hud[data-lay="wide"] .h-purse .bt {
+  background:var(--navy);
+  color:var(--paper);
+  border:1px solid #172e36;
+  box-shadow:inset 0 1px #fff4,0 2px 3px #24130461;
+}
+#hud[data-lay="wide"] .h-do b, #hud[data-lay="wide"] .h-sign { color:var(--ink) }
+#hud :is(.h-goalhead,.h-rival,.h-powers):hover { background-color:#8651161c }
+.h-goals .h-g-done { color:#1b5834 }
+.h-goals .h-g-fail { color:#8f301f }
+.h-track, .h-rival .h-cp0 { background-color:#17232a32; fill:#17232a32 }
+.h-tools, .h-co, .h-dos, .h-panel { background:var(--navy); box-shadow: var(--lift) }
+.h-commit.main {
+  background: var(--grain),linear-gradient(#ffe49b,#efbf6c 15%,#d89b42 90%,#ab6a29) #e8ad58;
+  border:1px solid #68421c;
+  box-shadow: inset 0 1px #fffa,0 3px 6px #10090594;
+}
+.h-commit.main > .ic { order:1; margin-left:auto }
+.h-round,.h-powers { display:none }
+
+/* Auf dem großen Tisch zwei Zeilen für die Rollen, darunter der Zielzettel. */
+#hud.h-brief .h-duel {
+  display:grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: 1fr auto;
+  width:calc(274 * var(--x));
+  height:calc(106 * var(--x));
+  padding:0 calc(10 * var(--x)) 0 calc(15 * var(--x));
+  top:calc(var(--st) + 15 * var(--x));
+  transform:rotate(-.85deg);
+}
+.h-brief .h-round {
+  display:block;
+  font-size:calc(12 * var(--x));
+  color:#19506a;
+  text-transform:uppercase;
+  letter-spacing:.09em;
+}
+.h-brief .h-own { grid-column:1/-1; background:none; padding:0; gap:calc(10 * var(--x)) }
+.h-brief .h-own .h-emb {
+  width:calc(63 * var(--x));
+  height:calc(51 * var(--x));
+  padding:calc(7 * var(--x)) calc(15 * var(--x)) calc(7 * var(--x)) calc(8 * var(--x));
+  background: var(--grain), #165477;
+  margin-left:calc(-20 * var(--x));
+  clip-path:polygon(0 0,100% 0,92% 50%,100% 100%,0 100%);
+}
+.h-brief .h-own.h-b2 .h-emb { background-color:var(--q2) }
+.h-brief .h-own .h-do,.h-brief .h-own .h-do b { font-size:calc(21 * var(--x)); color:var(--ink) }
+.h-brief .h-own .h-sign { order:2; margin-left:auto; margin-right:calc(12 * var(--x)) }
+.h-brief .h-do b { display:inline }
+.h-brief .h-half + .h-half {
+  border:0;
+  border-top:1px solid var(--hair);
+  padding:0 calc(6 * var(--x)) 0 0;
+}
+.h-brief .h-half:not(.h-own) .h-sign { display:none }
+.h-brief .h-half:not(.h-own) .h-emb { width:1.45em; height:1.45em }
+.h-brief .h-rival { padding:0 0 0 .45em; min-height:calc(40 * var(--x)); border-top:1px solid var(--hair) }
+.h-brief .h-rival .h-ruler { display:none }
+.h-brief .h-rival .h-face { width:calc(30 * var(--x)); height:calc(34 * var(--x)); align-self:center; border:1px solid #6f6754 }
+.h-brief .h-rival .h-who { font-size:calc(14 * var(--x)) }
+.h-brief .h-rival .dim { font-size:calc(12 * var(--x)) }
+.h-brief .h-side { top:calc(var(--st) + 125 * var(--x)); left:calc(var(--sl) + 20 * var(--x)); width:calc(255 * var(--x)) }
+.h-brief .h-goals { width:100%; transform:rotate(.8deg) }
+.h-brief .h-goalhead { font-size:calc(16 * var(--x)) }
+#hud.h-brief .h-read .h-rd { display:none }
+.h-brief .h-read > b { order:0 }
+.h-brief .h-map { padding-top:calc(26 * var(--x)); height:calc(128 * var(--x)) }
+.h-brief .h-map svg { top:calc(26 * var(--x)); height:calc(100% - 31 * var(--x)) }
+.h-brief .h-map::before {
+  position:absolute;
+  content:attr(data-title);
+  top:.25em;
+  left:.6em;
+  right:2em;
+  text-transform:uppercase;
+  font-size:calc(13 * var(--x));
+  letter-spacing:.09em;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.h-brief .h-map canvas { outline:2px solid #253844 }
+.h-brief .h-duel::after,.h-brief .h-map::after,.h-brief .h-co::after {
+  content:"";
+  position:absolute;
+  top:calc(-7 * var(--x));
+  right:calc(14 * var(--x));
+  width:calc(10 * var(--x));
+  height:calc(29 * var(--x));
+  border:2px solid #78694f;
+  border-radius:8px;
+  transform:rotate(8deg);
+  box-shadow:0 0 1px #fffa,inset 1px 1px 1px #fffd,1px 2px 2px #1c120d80;
+  pointer-events:none;
+}
+.h-brief .h-co::after { left:calc(18 * var(--x)); transform:rotate(-10deg) }
+.h-brief .h-co::before { display:none }
+.h-brief .h-folded .h-cname .num { font-variant-numeric:tabular-nums }
+.h-brief .h-co { outline:1px dashed #c9c4a878; outline-offset:calc(-5 * var(--x)); align-items:center }
+.h-brief .h-co > .h-face {
+  margin:calc(8 * var(--x)) 0 calc(8 * var(--x)) calc(9 * var(--x));
+  width:calc(74 * var(--x));
+  border:calc(5 * var(--x)) solid #f7eaca;
+  transform:rotate(-3deg);
+  box-shadow:0 2px 5px #0f1414aa;
+}
+.h-brief .h-folded > .h-face { height:calc(79 * var(--x)) }
+.h-brief .h-folded .h-cmain {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  width:calc(181 * var(--x));
+  background:var(--ivory);
+  color:var(--ink);
+  --dim:#38493e;
+  padding:calc(6 * var(--x)) calc(8 * var(--x));
+  margin-left:calc(4 * var(--x));
+}
+.h-brief .h-folded :is(.h-pows,.h-ruler) { display:none }
+.h-brief .h-folded .h-cname { display:contents }
+.h-brief .h-folded .h-cname > :nth-child(2) { grid-row:1; grid-column:1/-1; color:#175373; font-size:.84em; letter-spacing:.08em; text-transform:uppercase }
+.h-brief .h-folded .h-cname > b:first-child { grid-row:2; grid-column:1/-1; font-size:1.15em; text-transform:uppercase }
+.h-brief .h-folded .h-cname .num { grid-row:3; grid-column:1; margin:0 }
+.h-brief .h-folded .h-cname > :last-child { grid-row:3; grid-column:1; margin-left:2.4em }
+.h-brief .h-folded .h-powers { display:flex; align-items:center; grid-row:3; grid-column:2; gap:.3em; min-height:calc(32 * var(--x)) }
+@media (pointer:coarse) {
+  .h-brief .h-rival, .h-brief .h-folded .h-powers { min-height:calc(44 * var(--x)) }
+  #hud .h-tide .h-shoals { min-height:calc(40 * var(--x)) }
+  #hud .h-tide .h-read { height:calc(35 * var(--x)) }
 }

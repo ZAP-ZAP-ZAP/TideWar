@@ -74,7 +74,7 @@ const UI = (() => {
     }
     if (a) {
       // Gibt es den Knopf nicht mehr, bleibt der Fokus in der Tafel: Sonst schlösse die nächste Leertaste die Runde ab
-      const n = el.querySelector(`[data-a="${a}"]:not(:disabled)`) || (el != E.act && el.querySelector("button:not(:disabled)"));
+      const n = el.querySelector(`button[data-a="${a}"]:not(:disabled)`) || (el != E.act && el.querySelector("button:not(:disabled)"));
       if (n) n.focus({ preventScroll: true });
     }
     return true;
@@ -111,7 +111,7 @@ const UI = (() => {
   // ---------- Grundgerüst ----------
   const FRAME = `
     <div class="h-ui h-duel slate" data-n="duel"></div>
-    <button type="button" class="h-ui h-tide slate" data-n="tide" data-a="panel:tide"></button>
+    <div class="h-ui h-tide slate" data-n="tide"></div>
     <div class="h-ui h-purse slate" data-n="purse"></div>
     <div class="h-ui h-side" data-n="side"></div>
     <div class="h-ui h-alerts" data-n="alerts"></div>
@@ -151,13 +151,14 @@ const UI = (() => {
   }
 
   // ---------- Rollen: wer zieht, wer greift an ----------
+  const roundName = (S) => (S.over ? S.last || S.rd : S.rd) + (S.opt.limit ? " of " + num(S.opt.limit) : "");
   let lastMp = 0;
   /** Pegel mittig, solange links die Rollen und rechts die Kasse Platz haben. */
   function fit() {
     if (lay != "wide") return;
     const a = E.duel.offsetWidth / U + 24,
       b = ceil(E.purse.offsetWidth / U / 24) * 24 + 24, // in Stufen: Der Pegel wandert nicht mit jeder Ziffer
-      w = round(max(270, min(W < 1500 ? 456 : 560, W - a - b - 16))),
+      w = round(max(270, min(W < 1120 ? 416 : 492, W - a - b - 16))),
       x = round(max(a + 8, min((W - w) / 2, W - b - w)));
     // Reicht er bis über das Dossier (2) oder die breitere Werft (1), rückt es unter ihn
     hud.dataset.over = x + w > W - 320 ? 2 : x + w > W - 382 ? 1 : "";
@@ -179,7 +180,7 @@ const UI = (() => {
           v = (m ? "move" : "attack") + (you() ? "" : "s");
         return (
           `<div class="h-half h-b${q}${q == p ? " h-own" : ""}">${emb(q)}` +
-          `<span class="h-sign">${ic(SIGN[m ? "M" : "A"])}</span><span class="h-do">${s} <b>${v}</b></span></div>`
+          `<span class="h-sign">${ic(SIGN[m ? "M" : "A"])}</span><span class="h-do">${q == p ? `<span class="h-round">Round ${roundName(S)}</span>` : ""}${s} <b>${v}</b></span></div>`
         );
       },
       f = 3 - p,
@@ -199,7 +200,7 @@ const UI = (() => {
         : "");
     if (!put(E.duel, s)) return;
     // Die Zeichen wechseln sichtbar die Seite
-    if (lastMp && lastMp != S.mp) {
+    if (lastMp && lastMp != S.mp && !hud.classList.contains("h-brief")) {
       const [a, b] = E.duel.querySelectorAll(".h-sign");
       move(a, { transform: `translateX(${96 * U}px)` }, { transform: "none" }, 320);
       move(b, { transform: `translateX(${-96 * U}px)` }, { transform: "none" }, 320);
@@ -211,18 +212,19 @@ const UI = (() => {
     `${c.rank} ${c.n}|${c.pd}|` + c.pw.map((w) => `${w.c} CP  ${w.n}: ${w.d}`).join("|");
 
   // ---------- Gezeitenpegel ----------
-  // Links die Pegellatte: jetzt. Nach rechts die kommenden Runden. Wasser über „beach“: Strände überflutet.
-  // Wasser unter „flats“: Watt liegt frei, grün wie Trockenfallendes auf Seekarten. Darunter die eigene Rolle.
+  // Auf der Kartenrolle die nächsten Runden, auf der großen Tafel zusätzlich Pegellatte und Rollen.
+  // Unter „flats“ liegt das Watt frei, grün wie Trockenfallendes auf Seekarten.
   const GLYPH = { M: "M-5.500 0h10M1 -3.700 4.800 0 1 3.700", A: "M0-6v3.500M0 6V2.500M-6 0h3.500M6 0H2.500M3.600 0a3.600 3.600 0 1 1-7.200 0 3.600 3.600 0 0 1 7.200 0" };
   /** Symbol aus art.js in ein anderes SVG setzen. */
   const inset = (n, x, y, s, cls = "") =>
     art() ? Art.icon(n).replace("<svg", `<svg x="${f1(x)}" y="${f1(y)}" width="${s}" height="${s}" class="${cls}"`) : "";
   function chart(S, w, h, n, id, full) {
-    const L = full ? 50 : 13,
-      B = h - (full > 1 ? 34 : 17), // Grund; darunter die Rollenzeile, in der Tafel auch die Runden
+    const detail = full == 2,
+      L = detail ? 50 : full ? 37 : 5,
+      B = h - (detail ? 34 : full ? 21 : 16), // Unter der Kurve stehen die Zahlen, in der Tafel dazu die Rollen
       k = (w - L - 1) / n,
-      T = 9,
-      y = (l) => f1(T + ((1 - l) / 2) * (B - 8 - T)),
+      T = detail ? 9 : full ? 7 : 4,
+      y = (l) => f1(T + ((1 - l) / 2) * (B - (detail ? 8 : full ? 7 : 4) - T)),
       X = (i) => f1(L + i * k),
       lv = Array.from({ length: n + 1 }, (_, i) => Rules.tideAt(S, S.rd + i)),
       p = me(),
@@ -237,11 +239,18 @@ const UI = (() => {
     for (let i = 0; i <= n; i++) {
       if (!Rules.night(S, S.rd + i)) continue;
       s += `<rect class="h-night" x="${X(i)}" y="0" width="${f1(k + 0.3)}" height="${B}"/>`;
-      if (i < n && (!i || !Rules.night(S, S.rd + i - 1))) o += inset("night", X(i) + (i ? 4 : k - 16), B - 17, 13, "h-moon");
+      if (i < n && (detail || lv[i] < 1) && (!i || !Rules.night(S, S.rd + i - 1))) o += inset("night", X(i) + (i ? 4 : k - 16), B - 17, 13, "h-moon");
     }
-    // Eigene Rolle je Runde, Runde als Zahl alle zwei Runden
+    // Jeder Runde eine Spalte, in der geöffneten Tafel dazu das Rollenzeichen
     for (let i = 0; i < n; i++) {
       const m = (S.mp == p) == (i % 2 == 0);
+      // Auf der Rolle stehen nur die Zahlen. Ein blauer Strich kennzeichnet eigene Zugrunden.
+      if (!detail) {
+        const x = f1(X(i) + k / 2);
+        o += `<path class="h-grid" d="M${X(i)} 0V${B}"/><text class="h-rdn" x="${x}" y="${B + (full ? 14 : 12)}">${S.rd + i}</text>`;
+        if (m) o += `<path class="h-turn" d="M${f1(x - k * .25)} ${h - 1}h${f1(k * .5)}"/>`;
+        continue;
+      }
       o +=
         `<path class="h-beat${i ? "" : " h-now"}" transform="translate(${f1(X(i) + k / 2)} ${B + 9})" d="${GLYPH[m ? "M" : "A"]}"/>` +
         (i ? `<path class="h-tick" d="M${X(i)} ${B}v5"/>` : "") +
@@ -258,12 +267,22 @@ const UI = (() => {
     const f = S.tide.f,
       a0 = f && max(0, at(f.from)),
       a1 = f && min(n, at(f.till) + 1);
-    const staff = [];
-    for (let i = 0, q = (B - 2) / 9; i < 9; i++)
+    // Nur lange Abschnitte beschriften, damit Zahlen und Ereignissymbole lesbar bleiben.
+    if (full && !detail) {
+      for (let i = 0, j; i < n; i = j) {
+        j = i + 1;
+        while (j < n && lv[i] == lv[j]) j++;
+        if (!lv[i] || (j - i) * k < (lv[i] < 0 ? 80 : 108)) continue;
+        if (lv[i] < 0 && [wx, ck].some((v) => v > 0 && v >= i && v < j)) continue;
+        o += `<text class="h-water-label" x="${X((i+j)/2)}" y="${lv[i] < 0 ? 12 : B - 5}">${lv[i] < 0 ? "FLATS DRY" : "BEACH FLOODED"}</text>`;
+      }
+    }
+    const now = X(0.5), staff = [];
+    for (let i = 0, q = (B - 2) / 9; detail && i < 9; i++)
       staff.push(`<rect x="${L - 9}" y="${f1(1 + i * q)}" width="${i % 2 ? 9 : 5}" height="${f1(q)}"/>`);
     return (
       `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="hw${id}" x1="0" y1="0" x2="0" y2="1">` +
-      `<stop offset="0" stop-color="#37809b"/><stop offset="1" stop-color="#174055"/></linearGradient>` +
+      `<stop offset="0" stop-color="${detail ? "#37809b" : "#acd6d7"}"/><stop offset="1" stop-color="${detail ? "#174055" : "#6299a1"}"/></linearGradient>` +
       `<clipPath id="ha${id}"><rect x="${L}" y="0" width="${w}" height="${y(0.5)}"/></clipPath>` +
       `<clipPath id="hl${id}"><rect x="${L}" y="0" width="${w}" height="${B}"/></clipPath>` +
       (f && a1 > a0 ? `<clipPath id="hf${id}"><rect x="${X(a0)}" y="0" width="${f1((a1 - a0) * k)}" height="${B}"/></clipPath>` : "") +
@@ -274,13 +293,11 @@ const UI = (() => {
       `<path class="h-line" d="${d}"/>` +
       (f && a1 > a0 ? `<g clip-path="url(#hf${id})"><path class="h-line h-forced" d="${d}"/></g>` : "") +
       `${s}</g><path class="h-datum" d="M${L} ${y(0.5)}H${w}M${L} ${y(-0.5)}H${w}"/></g>` +
-      (full
+      (detail
         ? `<g class="h-staff">${staff.join("")}</g><text x="${L - 13}" y="${y(0.5) + 4}">beach</text><text x="${L - 13}" y="${y(-0.5) + 4}">flats</text>`
-        : `<g class="h-staff">${staff.join("")}</g>`) +
-      `<path class="h-base" d="M${L} ${B}H${w}"/><rect class="h-foot" x="${X(0)}" y="${B}" width="${f1(k)}" height="17"/>` +
-      `<rect class="h-cur" x="${X(0)}" y=".5" width="${f1(k)}" height="${B + 16}"/>` +
-      o +
-      `<path class="h-ptr" d="M${L + 7} ${y(lv[0])}l-7-4.500v9z"/></svg>`
+        : full ? ["High", "Mid", "Low"].map((t, i) => `<text x="${L - 5}" y="${y(1-i)+4}">${t}</text>`).join("") : "") +
+      `<path class="h-base" d="M${L} ${B}H${w}"/>` + o +
+      `<path class="h-needle" d="M${now} 0V${B}"/><circle class="h-dot" cx="${now}" cy="${y(lv[0])}" r="2.8"/></svg>`
     );
   }
   /** Stand mit eingeplantem Kommandeursbefehl, damit der Pegel dessen Wirkung zeigt. */
@@ -297,27 +314,33 @@ const UI = (() => {
       n = w.till + 1 - S.rd;
     return [WX[w.k].n, w.on && w.next && w.next != w.k && n > 0 ? `${WX[w.next].n.toLowerCase()} ${soon(n)}` : ""];
   }
+  // Bei Mittelwasser zählt der nächste Wechsel. Ein geplanter Gezeitenbefehl
+  // wirkt schon in der Vorschau, ohne den eigentlichen Spielstand zu ändern.
+  const tidalGround = (S) => (Rules.tideAt(S) || Rules.tideNext(S)?.to || -1) > 0 ? "beaches" : "flats";
   let lastRd = 0;
   function tide() {
     const S = planned(),
       rd = S.over ? S.last || S.rd : S.rd, // Der Kern zählt nach der letzten Runde noch einmal weiter
       full = lay == "wide",
-      n = full ? max(6, min(12, floor((gw - 50) / 40))) : max(4, min(7, floor(gw / 26))),
+      w = full ? gw - 34 : gw,
+      n = full ? max(6, min(12, floor((w - 37) / (rd >= 90 ? 32 : 29)))) : max(3, min(7, floor(w / (rd >= 90 ? 27 : 22)))),
       [a, b] = tideText(S),
       [c, d] = wxText(S),
-      s =
-        `<span class="h-curve" data-n0="${n}">${chart(S, gw, full ? 72 : lay == "tall" ? 46 : 40, n, "t", full)}</span>` +
-        (full
-          ? `<span class="h-read"><span data-tip="${a}|${esc(sea(S))}"><b>${a}</b> <span class="dim">${b}</span></span><span class="h-rd">Round <b class="num">${rd}</b>${
-              S.opt.limit ? ` of ${num(S.opt.limit)}` : ""
-            }</span><span data-tip="${c}|${esc(WX[S.wx.k].d)}"><b>${c}</b>${d ? `<span class="dim">, then ${WX[S.wx.next].n.toLowerCase()}</span>` : ""}${ic("wx-" + S.wx.k)}</span></span>`
-          : "");
+      label = `Round ${rd}. ${a}, ${b}. ${c}${d ? ", " + d : ""}. Open the tide table.`,
+      mark = full && !seat && Game.planning() && S.tide.on && gw >= 405 && tidalGround(S),
+      head = full ? `<span class="h-read"><span data-tip="${c}|${esc(WX[S.wx.k].d)}${d ? "|" + esc(d) : ""}">${ic("wx-" + S.wx.k)}<b>${c}</b></span>` +
+        `<span class="h-rd">Round ${roundName(S)}</span><b data-tip="${a}, ${b}|${esc(sea(S))}">${ic("tide-" + (Rules.tideAt(S) > 0 ? "high" : Rules.tideAt(S) < 0 ? "low" : "mid"))}${a}</b>` +
+        (mark ? bt("shoals", "h-shoals", ic("eye") + (Game.shoals ? "Hide on map" : "Show " + mark), `aria-pressed="${!!Game.shoals}" data-tip="Tidal ground|${mark == "flats" ? "The flats fall dry at low tide." : "The beaches flood at high tide."}"`) : "") + "</span>" : "",
+      s = head + bt("panel:tide", "h-curve", chart(S, w, full ? 63 : lay == "tall" ? 46 : 40, n, "t", full),
+        `data-n0="${n}" data-left="${(full ? 37 : 5) / w}" aria-label="${esc(label)}"`);
+    // Beim Wechsel aufs kleine Bild darf keine Markierung ohne ihren Schalter zurückbleiben.
+    if (Game.shoals && Game.shoals != mark) {
+      Game.shoals = mark;
+      Game.emit("marks");
+    }
     if (!put(E.tide, s)) return;
-    // Passt die Zeile nicht, entfallen die Zusätze; Tafel und Zeigehilfe nennen sie weiterhin
-    const r = E.tide.querySelector(".h-read");
-    hud.dataset.gauge = "";
-    if (r && r.scrollWidth > r.clientWidth) hud.dataset.gauge = "s";
-    E.tide.setAttribute("aria-label", `Round ${rd}. ${a}, ${b}. ${c}${d ? ", " + d : ""}. Open the tide table.`);
+    E.tide.setAttribute("aria-label", label);
+    E.tide.classList.toggle("h-narrow", gw < 405);
     if (lastRd && S.rd == lastRd + 1) {
       const g = E.tide.querySelector(".h-flow"),
         k = +g.dataset.k;
@@ -410,7 +433,7 @@ const UI = (() => {
     if (S.mis ? S.mis.obj && S.mis.obj.length : lay == "wide" || (S.rd < 3 && S.opt.mode != "domination")) {
       const l = aims(S).filter((o) => o.st == "open"),
         o = l.find((x) => x.main) || l[0],
-        full = lay == "wide" && (goals ?? (!!S.mis || S.rd < 3));
+        full = lay == "wide" && (goals ?? (!!S.mis || (S.rd < 3 && (!hud.classList.contains("h-brief") || S.opt.mode == "domination"))));
       s +=
         `<section class="h-goals slate" aria-label="Objectives">` +
         bt(
@@ -470,6 +493,7 @@ const UI = (() => {
       k = S.co[p],
       c = CO[k];
     hide(E.co, !c);
+    E.co.classList.toggle("h-folded", !!c && c.pw.every((w) => w.c > S.cp[p]));
     hud.classList.toggle("h-noco", !c);
     if (!c) return;
     const q = Game.planning() && Game.l.find((q) => q.t == "p"),
@@ -485,6 +509,7 @@ const UI = (() => {
       E.co,
       bt("panel:co", "h-face", face(k, mood[p]), `aria-label="${esc(c.rank + " " + c.n)}, commander orders" aria-expanded="${open == "co"}"`) +
         `<div class="h-cmain"><div class="h-cname"><b>${esc(c.n)}</b><span class="dim">${esc(c.rank)}</span><b class="num">${f1(floor(cp * 10) / 10)}</b><span class="dim">CP</span></div>` +
+        bt("panel:co", "h-powers", "Powers " + ic("next"), `aria-expanded="${open == "co"}"`) +
         ruler(cp, q ? c.pw[q.i].c : 0, cw, 10, lead, 13) +
         `<div class="h-pows">` +
         c.pw
@@ -1228,6 +1253,7 @@ const UI = (() => {
   let miniT = 0;
   function mini() {
     if (!E.mini.clientWidth) return;
+    E.map.dataset.title = V().n || "Chart";
     const S = V(),
       T = { ...S, U: S.U.filter((u) => u.in == null && !Game.veiled(u)) }; // nur Sichtbares
     Mini.draw(E.mini, T, { lvl: Rules.lvl(planned()) });
@@ -1804,7 +1830,7 @@ const UI = (() => {
     ["aim", () => Game.sel && Game.sel.aim != null, "fore", "Tap the target again, or press Attack, to give the order."],
     ["undo", () => Game.l.length > 0, "act", "Orders are written in pencil. Change them as often as you like until you commit."],
     ["flood", () => Game.alerts().some((a) => a.k == "flood"), "alerts", `Land units in the water cannot fight and lose ${FLOOD} HP every round you move. Tap the warning to find them.`],
-    ["tide", () => Game.S.rd > 1 && (Rules.tideNext(Game.S) || {}).in <= 2, "tide", "The sea keeps its timetable. Above the beach line, beaches are under water. Below the flats line, you can walk across the bay."],
+    ["tide", () => Game.S.rd > 1 && (Rules.tideNext(Game.S) || {}).in <= 2, "tide", "At low tide you can cross the flats. High tide floods beaches. Underlined rounds are yours to move. Open the chart for details."],
     ["yard", () => Game.role() == "M" && Game.S.rd > 1 && Game.funds() >= 150 && Plan.sites(Game.S, Game.p, Game.l).length > 0, "purse", "There is money to spend. Choose one of your factories and pick a unit."],
     ["cp", () => { const c = CO[Game.S.co[Game.p]]; return !!c && c.pw.some((w, i) => powState(Game.S, Game.p, i)[0] == "ready" && !harm("ready", i)); }, "co", "Fighting earns command points. Your commander has an order ready."],
     ["danger", () => Game.role() == "M" && Game.S.rd > 4, "tools", "Enemy reach shows every hex they could hit after their next move."],
@@ -1870,7 +1896,7 @@ const UI = (() => {
     if (curve) {
       const b = curve.getBoundingClientRect(),
         n = +curve.dataset.n0,
-        L = lay == "wide" || open == "tide" ? 50 / (curve.closest(".h-panel") ? tideW() : gw) : 0.07,
+        L = +curve.dataset.left || 50 / tideW(),
         i = floor(((x - b.left) / b.width - L) / ((1 - L) / n));
       t = i >= 0 && i < n ? roundTip(planned(), Game.V.rd + i) : "";
     }
@@ -1907,6 +1933,13 @@ const UI = (() => {
     log: () => show("log"),
     orders: () => show("orders"),
     map: () => show("map"),
+    shoals() {
+      if (!Game.planning()) return;
+      Game.shoals = !Game.shoals && tidalGround(planned());
+      Game.emit("marks");
+      snd("tick");
+      need("tide");
+    },
     danger: () => toggle("danger"),
     again() {
       open = "";
@@ -2083,6 +2116,7 @@ const UI = (() => {
     // Hochkant bleibt hochkant, auch wenn große Schrift das Bild niedrig macht
     const l = seat ? "wide" : W < 760 && H > W ? "tall" : H < 560 ? "flat" : W < 760 ? "tall" : "wide";
     lay = hud.dataset.lay = l;
+    hud.classList.toggle("h-brief", !seat && l == "wide" && W >= 1120 && H >= 700 && Game.mode != "hot");
     hud.dataset.w = W < 330 ? "xxs" : W < 372 ? "xs" : W < 1120 ? "s" : W < 1700 ? "m" : "l";
     hud.dataset.thin = l == "wide" && W < 860 ? 1 : "";
     hud.dataset.low = H < 700 ? 1 : "";
@@ -2177,6 +2211,7 @@ const UI = (() => {
       hud.dataset.phase = k;
       hud.dataset.me = me();
       if (k == "play") {
+        Game.shoals = false;
         toll = [0, 0, 0];
         mute = false;
         sure = 0;
@@ -2280,7 +2315,8 @@ const UI = (() => {
         run(b.dataset.a);
         // Nach einem Mausklick gehört die Tastatur wieder der Karte, sonst löste die Leertaste den Knopf noch einmal aus
         if (e.detail && document.activeElement === b && !modal()) b.blur();
-      } else if (e.target.closest(".h-say")) advance();
+      } else if (e.target.closest(".h-read")) show("tide");
+      else if (e.target.closest(".h-say")) advance();
     });
     hud.addEventListener("pointerover", (e) => {
       const n = e.target.closest("[data-tip],.h-curve"),

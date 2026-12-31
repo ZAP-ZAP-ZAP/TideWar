@@ -2,7 +2,7 @@
 //
 //   Table.load({ box, paper, img, seed })   Block [x0, z0, x1, z1], Karte { w, h, c, s } samt Bild, Würfel der Anordnung
 //   Table.frame()     vor GL.frame(): erneuert bei Bedarf das Höhenbild für die Schatten
-//   Table.solid(uO)   zeichnet; uO: offene See wie in ground.js (bei 1 gibt es keinen Tisch)
+//   Table.solid(uO, strip?, terrain?) zeichnet Tisch und ggf. Böschung; uO: offene See wie in ground.js (bei 1 gibt es keinen Tisch)
 //   Table.still(w, h, items)   Standbild des leeren Tischs bei Lampenlicht für die Menüs, siehe unten
 //   Table.lay(box, paper, seed)   nur die Anordnung [{ k, x, z, a }], Table.build(k) nur das Netz: laufen auch in Node
 //
@@ -92,6 +92,67 @@ const Table = (() => {
       vP.y = ${FLOOR.toFixed(3)};
       gl_Position = VP * vec4(vP, 1.);
     }`;
+  // Die äußeren Kacheln teilen ihre innerste Kante mit dem Spielfeld. Erst dahinter
+  // werden sie gestreckt und sinken bis knapp unter die Tischplatte.
+  const RIM_VS = `
+
+   out vec3 vP;
+   out vec2 vEdge;
+   invariant gl_Position;
+   void main(){
+     vec2 c=cell(),j=clamp(c,uB.xy,uB.zw),p=uG.xy+j*uG.zw;
+     vec2 outside=(c-j)*uG.zw*2.8;
+     float h=high(j), w0=max(h,skyC.w);
+     p+=outside;
+     float a=textureLod(tNoise,p*.15,0.).x-.5;
+     float b=textureLod(tNoise,p*.51,0.).y-.5;
+     float t=length(outside),k=t*(1.+a*.18+b*.063);
+     float slope=smoothstep(.08,3.54,k);
+     float y=mix(w0,${(FLOOR - .04).toFixed(3)},slope)+(a*.48+b*.14)*sin(slope*3.14159);
+     vP=vec3(p.x,y,p.y);
+     vEdge=vec2(t,h);
+     gl_Position=VP*vec4(vP,1.);
+   }`;
+  const RIM_FS = `
+    uniform vec3 uC[24];
+    in vec2 vEdge;
+    ${typeof Ground != "undefined" ? Ground.RIM : ""}
+    vec3 printEdge(vec3 col, vec2 p) {
+     // Höhenlinien und Schraffur gehen in den Druck der Seekarte über.
+
+     float dist=vEdge.x;
+     float river=1.-smoothstep(-.04,.12,vEdge.y-skyC.w);
+     vec4 na=nz(p*.16), nb=nz(p*.69), nc=nz(p*2.7),nf=nz(p*8.6);
+     float rough=(na.r-.5)*.96+(nb.r-.5)*.54+(nc.r-.5)*.22+(nf.g-.5)*.14;
+     float t=dist+rough*smoothstep(.0,.67,dist);
+     vec3 grass=rimSoil(nb.g);
+     vec3 green=mix(grass,vec3(.24,.215,.126),smoothstep(.11,1.75,t));
+     vec3 ocean=rimWater(vEdge.y);
+     vec3 palette=mix(green,ocean,river);
+     float line=abs(fract((t+.035*sin(p.x*7.+p.y*4.))*3.8)-.5);
+     float contour=(1.-smoothstep(.012,.065+fwidth(t)*2.,line))*smoothstep(.23,.49,t)*(1.-smoothstep(1.75,2.93,t));
+     float hatch=abs(fract(dot(p,vec2(4.5,2.9))+rough*.45)-.5);
+     float stroke=(1.-smoothstep(.035,.075+fwidth(p.x)*1.3,hatch))*smoothstep(.16,.42,t)*(1.-smoothstep(1.08,1.89,t));
+     vec3 base=palette*rimLight(na,nb,nc,nf)*mix(.97,.82,stroke);
+     float weight=1.-smoothstep(.04,3.14,t);
+     vec3 ink=vec3(.046,.036,.023);
+     vec3 printed=mix(col,base,weight);
+     float region=exp(-pow(abs(t-1.42)*1.44,2.0));
+     printed+=region*mix(vec3(.026,.019,.004),vec3(.008,.025,.023),river)*(.3+.70*nb.g);
+     printed=mix(printed,ink,contour*.33);
+     // Kleine Messingpunkte und die gestrichelte Grenze liegen außerhalb der letzten Felder.
+     float side=abs(p.x-clamp(p.x,uX.x,uX.z))>abs(p.y-clamp(p.y,uX.y,uX.w))?p.y:p.x;
+     float ticks=abs(fract(side*3.46)-.5);
+     float br=abs(dist-.162-.02*(na.g-.5));
+     float pen=(1.-smoothstep(.008,.028,br))*smoothstep(.22,.31,ticks);
+     float rule=(1.-smoothstep(.014,.028,abs(dist-.128)))*smoothstep(.22,.31,ticks);
+     printed=mix(printed,vec3(.018,.021,.011),pen*.65);
+     printed=mix(printed,vec3(.70,.56,.27),rule*.60);
+     float boss=length(vec2((fract(side*.57735+.5)-.5)*1.732,dist-.146));
+     printed=mix(printed,vec3(.033,.023,.016),1.-smoothstep(.038,.061,boss));
+     printed=mix(printed,vec3(.87,.64,.34),1.-smoothstep(.021,.043,boss));
+     return printed;
+    }`;
   const DESK_FS = `
     in vec3 vP; out vec4 o;
     void main() {
@@ -126,7 +187,7 @@ const Table = (() => {
         al = mix(al, ch, pa);
       }
       vec2 d = max(max(uX.xy - p, p - uX.zw), 0.);
-      float ao = 1. - .72 * exp(-length(d) * .95);
+      float ao = 1. - .23 * exp(-length(d) * .73);
 #if TIER > 0
       ao *= 1. - .5 * smoothstep(0., 1.5, high(p, 4.));
 #endif
@@ -137,6 +198,9 @@ const Table = (() => {
       const float ro = .3;
 #endif
       col += room(vP, reflect(-v, n), ro) * (.035 + .965 * pow(1. - max(dot(n, v), 0.), 5.)) * (1. - pa) * ao;
+#ifdef RIM
+      col = printEdge(col, p);
+#endif
       o = vec4(seat(col, vP), 1.);
     }`;
 
@@ -366,6 +430,7 @@ const Table = (() => {
   const stock = {}; // Stapel je Gegenstand
   if (typeof GL != "undefined") {
     P = {
+      rim: GL.prog("table-rim", Ground.GRID + RIM_VS, ROOM + RIM_FS + DESK_FS, { RIM: 1 }, { solid: 1 }),
       desk: GL.prog("table", DESK_VS, ROOM + DESK_FS, {}, { solid: 1 }),
       item: GL.prog("table-item", ITEM_VS, ROOM + ITEM_FS, {}, { solid: 1 }),
       top: GL.prog("table-top", ITEM_VS, TOP_FS, { VON_OBEN: 1 }),
@@ -439,12 +504,16 @@ const Table = (() => {
     gl.activeTexture(gl.TEXTURE28);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  function solid(uO) {
+  function solid(uO, strip, terrain) {
     if (!S || uO[0] > 0.999) return;
     const gl = GL.gl;
     U.uO = uO;
     GL.bind(12, chart);
     if (top) GL.bind(28, top.t);
+    if (strip) {
+      P.rim.use().set({ ...U, uG: terrain.uG, uB: terrain.uB, uC: terrain.uC });
+      strip.draw();
+    }
     P.desk.use().set(U);
     gl.bindVertexArray(null);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

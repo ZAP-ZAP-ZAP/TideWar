@@ -405,7 +405,7 @@ const Sea = (() => {
       vec2 q = min(p - uX.xy, uX.zw - p);
       gl_Position = VP * vec4(vP - vec3(0., min(max(min(q.x, q.y), 0.) * 2., .5), 0.), 1.);
     }`;
-  const SEA_FS = `${COMMON}${SEAWAY}${Sky.GLSL}${COAST}
+  const SEA_FS = `${COMMON}${Ground.RIM}${SEAWAY}${Sky.GLSL}${COAST}
     in vec3 vP; out vec4 o;
     vec2 rings(vec2 p) {
       vec2 r = vec2(0.);
@@ -669,6 +669,8 @@ const Sea = (() => {
       rgb = haze(mix(fow(rgb, p), rgb, smoothstep(0., 5., off)), vP);
       o = vec4(mix(rgb, dome(normalize(vec3(-v.x, .012, -v.z))) * .84, .92 * (1. - exp(-pow(off / 62., 1.35)))), 1.);
 #else
+      vec2 margin = min(p-uX.xy, uX.zw-p);
+      if (uO.x <= .002) rgb = mix(rimWater(g)*mix(1.,.28,sunC.w), rgb, smoothstep(.0,.49,min(margin.x,margin.y)));
       rgb = fow(rgb, p);
       o = vec4(haze(mix(rgb, hexes(rgb, p, 0.), smoothstep(.0, .02, dd)), vP), 1.);
 #endif

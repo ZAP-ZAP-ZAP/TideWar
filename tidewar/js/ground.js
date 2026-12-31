@@ -184,7 +184,18 @@ const Ground = (() => {
       }
       gl_Position = VP * vec4(vP, 1.);
     }`;
-  const GROUND_FS = `${COMMON}${PROBE}
+  // Die Böschung und das letzte Stück Boden teilen sich Farbe und Körnung.
+  const RIM = `
+    vec3 rimSoil(float a) { return mix(uC[0], uC[2], a); }
+    float rimLight(vec4 a, vec4 b, vec4 c, vec4 d) {
+      return (.94 + .15*(a.r-.5) + .28*(b.g-.5) + .30*(c.r-.5) + .33*(d.g-.5))
+        * mix(1., .28, sunC.w);
+    }
+    vec3 rimWater(float h) {
+      return mix(vec3(.029,.095,.137), vec3(.092,.188,.161), smoothstep(-1.,.04,h));
+    }`;
+  const GROUND_FS = `${COMMON}${PROBE}${RIM}
+    uniform vec4 uO;
     uniform sampler2D tSkin;
     uniform sampler2DArray tSea; // Lage 4: Schaumnetz, siehe sea.js
     uniform vec3 uE[4]; // Mutterboden, Erde, Lehm, Fels
@@ -616,6 +627,14 @@ const Ground = (() => {
       }
       // Fensterlicht auf dem Pflaster
       col += vec3(1., .55, .22) * .16 * tw * sunC.w * ramp(.39, .71, b.g) * (1. - sub);
+      // Nur auf dem Tisch. Die Markierungen der letzten Felder liegen über dem Übergang.
+      vec2 margin = min(vP.xz - uX.xy, uX.zw - vP.xz);
+      float rimDist = min(margin.x, margin.y);
+      if (uO.x <= .002 && rimDist < .46) {
+        vec4 nb = nz(vP.xz*.69), nc = nz(vP.xz*2.7), nf = nz(vP.xz*8.6);
+        float ed = smoothstep(-.05, .44, rimDist + .26*(nc.r-.5) + .39*(nb.g-.5));
+        col = mix(rimSoil(nb.g) * rimLight(nz(vP.xz*.16), nb, nc, nf), col, ed);
+      }
       col = mix(hexes(col, vP.xz, white), col, sub);
 #if TIER > 1
       o = vec4(mix(haze(fow(col, vP.xz), vP), col, sub), 1.); // was unter Wasser liegt, deckt dort das Wasser zu
@@ -690,5 +709,5 @@ const Ground = (() => {
       vec2 p = clamp(vP.xz, uX.xy + .5, uX.zw - .5);
       o = vec4(fow(col, p), 1.);
     }`;
-  return { BASE, GRID, COAST, TURF, COMMON, ROOM, LOT, VS: GROUND_VS, FS: GROUND_FS, CAST_FS, CUT_VS, CUT_FS };
+  return { BASE, RIM, GRID, COAST, TURF, COMMON, ROOM, LOT, VS: GROUND_VS, FS: GROUND_FS, CAST_FS, CUT_VS, CUT_FS };
 })();

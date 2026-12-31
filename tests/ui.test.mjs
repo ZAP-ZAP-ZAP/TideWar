@@ -405,8 +405,31 @@ test("Bedienoberfläche", { concurrency: true, timeout: 120000 }, async (t) => {
       assert.equal(await p.eval("Game.l.length"), 0);
     });
 
-    await step("Gefecht nennt sein Ziel: anfangs ausgeschrieben, später eine Zeile, auf Klick wieder ganz", async () => {
+    await step("Kartenrolle zeigt die Zugrunden und markiert bei Bedarf das Gezeitengelände", async () => {
       await open(p, "map=0&co=reyes,brandt");
+      assert.deepEqual(await p.eval(`[...document.querySelectorAll(".h-tide .h-rdn")].map(e=>Number(e.textContent))`), Array.from({length:12}, (_, i)=>i+1));
+      assert.equal(await p.eval(`document.querySelectorAll(".h-tide .h-turn").length`), 6);
+      await p.clickOn(".h-shoals");
+      await drawn(p);
+      const hex = await p.eval(`Game.marks().areas.find(a=>a.kind=="shoals")?.hex`);
+      assert.ok(hex?.length);
+      assert.deepEqual(hex, await p.eval(`Game.S.G.flatMap((t,i)=>t.fl?[i]:[])`));
+      await p.eval("Game.S.tide.f={from:1,till:3,v:1}; Rules.touch(Game.S); Game.emit('orders');0");
+      await drawn(p);
+      assert.equal(await p.eval("Game.shoals"), "beaches");
+      assert.deepEqual(await p.eval('Game.marks().areas.find(a=>a.kind=="shoals")?.hex'), await p.eval('Game.S.G.flatMap((t,i)=>t.t=="b"?[i]:[])'));
+      await p.clickOn(".h-shoals");
+      assert.equal(await p.eval("Game.shoals"), false);
+      await p.clickOn(".h-tide .h-curve");
+      await until(p, 'T.text(".h-panel")?.includes("High tide")');
+      await p.clickOn(".h-panel .h-x");
+    });
+
+    await step("Gefecht nennt sein Ziel auf einer Zeile, ein Klick öffnet alle Einzelheiten", async () => {
+      await open(p, "map=0&co=reyes,brandt");
+      assert.equal(await text(p, ".h-goals ul"), null);
+      await p.clickOn('.h-goals [data-a="goals"]');
+      await drawn(p);
       assert.match(await text(p, ".h-goals"), /Take their headquarters.*Move infantry onto it.*Keep yours/);
       await open(p, "map=0&rounds=4&co=reyes,brandt");
       assert.equal(await text(p, ".h-goals ul"), null);

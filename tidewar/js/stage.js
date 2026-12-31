@@ -364,19 +364,24 @@ const Stage = (() => {
         k = mix(k, vec3(.72, .80, 1.) * max(k.r, max(k.g, k.b)), .5 * lit);
         in_ = max(in_, pool);
         a = max(l, max(in_, out_));
+        // Vorn bleibt die Standfläche gut sichtbar. Hinten tritt sie bei Tageslicht zurück.
+        float front = mix(.36, 1., smoothstep(.08, .55, q.y));
+        float weight = mix(front, 1., max(sn, sunC.w));
+        a *= weight;
         // Ein Lichtschein läuft langsam um
         hot = l * .5 * pow(.5 + .5 * cos(an - eye.w * .7 + c.r * 3.), 10.);
         glow = max(max(in_, out_), .85 * lit);
         gain = .92;
-        rim = .80 * smoothstep(h * 4. + w * 1.5, h, d);
+        rim = .80 * weight * smoothstep(h * 4. + w * 1.5, h, d);
         glow *= 1. - sn * max(l, rim); hot *= 1. - .6 * sn;
       } else if (kd > 7.5) { // Lot vom Flugzeug auf sein Feld
         a = smoothstep(1., .35, abs(q.y)) * smoothstep(.42, .5, abs(fract(q.x * 5.) - .5) + .18);
-      } else { // ohne Befehl: umlaufende Teilstriche
-        float an = atan(q.y, q.x) / (2. * PI), w = fwidth(r), h = clamp(w, .008, .02), s = abs(fract(an * 3. + eye.w * .10) - .5), t = smoothstep(.34, .37, s);
-        a = smoothstep(h + w, h, abs(r - .95)) * t;
-        gain = 1.05;
-        rim = .5 * smoothstep(h * 3. + w, h, abs(r - .95)) * smoothstep(.31, .37, s);
+      } else { // Ohne Befehl: ein ruhiger Messingwinkel vor dem Fuß der Einheit.
+        float d = abs(q.y - .93 + .76 * abs(q.x)), f = fwidth(d);
+        float mask = 1. - smoothstep(.16, .20, abs(q.x));
+        a = (1. - smoothstep(.035, .05 + f, d)) * mask;
+        rim = (1. - smoothstep(.06, .095 + f, d)) * mask;
+        gain = 1.18;
       }
       // rim: feiner dunkler Saum, damit helle Zeichen auch auf Sand stehen. Schnee ist so hell, dass schon ein Zehntel davon jede
       // Farbe ausbleicht: Dort deckt der Saum und trägt die Farbe des Zeichens, Schwarz sähe nur grau aus

@@ -706,7 +706,7 @@ Farbe in 0,9 s hinüber, Teile mit `on` schalten in der Mitte, die Lampe glimmt 
 ## 13. Landschaft (`terrain.js`)
 
 ```js
-Terrain.load(V)            // baut alles für die Karte V (Boden, Schnittkanten, Wasser, Bauten, Bewuchs, Tisch)
+Terrain.load(V)            // baut alles für die Karte V (Boden, Böschung, Wasser, Bauten, Bewuchs, Tisch)
 Terrain.ahead(V)           // dasselbe vorab und in Schritten (build: ein yield vor allem, was länger als 20 ms rechnet), siehe §18
 Terrain.sync(V)            // Besitz, Gelände, Straßen, Pegel, Ruinen haben sich geändert; baut nur Betroffenes neu
 Terrain.frame(dt, env, cam) // Bewegung: Wasserstand gleitet nach env.water, Lichter, Rauch, Leben
@@ -776,7 +776,16 @@ Schläge ändert, ändert sie dort mit (`Ground.TURF`). Neue Kacheln wählt `Mea
 verschoben hat. `Meadow.tread` drückt das Gras unter Figuren nieder, zwanzigmal in der Sekunde und nur in Blöcken, in denen jemand
 kommt, geht oder fährt; steht alles still, kostet es nichts (`tests/meadow.test.mjs`). In `low` gibt es keine Wiese.
 
-**Offene See und Himmel.** Auf dem Kartentisch endet das Modell an seinen Schnittkanten. In Kampfszenen, hinter dem Titelbild und im
+**Übergang zur Seekarte.** Bei `open <= 0.002` folgt die Böschung demselben Kachelring wie die Küste
+(`fringe`, `follow`, `shore`). Auf der inneren Naht liest `Table` die größere der beiden Höhen von Gelände und Wasser.
+Erst außerhalb der Spielfläche streckt `RIM_VS` das Gitter und senkt es bis knapp unter die Tischplatte.
+`RIM_FS` mischt Boden und Wasser mit der an genau dieser Stelle gedruckten Seekarte. Die Körnung und die Farben
+kommen aus `Ground.RIM` und der jeweiligen Landschaft. Die gestrichelte Linie und die Messingpunkte liegen außen.
+Das Spiel bekommt keine zusätzlichen Felder. Auswahl, Wegsuche, Sicht und Minikarte behalten ihre Grenzen.
+Die Böschung braucht weder eine neue Textur noch einen eigenen Bildpuffer. Nur während des Öffnens werden
+die bisherigen Schnittflächen als Abschluss gebraucht. Für das Standbild des Menüs bleibt der Ring weg.
+
+**Offene See und Himmel.** In Kampfszenen, hinter dem Titelbild und im
 Vorspann wird es zur Welt: `Stage.open` (0 Modell … 1 Welt) lässt ringsum das Meer auslaufen und zieht einen Himmel darüber.
 Gezeichnet wird beides nur bei `open > 0`: `sea-open` ist `SEA_FS` mit `#define OPEN` auf einem Ring um den Block, `sky` eine
 Kuppel ohne Netz, die für jeden Bildpunkt die Blickrichtung ausrechnet; `uO` reicht `open` und die Reichweite in die Shader.
@@ -1236,6 +1245,20 @@ UI.stay()        // der Spieler ist da: Eine leere Runde wartet auf ihn
 UI.drift         // true: Diese Runde lief von selbst weiter
 UI.stage(on)     // Kampfszene läuft: alles außer Schildern der Szene ausblenden
 ```
+
+**Kartenrolle und Zettel.** Bei mindestens 1120 × 700 Punkten zeigt `h-brief` den Rundenzettel, die angeheftete
+Übersichtskarte und die Kommandeursmappe. Die geteilte Partie behält ihre eigene Anordnung. Im freien Gefecht
+klappt ein Klick auf das Ziel die Erläuterung auf. Missionsziele und die Wertung bei *Domination* bleiben
+anfangs aufgeklappt. Solange die Kommandopunkte für keinen Befehl reichen, öffnet *Powers* die Einzelheiten.
+Sobald der erste Preis erreicht ist, erscheinen die drei Direktknöpfe.
+
+`chart` zeichnet die Kurve aus `Rules.tideAt` für den geplanten Stand einschließlich Gezeitenbefehlen.
+Ein Punkt auf der dünnen roten Linie zeigt das Jetzt. Unterstrichene Zahlen sind eigene Zugrunden.
+Die Rolle zeigt bis zu zwölf Runden, auf schmalen Geräten entsprechend weniger. Ein Klick öffnet die Tabelle
+mit Rollen, Wetter und Folgen für die Truppen. Auf dem großen Tisch zeigt *Show flats* das Watt und *Show beaches* den Strand.
+Bei Mittelwasser entscheidet der nächste Wechsel, welche Markierung zur Wahl steht. `Game.marks()` liefert dafür `shoals` an beide Ansichten. Die Anzeige
+verändert weder den Spielstand noch die Befehle und erlischt beim Abspielen. In der 3D-Ansicht kennzeichnet
+ein kleiner Messingwinkel vor dem Standring eigene Einheiten ohne Befehl.
 
 **Leere Runden** (`coast`, Einstellung `flow`): Gibt es nichts zu befehlen, keine Einheit, kein Geld für die Werften und keinen
 nützlichen Kommandeursbefehl, läuft die Runde nach 1,8 s von selbst weiter, aber nur allein gegen den Rechner. Jede Eingabe hält

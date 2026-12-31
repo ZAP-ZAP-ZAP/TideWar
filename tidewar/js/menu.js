@@ -2381,6 +2381,7 @@ const Menu = (() => {
       intro = TIDES.intro.reduce((a, x) => a + x[1], 0);
     return (
       `<p class="m-lead">The moon came closer forty years ago. Since then the tide turns in hours, and it keeps to the table.</p>${tides(S, 28)}` +
+      `<p>On the chart above the battlefield, the red dot marks the current tide. Underlined rounds are yours to move. Select the curve for the full table. On wide screens, select Show flats or Show beaches to see which hexes the tide will change.</p>` +
       `<p>The usual table: ${TIDES.loop.map(([v, n]) => `${pl(n, "round")} of ${TIDEN[v].toLowerCase()}`).join(", ")}. Then again, every ${len} rounds. The first ${word(intro)} rounds of a battle are calm. Some charts have a table of their own.</p>` +
       `<dl class="m-list">` +
       [
