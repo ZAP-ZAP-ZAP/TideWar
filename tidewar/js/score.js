@@ -1,4 +1,4 @@
-// Filmmusik: adaptiver Orchestersatz, vollständig im Browser erzeugt. Grundlage ist Snd (audio.js).
+// Filmmusik: Aufnahmen und adaptiver Orchestersatz im Browser. Grundlage ist Snd (audio.js).
 //
 //   Score.ready()                        Instrumente im Worker vorrechnen (Promise), einmal beim Laden aufrufen; das
 //                                        verlangte Stück spielt, sobald seine Klänge da sind, der Rest folgt nebenher
@@ -15,7 +15,7 @@
 //   Score.info                           alle Stücke mit Titel und Dauer; Score.now laufendes Stück, Score.title sein Titel
 //
 // Aufbau: 1 Harmonielehre · 2 Klangerzeugung · 3 Instrumente · 4 Spuren · 5 Themen und Stücke · 6 Planer · 7 Schnittstelle
-// Das Leitmotiv (T1) ist das Originalthema des Spiels: d–a–d', dann B–F–C, zurück über g nach A.
+// Das frühere Leitmotiv (T1) bleibt in der adaptiven Partitur: d–a–d', dann B–F–C, zurück über g nach A.
 const Score = (() => {
   const F = forge(Snd.dice), // Werkbank für die Klänge, bringt auch die Rechenhelfer mit
     { hz, db, clamp, mod, SET } = F;
@@ -4424,6 +4424,11 @@ const Score = (() => {
   }
   /** Harmonie zur Zeit t (Sekunden im Lauf), schon transponiert */
   function harmony(dk, t) {
+    if (dk.record && t < dk.record.until) {
+      const a = dk.record, p = (a.offset + t) % a.src.buffer.duration,
+        key = a.id == "keeper" && p >= 24 && p < 54 ? "D" : tracks[a.id].key;
+      return { ...chord(key + "m", key + " min"), beat: 0.5 };
+    }
     const B = dk.bars.find((x) => t < x.e) || dk.bars[dk.bars.length - 1];
     if (!B) return { ...chord("Dm", "D min"), beat: 0.6 };
     const q = clamp((t - B.t) / (B.e - B.t), 0, 0.999) * B.bt + B.b * B.bt;
@@ -4556,6 +4561,99 @@ const Score = (() => {
     st.act.push({ s: t1, e: end, n: nodes, src, dk });
   }
 
+  // ---------- Aufnahmen ----------
+  // Das Skript bringt nur das MP3 des angeforderten Stücks mit. Auch file:// erlaubt diesen Weg.
+  // Nur der Planer startet eine Stimme. Eine späte Antwort kann daher nie einen neuen Wunsch überholen.
+  const source = typeof document != "undefined" && document.currentScript?.src,
+    tracks = {
+      keeper: { n: "Keeper’s Point", key: "E", loop: true },
+      course: { n: "Kurs Nordwest", key: "D" },
+      pilots: { n: "Die Lotsen", key: "A" },
+      depth: { n: "Unter der Oberfläche", key: "E" },
+    },
+    cache = new Map(),
+    position = new Map();
+  function track(w) {
+    if (w.name == "title") return "keeper";
+    if (w.name == "night") return "depth";
+    if (w.name == "camp") return "pilots";
+    if (w.name == "plan") return w.coast ? "pilots" : "course";
+  }
+  async function decode(ctx, id) {
+    const s = document.createElement("script"),
+      url = new URL("../music/" + id + ".js", source);
+    url.search = new URL(source).search;
+    s.src = url.href;
+    try {
+      await new Promise((ok, no) => {
+        s.onload = ok;
+        s.onerror = no;
+        document.head.append(s);
+      });
+      const bytes = Uint8Array.fromBase64
+        ? Uint8Array.fromBase64(s.mp3)
+        : Uint8Array.from(atob(s.mp3), (c) => c.charCodeAt(0));
+      return ctx.decodeAudioData(bytes.buffer);
+    } finally {
+      s.remove();
+      s.mp3 = null;
+    }
+  }
+  /** undefined: noch unterwegs, null: Partitur spielen, sonst fertige Aufnahme. */
+  function recording(D, w, now) {
+    const id = track(w);
+    if (!id || !source || w.at != null || D.ctx.startRendering || !Snd.volume("music")) return null;
+    if (position.get(id)?.rest > now) return null;
+    if (!cache.has(id)) {
+      const job = {};
+      cache.set(id, job);
+      decode(D.ctx, id).then(
+        (buffer) => {
+          job.buffer = buffer;
+          // Höchstens zwei ausgepackte Stücke behalten.
+          if ([...cache.values()].filter((x) => x.buffer).length > 2)
+            for (const [k, x] of cache)
+              if (x.buffer && k != id) {
+                cache.delete(k);
+                break;
+              }
+        },
+        () => (job.buffer = null),
+      );
+    }
+    const { buffer } = cache.get(id);
+    if (buffer) return { id, buffer, ...tracks[id] };
+    // Bei einer langsamen Verbindung übernimmt die Partitur. Das Spiel wartet nie auf die Datei.
+    w.since ??= now;
+    return now - w.since > 2 ? null : buffer;
+  }
+  function beginTrack(dk, song) {
+    const { ctx } = dk.D,
+      src = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      offset = position.get(song.id)?.offset || 0;
+    src.buffer = song.buffer;
+    src.loop = !!song.loop;
+    src.connect(gain).connect(dk.dry);
+    gain.gain.setValueAtTime(0, dk.T0);
+    gain.gain.linearRampToValueAtTime(db(-2 - (dk.P.g || 0)), dk.T0 + (offset ? 0.32 : 0.035));
+    src.start(dk.T0, offset);
+    // Erst im Ausklang setzt der erste Takt der variablen Partitur ein.
+    dk.t = song.loop ? Infinity : song.buffer.duration - offset - 0.45;
+    dk.record = { id: song.id, src, gain, offset, until: dk.t };
+    if (!song.loop) src.onended = () => {
+      src.disconnect();
+      gain.disconnect();
+      dk.record = null;
+    };
+  }
+  function remember(dk, T) {
+    const a = dk.record;
+    if (!a || tracks[a.id].loop || T <= dk.T0) return;
+    const played = T - dk.T0;
+    position.set(a.id, played < a.until - 1.5 ? { offset: a.offset + played } : { rest: dk.T0 + a.until + 75 });
+  }
+
   // ---------- Übergänge ----------
   let want = null, // gewünschter Wechsel { name, bar }
     cur = null, // laufendes Stück
@@ -4623,7 +4721,7 @@ const Score = (() => {
     return dk;
   }
   /** Gewünschten Wechsel ausführen: Zeitpunkt suchen, altes Stück dort enden, neues dort beginnen lassen */
-  function change(D, now) {
+  function change(D, now, song) {
     const w = want,
       id = pick(w.name, feel),
       P = PIECES[id];
@@ -4632,10 +4730,10 @@ const Score = (() => {
     if (cur && cur.old && now + LEAD < cur.T0) {
       const { old, lead } = cur;
       drop(cur);
-      leave(lead, now, 0.1);
+      if (lead) leave(lead, now, 0.1);
       cur = back(old);
     }
-    if (cur && cur.P == P) return void (cur.name = w.name);
+    if (cur && cur.P == P && cur.track == track(w) && !w.unmute) return void (cur.name = w.name);
     const e = P.entry || [0],
       k = P.resume || !P.entry ? 0 : (P.turn = ((P.turn ?? -1) + 1) % e.length),
       at = w.at != null ? [w.at, 0] : (P.resume && mark[id]) || [e[k], 0],
@@ -4643,12 +4741,20 @@ const Score = (() => {
     let T = now + 0.12,
       lead = null;
     if (old) {
-      T = old.T0 + grid(old, now - old.T0 + (w.bar === 0 ? 0.15 : 0.75), w.bar ?? 1);
-      lead = bridge(D, old, P, at, T, now);
-      leave(old, T, P.into == "strike" ? 0.22 : 0.5);
+      // Während einer Aufnahme ist der Takt der Partitur kein Schnittpunkt.
+      const recorded = song || (old.record && now - old.T0 < old.record.until);
+      if (!recorded) {
+        T = old.T0 + grid(old, now - old.T0 + (w.bar === 0 ? 0.15 : 0.75), w.bar ?? 1);
+        lead = bridge(D, old, P, at, T, now);
+      }
+      leave(old, T, recorded ? 0.115 : P.into == "strike" ? 0.22 : 0.5);
       old.old = old.lead = null;
     }
     cur = Object.assign(start(D, P, T, feel, at), { name: w.name, old, lead, skip: w.at ? outline(P).l[w.at].t : 0 });
+    cur.track = track(w);
+    cur.coast = w.coast;
+    cur.silent = cur.track && !Snd.volume("music");
+    if (song) beginTrack(cur, song);
     // Kam das Stück verspätet, blendet es sich in den Klangteppich ein
     if (fog)
       for (const { gain } of [cur.dry, cur.wet]) {
@@ -4658,8 +4764,9 @@ const Score = (() => {
   }
   /** Lauf zur Zeit T (Mischpult) beenden und mit der Zeitkonstante tau verklingen lassen */
   function leave(dk, T, tau) {
+    remember(dk, T);
     dk.end = T - dk.T0;
-    if (dk.P.resume) {
+    if (dk.P.resume && !dk.record) {
       const F = dk.P.form,
         n = dk.fi + (dk.sb > 2 ? 1 : 0);
       mark[dk.P.id] = [n % F.length, dk.cyc + Math.floor(n / F.length)];
@@ -4695,6 +4802,14 @@ const Score = (() => {
   }
   /** Kanäle eines Laufs abbauen */
   function drop(dk) {
+    if (dk.record) {
+      const { src, gain } = dk.record;
+      src.onended = null;
+      src.stop();
+      src.disconnect();
+      gain.disconnect();
+      dk.record = null;
+    }
     for (const c of dk.ch.values()) [c.in, c.pan, c.send].forEach((x) => x.disconnect());
     dk.dry.disconnect();
     dk.wet.disconnect();
@@ -4870,19 +4985,28 @@ const Score = (() => {
     follow(D, stage(D));
     sweep(D);
     if (cur && cur.D != D) cur = null;
+    if (!want && cur?.silent && Snd.volume("music"))
+      want = { name: cur.name, coast: cur.coast, unmute: true };
     if (want) {
-      const P = PIECES[pick(want.name, feel)];
-      if (able(P)) change(D, now);
-      else {
+      const P = PIECES[pick(want.name, feel)],
+        song = recording(D, want, now);
+      // Die Schleife im Titelbild braucht keine Instrumente. Während sie lädt, kein Vorspiel.
+      if (song?.loop || (able(P) && song !== undefined)) change(D, now, song);
+      else if (!(want.name == "title" && song === undefined) && !able(P)) {
         // Noch nicht alle Klänge da: vorziehen, solange spielt das alte Stück oder ein Klangteppich
         ready();
         prefer(P);
         if (!cur) veil(D);
       }
     }
+    if (cur && now >= cur.T0) cur.old = cur.lead = null;
     if (fog && (cur || !want)) lift();
     for (const dk of cur ? [...ending, cur] : ending) {
       if (now > (dk.off || Infinity)) continue;
+      if (dk.record && now >= dk.T0 + dk.record.until && !dk.record.done) {
+        remember(dk, now);
+        dk.record.done = true;
+      }
       // Nach einem langen Aussetzer nicht nachholen, sondern an der alten Stelle weiterspielen
       const late = now - (dk.T0 + Math.min(dk.t, dk.end));
       if (dk == cur && late > 1.5) {
@@ -4922,7 +5046,7 @@ const Score = (() => {
     if (cur) {
       weigh(cur, feel, 0);
       // Seitenwechsel: Stücke mit zwei Fassungen gehen in die andere über
-      if (!want && PIECES[pick(cur.name, feel)] != cur.P) want = { name: cur.name };
+      if (!want && PIECES[pick(cur.name, feel)] != cur.P) want = { name: cur.name, coast: cur.coast };
     }
     return { ...feel };
   }
@@ -5038,7 +5162,9 @@ const Score = (() => {
     },
     /** Titel des laufenden Stücks */
     get title() {
-      return cur ? cur.P.n : "";
+      return cur?.record && cur.D.ctx.currentTime < cur.T0 + cur.record.until
+        ? tracks[cur.record.id].n
+        : cur ? cur.P.n : "";
     },
     /** Alle Stücke: [{ cue, side: 0 beide, 1 Liga, 2 Pakt, n: Titel, sec: Dauer eines Durchlaufs }] */
     get info() {

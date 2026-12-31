@@ -1,6 +1,6 @@
 // Klang-Grundlage: AudioContext, Mischpult, Hall, Begrenzer und vorgerechnete Klänge.
-// Musik (score.js) und Geräusche (sfx.js) bauen darauf auf. Alles entsteht im Browser, es gibt keine
-// Audiodateien. Dasselbe Mischpult läuft live und offline (Snd.bounce), damit Tests messen können.
+// Musik (score.js) und Geräusche (sfx.js) bauen darauf auf. Auch die vier Aufnahmen gehen durch das
+// Mischpult. Es läuft live und offline (Snd.bounce), damit Tests messen können.
 //
 //   music ─ duck ─┐
 //   sfx ─── dim ──┤
@@ -20,7 +20,7 @@ const Snd = (() => {
   // Grundmischung im Spiel, gemessen in echten Gefechten: Bei gleichen Reglern liegt die Musik etwa 5 dB unter den
   // Einschlägen und in Planungsphasen vorn. Offline (bounce) gelten nur die angegebenen Regler.
   const MIX = { master: 1, music: 1.3, sfx: 0.85, amb: 1.15, ui: 1 },
-    lev = (b) => vol[b] ** 2 * MIX[b];
+    lev = (b) => (!far && b != "master" && b != "music" ? 0 : vol[b] ** 2 * MIX[b]);
 
   // ---------- Zufall: gleiche Klänge bei jedem Start ----------
   const dice = (s) => () => {
@@ -145,7 +145,7 @@ const Snd = (() => {
       D.wet[b] = g(l(b), D.hall);
       D.vol[b] = [D.bus[b], D.wet[b]];
     }
-    // Zwei Blenden davor: duck zieht die Musik unter laute Effekte, dim rückt das Gefecht in die Ferne (Titelbild)
+    // Zwei Blenden davor: duck zieht die Musik unter laute Effekte, dim rückt das Gefecht in die Ferne
     D.duck = g(1, D.bus.music);
     D.dim = [g(1, D.bus.sfx), g(1, D.wet.sfx)];
     D.music = D.duck;
@@ -157,7 +157,7 @@ const Snd = (() => {
   }
 
   // ---------- Live ----------
-  /** Startet den Ton. Browser erlauben das erst nach einer Eingabe – deshalb bei jedem Klick aufrufen. */
+  /** Versucht den Start schon beim Laden. Sperrt der Browser den Ton, weckt ihn die erste Eingabe. */
   function on() {
     if (quiet) return null;
     if (!live) {
@@ -195,17 +195,27 @@ const Snd = (() => {
   }
   /** Zieht die Musik für sec Sekunden auf den Anteil to herunter, damit Effekte durchkommen. */
   function duck(to = 0.45, sec = 0.6) {
-    if (!live) return;
+    if (!live || !far) return;
     const p = live.duck.gain,
       t = live.ctx.currentTime;
     p.cancelScheduledValues(t);
     p.setTargetAtTime(to, t, 0.03);
     p.setTargetAtTime(1, t + sec, 0.35);
   }
-  /** Rückt die Geräusche des Gefechts auf den Anteil v zurück; gilt auch, wenn der Ton erst später angeht. */
+  /** v = 0 lässt im Titelbild nur Musik durch. Die Regler der Partie bleiben dabei unverändert. */
   function dim(v, sec = 1) {
+    const switchMix = !far != !v;
     far = v;
-    if (live) for (const n of live.dim) n.gain.setTargetAtTime(v, live.ctx.currentTime, sec / 3);
+    if (!live) return;
+    const t = live.ctx.currentTime;
+    if (switchMix) {
+      for (const b of ["sfx", "amb", "ui"]) for (const n of live.vol[b]) n.gain.setTargetAtTime(lev(b), t, 0.02);
+      if (!v) {
+        live.duck.gain.cancelScheduledValues(t);
+        live.duck.gain.setTargetAtTime(1, t, 0.02);
+      }
+    }
+    for (const n of live.dim) n.gain.setTargetAtTime(v, t, sec / 3);
   }
   if (typeof document != "undefined")
     document.addEventListener("visibilitychange", () => {

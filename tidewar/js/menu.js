@@ -2767,7 +2767,7 @@ const Menu = (() => {
     html: () =>
       `<div class="m-desk m-credits"><header class="m-bar">${upTo("Back")}<h1>Credits</h1></header><article class="m-letter sheet"><div class="m-logo" aria-hidden="true">${logo()}</div>` +
       `<dl><div><dt>The original game</dt><dd>KerFro</dd></div><div><dt>This edition</dt><dd>made with Claude</dd></div></dl>` +
-      `<p>Every ship, coastline, portrait, sound and note of music is computed while you play. There is not a single picture or sound file in the box.</p>` +
+      `<p>Ships, coastlines, portraits and sound effects are built as you play. Four original recordings weave the call of Keeper’s Point through the live score.</p>` +
       `<p>No sailors were harmed. A number of trucks were.</p>` +
       `<p><a class="m-link" href="stats.html" target="_blank" rel="noopener">How often it has been played</a></p></article></div>`,
     on: { back: () => back() },

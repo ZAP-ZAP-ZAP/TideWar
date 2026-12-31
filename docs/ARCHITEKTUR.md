@@ -2,8 +2,8 @@
 
 Rundenbasiertes Hex-Strategiespiel im Browser. Reines HTML/CSS/JS: **kein Build-Schritt, keine
 Abhängigkeiten, keine fremden Dateien, keine Netzwerkzugriffe** (einzige Ausnahme: der Zähler, §22).
-Alles (3D-Modelle, Texturen, Musik, Geräusche, Porträts) entsteht im Code. Das Spiel muss per Doppelklick
-(`file://`) und auf GitHub Pages laufen.
+3D-Modelle, Texturen, Geräusche, Porträts und die adaptive Partitur entstehen im Code. Vier eigene Aufnahmen
+liegen in `tidewar/music/`. Das Spiel läuft per Doppelklick (`file://`) und auf GitHub Pages.
 
 Sprache: **Spieltexte Englisch, Kommentare und Doku Deutsch.** Anführungszeichen `"`, 2 Leerzeichen,
 Semikolon, Zeilen bis ~115 Zeichen, sprechende kurze Namen, Kommentare nur, wo sie etwas erklären.
@@ -56,7 +56,7 @@ Aufruf (nicht beim Laden) auf später geladene zugreifen. In `index.html` trägt
 | `classic.js` | `Classic` | 2D-Darstellung (Rückfall ohne WebGL2, Ansicht des Originals) |
 | `mini.js` | `Mini` | Übersichtskarte im Stil einer Seekarte |
 | `audio.js` | `Snd` | Mischpult, Hall, Begrenzer, vorgerechnete Klänge |
-| `score.js` | `Score` | Musik |
+| `score.js` | `Score` | Musik, Aufnahme und Partitur auf einer Uhr |
 | `sfx.js` | `Sfx` | Geräusche und Umgebung |
 | `play.js` | `Game` | Spielablauf: Auswahl, Befehle, Runden, Abspielen |
 | `art.js` | `Art` | Porträts, Wappen, Orden, Symbole (SVG) |
@@ -277,23 +277,62 @@ wer anfängt. Sind beide zugleich am Ziel und gleichauf, geht es weiter.
 
 ## 7. Klang
 
-`audio.js` (`Snd`): `Snd.on()` startet bei einer Eingabe und liefert das Mischpult `D = { ctx, music, sfx, amb, ui, hall }`
+`audio.js` (`Snd`): `Snd.on()` versucht den Start beim Öffnen des Titelbilds und liefert das Mischpult `D = { ctx, music, sfx, amb, ui, hall }`
 (Eingänge zum Anschließen). `Snd.wave/bake` rechnen Klänge vor, `Snd.noise`, `Snd.dice(seed)`, `Snd.volume(b, v)`,
-`Snd.duck(to, sec)` (Musik weicht aus), `Snd.dim(v)` (Gefecht hinter dem Titelbild in die Ferne rücken), `Snd.quiet = true` (Ton
+`Snd.duck(to, sec)` (Musik weicht aus), `Snd.dim(v)` (0 für reine Musik, sonst Pegel des Gefechts), `Snd.quiet = true` (Ton
 ganz aus, Einstellung `quiet`; `Snd.on()` liefert dann null), `D.wet[gruppe]` = Zugang zum Hall, `Snd.MIX` = Grundmischung der
 Gruppen, `Snd.bounce(sec, f)` rechnet offline. `Snd.room(sec, dunkel, rate)` rechnet einen Hallraum; `rate` muss die des Kontexts
 sein, sonst bleibt das ganze Spiel stumm. `Snd.on()` weckt den Ton aus jedem Zustand, der nicht `running` ist: Nach einem Anruf
 meldet Safari auf iPhone und iPad `interrupted` statt `suspended`, und `resume()` lehnt ab, bis der Anruf vorbei ist. Messen:
 `node tests/audio.mjs out.wav --sec 20 --load audio,score --js "…" --spec out.png`.
 
-**`Score`** (Musik): `cue(name, { bar })` wechselt taktgenau das Stück:
+**Musik.** `Ton` in `main.js` wählt die Situation. `Score.cue(name, { bar, coast })` wechselt die Partitur am Taktraster.
+Beim Wechsel von oder zu einer Aufnahme verwendet der Planer eine kurze Blende. Die Namen bleiben
 `title film camp brief plan battle night storm levi siege win lose`.
 `mood({ role: "M"|"A", heat: 0..1, night, tide, wx, side, danger })` regelt Schichten des laufenden Stücks. `sting(name)` setzt
 kurze Akzente passend zur laufenden Tonart: `round attack move capture lost kill power tide omen siege medal`. `stop(sec)`. Für
 Bilder, die auf die Musik geschnitten sind (`film.js`): `soon(name)` zieht die Klänge eines Stücks vor und sagt, ob alle da sind,
 `at(name)` ist die Stelle im laufenden Stück in Sekunden, `part(name, s)` der Abschnitt dazu und `cue(name, { at })` der Einstieg
-dort. `fill(D, cue, from, to, mood)` plant alle Noten eines Zeitfensters auf einem beliebigen Mischpult; Live-Betrieb und
-Offline-Messung benutzen dieselbe Funktion.
+dort. `fill(D, cue, from, to, mood)` und `notes` messen die Partitur. Die Live-Aufnahmen prüft
+`node --test tests/leitmotiv.test.mjs` per Doppelklick und über HTTP.
+
+**Das Signal von Keeper’s Point.** Die vier Aufnahmen stammen aus den für Tide War mit OpenAI Sound angefertigten
+Instrumentalstücken. Die Spielfassung kombiniert die bisherigen Stücke mit den freigegebenen Variationen des Signals.
+Die Hörprobe zum direkten Vergleich gehört nicht ins Spiel.
+
+| Einsatz | Aufnahme | Datei in `music/` | Länge |
+| --- | --- | --- | --- |
+| Titel und Vorführung | Keeper’s Point mit Holts Gitarre und Stahls Blech ab Sekunde 24 | `keeper.js` | 92 s |
+| Planung am Tag | Kurs Nordwest, Klarinette und Horn | `course.js` | 54 s |
+| Kampagnenkarte und gerade Tagesrunden auf Karten mit Hafen | Die Lotsen, Gitarre und Geige | `pilots.js` | 52,5 s |
+| Planung bei Nacht | Unter der Oberfläche, Klavier und tiefe Antwort | `depth.js` | 44,2 s |
+
+Die Wahl am Hafen hängt nur von Rundenzahl und Gelände ab. Im geteilten Spiel spielt der Tisch die Musik einmal.
+Gefecht, Sturm, Belagerung und Leviathan behalten ihren Vorrang. Der Vorspann hat seine eigene Uhr und Partitur.
+
+**Titelbild.** Beim normalen Start ruft `main.js` schon mit dem Menü `Snd.on()` und `Ton.cue()` auf.
+Verdeckte Tabs warten auf Sichtbarkeit. Stummschaltung und Musikregler bleiben wirksam. Sperrt der Browser
+den automatischen Start, weckt die erste Eingabe denselben Kontext. Die dekodierte Titelschleife kann
+unabhängig von den Instrumenten starten. Bei Fehlern greift die bisherige Partitur ein.
+
+Während der Vorführung stellt `Snd.dim(0)` die Geräuschgruppen samt Hallwegen stumm. Einschläge senken
+die Musik dann auch nicht ab. `Ton.mood` beendet die Umgebungsgeräusche der Vorführung. In der Partie
+gelten wieder die unveränderten Regler. Der Vorspann öffnet die Geräuschwege selbst.
+
+Die Titelaufnahme läuft in Schleife. Von Sekunde 24 bis 54 steht das Duell von Holt und Stahl in d-Moll.
+Dann bringt die neue Orchesterfassung das Signal in e-Moll zurück. Bei Sekunde 78 beginnt der Schluss.
+Die anderen Stücke merken sich im laufenden Tab ihre Stelle über kurze Gefechte
+hinweg. Im Ausklang beginnt die adaptive Partitur. Sie hat danach mindestens 75 Sekunden Vorrang vor einem erneuten
+Einsatz derselben Aufnahme. Akzente verwenden während der Aufnahme die Grundtonart des jeweiligen Themas.
+
+**Lokale Dateien.** Jede Datei weist dem gerade ausgeführten Skript über `document.currentScript.mp3` den
+Base64-Text einer MP3 zu. Das geht auch beim Doppelklick ohne Server. Der Pfad ist relativ zu `score.js` und übernimmt
+dessen Versionsnummer. Die Skripte werden erst bei Bedarf geladen und danach aus dem DOM entfernt. Eine Antwort
+liefert nur Tonmaterial. Den Einsatz bestimmt immer der letzte Wunsch im Planer. Bei Lade- oder Dekodierfehlern
+oder nach zwei Sekunden Wartezeit übernimmt die Partitur. Der Cache hält höchstens zwei dekodierte Aufnahmen.
+Alle laufen über `dk.dry`, damit Musikregler, Stummschaltung, Absenkung bei Treffern und Tab-Pausen weiter gelten.
+Für einen Austausch die MP3 als Base64 in dieselbe Zuweisung schreiben, Dauer und Hörmarken prüfen und bei der
+Veröffentlichung die Versionsnummer in `index.html` wie gewohnt erhöhen.
 
 **`Sfx`** (Geräusche): `play(name, { gain, pan, rate, delay })`, `at(name, c, r, o)` (Lautstärke und Richtung nach
 Kamera, Position über `View.ear(c, r)` → `{ pan, gain }`), `loop(id, name, on, o)`, `amb({ tide, wx, night, biome, zoom })`

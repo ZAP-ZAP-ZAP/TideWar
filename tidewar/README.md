@@ -1,8 +1,8 @@
 # Tidewar – Hex Tactics
 
 Rundenbasiertes Hex-Strategiespiel im Browser (Land, Luft, See). Reines HTML, CSS und JavaScript: kein Build-Schritt,
-keine Abhängigkeiten, keine fremden Dateien. 3D-Modelle, Werkstoffe, Landschaft, Wolken, Explosionen, Musik, Geräusche und
-Porträts entstehen im Code.
+keine Abhängigkeiten, keine fremden Dateien. 3D-Modelle, Werkstoffe, Landschaft, Wolken, Explosionen, Geräusche und
+Porträts entstehen im Code. Vier eigene Musikaufnahmen ergänzen die adaptive Partitur.
 
 Tidewar is free and open source, released under the [MIT License](../LICENSE).
 
@@ -16,6 +16,17 @@ Tidewar is free and open source, released under the [MIT License](../LICENSE).
 Am schönsten in Chrome oder Edge mit Grafikkarte. Das Spiel misst mit und stellt sich selbst ein: Wird es zäh, rechnet es erst
 etwas kleinere Bilder, dann geht es eine der vier Stufen (*Low* bis *Ultra*) zurück, und notfalls übernimmt eine 2D-Karte, ebenso ohne
 WebGL 2. Beides lässt sich unter *Settings → Picture* auch fest wählen; *Frame rate* zeigt dort, wie flüssig es läuft.
+
+## Musik
+Auf dem Titelbild läuft nur die Musik. Sie startet beim Laden, sofern der Browser den Ton freigibt.
+Andernfalls genügt der erste Klick oder Tipp im Menü. In der Partie sind Regen und Wellen wieder
+entsprechend deiner Einstellung unter *Settings → Sound → Sea and weather* zu hören.
+In *Keeper’s Point* treffen Admiral Holts Gitarre und General Stahls Blech aufeinander. Das Signal vom
+Leuchtturm kehrt in der Planung (*Kurs Nordwest*), an der Küste (*Die Lotsen*) und nachts
+(*Unter der Oberfläche*) wieder. Die Kampagnenkarte spielt ebenfalls *Die Lotsen*.
+
+Unter *Settings → Sound* lässt sich die Musik getrennt von den Geräuschen regeln. Im Spiel schaltet **M**
+die Musik aus und wieder ein. Beim Kopieren den Ordner `music/` mitnehmen. Alle vier Stücke sind lokal spielbar.
 
 ## Das Spiel in fünf Sätzen
 Jede Runde plant eine Seite ihre **Züge**, die andere ihre **Angriffe**, gleichzeitig und verdeckt; danach tauschen die Rollen.

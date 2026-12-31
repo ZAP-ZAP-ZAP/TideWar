@@ -62,7 +62,7 @@ for (const [name, o, hit] of [
   scene(`Ton: Schon der erste Druck auf einen Menüknopf schaltet ihn ein (${name})`, { ...o, args: LOCKED }, async (P) => {
     const send = P.page.c.send; // Nachsehen soll nicht als Eingabe zählen
     P.page.c.send = (m, q) => send(m, m == "Runtime.evaluate" ? { ...q, userGesture: false } : q);
-    await P.open();
+    await P.open("", { mute: false });
     assert.notEqual(await P.eval(`Snd.live ? Snd.live.ctx.state : "keiner"`), "running", "vor der ersten Eingabe still");
     await P.until(`!!document.querySelector("#menu [data-k=skirmish]")`);
     await sleep(700); // das Titelblatt schiebt sich herein

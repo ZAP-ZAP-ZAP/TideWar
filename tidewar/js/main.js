@@ -259,6 +259,7 @@ const App = (() => {
   });
   /** Titelbild: Dahinter spielt die KI gegen sich selbst (beim Start erst, wenn die Modelle stehen, siehe show). */
   function title() {
+    Snd.dim(0);
     if (live && (Game.mode != "demo" || !Game.S)) demo();
     Menu.open("title");
   }
@@ -627,8 +628,8 @@ const App = (() => {
     document.body.classList.toggle("in-tale", tale);
     $("tags").hidden = demo || tale;
     Cinema.title(demo || tale, tale, tale && landmark());
-    // Hinter dem Titelbild tobt das Gefecht in der Ferne, die Musik steht vorn
-    Snd.dim(demo ? 0.3 : tale ? 0.5 : 1);
+    // Die Vorführung bleibt stumm, auch wenn dahinter schon die nächste Runde beginnt.
+    Snd.dim(demo || page == "title" ? 0 : tale ? 0.5 : 1);
     if (page == "title" && unseen()) Score.soon("film");
     Ton.cue();
   }
@@ -849,6 +850,7 @@ const App = (() => {
   const Ton = (() => {
     let heat = 0.2, // Hitze des Gefechts 0..1
       now = "",
+      harbour = false,
       t = 0;
     const cue = () => {
       const p = Menu.page,
@@ -867,9 +869,13 @@ const App = (() => {
         else if (Rules.wx(S).k == "storm" || (S.wx && S.wx.k == "storm")) n = "storm";
         else n = Rules.night(S) ? "night" : "plan";
       }
-      if (n == now && Score.now == n) return; // nach dem Vorspann ist es still, obwohl die Seite dieselbe ist
+      // Nur öffentliche Kartenmerkmale. Auch im Nebel hören beide dieselbe Musik.
+      const coast = n == "plan" && S.rd % 2 == 0 && S.G.some((t) => t.t == "P");
+      // Auch leere Runden ohne Gefechtsmusik können die Küstenfassung wechseln.
+      if (n == now && coast == harbour && Score.now == n) return;
       now = n;
-      Score.cue(n);
+      harbour = coast;
+      Score.cue(n, { coast });
     };
     const mood = () => {
       const S = Game.S && (Game.phase == "plan" ? Game.S : Game.V);
@@ -889,6 +895,7 @@ const App = (() => {
         // Was des einen Not ist, ist des anderen Freude
         danger: Game.mode == "hot" ? (S.siege[1] || S.siege[2] ? 0.6 : 0) : clamp((S.siege[p] ? 0.6 : 0) + (b > 0 ? (b / (a + b) - 0.45) * 2 : 0), 0, 1),
       });
+      if (Game.mode == "demo") return Sfx.amb(null, { fade: 0.1 });
       Sfx.amb({ tide: Rules.lvl(S), wx: S.wx ? S.wx.k : "clear", night: !!Rules.night(S), biome: S.biome, zoom: View.near ?? 0.5 });
     };
     /** Akzente zu dem, was in der Runde geschieht. st(name) spielt sie. */
@@ -982,7 +989,15 @@ const App = (() => {
       addEventListener("hashchange", arrive);
       addEventListener("popstate", popped);
       Net.kinds(); // fragt schon einmal nach dem direkten Weg, die Antwort braucht einen Moment
-      if (!direct() && !arrive()) title();
+      if (!direct() && !arrive()) {
+        title();
+        // Das Menü ist schon da, während Modelle und Shader noch laden.
+        const music = () => {
+          if (Menu.page == "title" && !mute && Snd.volume("music") && Snd.on()) Ton.cue();
+        };
+        if (document.hidden) document.addEventListener("visibilitychange", music, { once: true });
+        else music();
+      }
       requestAnimationFrame((t) => frame((t0 = t)));
     });
     bar(1);
