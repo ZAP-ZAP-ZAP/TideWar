@@ -5,6 +5,7 @@ keine Abhängigkeiten, keine fremden Dateien. 3D-Modelle, Werkstoffe, Landschaft
 Porträts entstehen im Code. Vier eigene Musikaufnahmen ergänzen die adaptive Partitur.
 
 Tidewar is free and open source, released under the [MIT License](../LICENSE).
+What has changed recently is listed in the [changelog](../CHANGELOG.md).
 
 ![Mission „Nineteen Days“: Saltgate vor dem Angriff, oben der Fahrplan des Meeres](../docs/bilder/karte.jpg)
 ![Kampfszene: Ein Panzer hat einen Spähwagen in Brand geschossen](../docs/bilder/kampf.jpg)
