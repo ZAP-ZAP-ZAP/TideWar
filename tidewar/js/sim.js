@@ -295,7 +295,7 @@ const Sim = (() => {
       touch(X.S);
       X.add({ e: "gone", id: u.id, k: u.k, p: u.p, c: u.c, r: u.r, load, why });
     },
-    /** Dialogzeile. who = Kürzel aus CO oder CAST, mood = neutral · smile · grim · angry · shock. */
+    /** Dialogzeile. who = Kürzel aus CO, mood = neutral · smile · grim · angry · shock. */
     say: (who, t, mood = "neutral") => get().add({ e: "say", who, t, mood }),
     /** Kamerafahrt auf ein Feld. */
     look: (c, r) => get().add({ e: "look", c, r }),

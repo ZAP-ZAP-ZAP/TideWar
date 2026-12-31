@@ -556,6 +556,8 @@ test("Spielweise: Man erkennt jeden an dem, was er baut und tut", async (t) => {
       stahl: ["Panzer", share((u) => u.cl == "p"), 1.6],
       brandt: ["Geschütze", guns, 2],
       nyx: ["Späher, Drohnen, Jagdpanzer, U-Boote", share((u, k) => "ROJQ".includes(k)), 1.5],
+      finch: ["Drohnen und Geschütze", share((u) => u.spot || (u.ind && !u.sea)), 1.5],
+      pell: ["Fußvolk und Skimmer", share((u, k) => u.foot || k == "s"), 1.05],
     },
     N = 12,
     R = await pool(

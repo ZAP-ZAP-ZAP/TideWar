@@ -118,6 +118,10 @@ const AI = (() => {
     brandt: { storm: 0.5, prog: 0.7, prop: 0.6, watch: 2, cp: 1.3, dig: 40, like: { A: 3, W: 3, S: 2, F: 1.3, r: 0.7, I: 0.8, X: 0.8 } },
     // Wartet, bis jemand allein steht, und gibt Kommandopunkte aus wie fremdes Geld
     nyx: { storm: 0.8, cp: 0.5, loc: 1.5, mass: 1.5, like: { R: 3, O: 3, Z: 1.5, J: 3, Q: 2, S: 1.5 } },
+    // Hört zu, dann kommen Drohnen, dann Geschütze, und zu allem ein Befehl
+    finch: { storm: 0.8, cp: 0.5, mass: 1.3, like: { O: 4, R: 2, A: 2, W: 2.5, S: 1.5 } },
+    // Zu Fuß über das Watt, mit allen, die Stiefel haben
+    pell: { hq: 0.7, cp: 1.6, like: { T: 2.6, r: 1.6, E: 2.4, Z: 2.4, s: 1.5, C: 1.5, H: 0.5, I: 0.4, X: 0.4, J: 0.6, K: 0.6, M: 0.6 } },
   };
   /** Gewichte W in der Spielweise des Kommandeurs co in Runde rd. */
   function bend(W, co, rd) {
@@ -2188,6 +2192,7 @@ const AI = (() => {
         for (const u of my) if (Rules.inG(u.k, f.c)) v += Math.min(f.n, u.mh - u.hp) * u.v;
       if (f.t == "buff" && f.s == "def" && M) v += ward(X, (u) => (Rules.inG(u.k, f.c) ? f.v : 0), 0);
       if (f.t == "buff" && f.foe && f.s == "rng" && M) v += ward(X, () => 0, -f.v);
+      if (f.t == "buff" && f.foe && f.s == "atk" && M) v += ward(X, () => 0, 0, f.v);
       if (f.t == "buff" && f.s == "def" && !M && f.n > 1)
         for (const e of en) v += (e.th || 0) * 0.2;
       if (f.t == "wave")
@@ -2220,8 +2225,9 @@ const AI = (() => {
     }
     return [v, at];
   }
-  /** Ersparter Schaden der laufenden Runde, wenn eigene Einheiten def(u) mehr Verteidigung haben. */
-  function ward(X, def, rng) {
+  /** Ersparter Schaden der laufenden Runde, wenn eigene Einheiten def(u) mehr Verteidigung haben und Gegner rng weniger weit
+      schießen oder um den Anteil atk stärker (unter 0: schwächer). */
+  function ward(X, def, rng, atk = 0) {
     const { my, en, F0, O0 } = X,
       a = new Float32Array(my.length),
       b = new Float32Array(my.length);
@@ -2231,7 +2237,7 @@ const AI = (() => {
         u = my[x];
       a[x] += n;
       if (rng && e.d.r > 1 && gap(X.g, e.i, e.j, u.i, u.j) > e.rg - rng) return;
-      b[x] += Math.max(1, n - def(u) * 0.5);
+      b[x] += Math.max(1, n * (1 + atk) - def(u) * 0.5);
     });
     let v = 0;
     my.forEach((u, x) => (v += worth(u, 0, a[x]) - worth(u, 0, b[x])));

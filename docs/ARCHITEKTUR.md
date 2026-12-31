@@ -11,7 +11,7 @@ Semikolon, Zeilen bis ~115 Zeichen, sprechende kurze Namen, Kommentare nur, wo s
 ## 1. Dateien und Ladereihenfolge
 
 Klassische `<script>`-Dateien ohne `import`/`export`. **Jede Datei definiert genau eine globale Konstante** (IIFE);
-Ausnahmen sind `data.js` (lauter Zahlen), `campaign.js` (dazu `CAST`) und `main.js` (dazu `View`). Dateien dürfen erst beim
+Ausnahmen sind `data.js` (lauter Zahlen) und `main.js` (dazu `View`). Dateien dürfen erst beim
 Aufruf (nicht beim Laden) auf später geladene zugreifen. In `index.html` trägt jede die Nummer der Fassung (`?v=4`), siehe
 `tests/pages.test.mjs`; sie steigt mit jeder Veröffentlichung.
 
@@ -25,7 +25,7 @@ Aufruf (nicht beim Laden) auf später geladene zugreifen. In `index.html` trägt
 | `sim.js` | `Sim` | eine Runde ausrechnen → Ereignisliste |
 | `plan.js` | `Plan` | Planungsphase: was darf man befehlen (für Oberfläche und KI) |
 | `ai.js` | `AI` | Computergegner |
-| `campaign.js` | `Campaign CAST` | Missionen, Dialoge |
+| `campaign.js` | `Campaign` | Missionen, Dialoge |
 | `duo.js` | `Duo` | zwei an einer Tastatur: Ablauf zwischen dem Tisch und den beiden Plätzen (§23) |
 | `save.js` | `Save` | Spielstände, Fortschritt, Einstellungen |
 | `glsl.js` | `GLSL` | gemeinsame Shader-Bausteine: Block `Env`, Licht, Schatten, Spiegelung, Werkstoffe, Dunst |
@@ -406,6 +406,8 @@ selbst willen. Niemand erklärt, was man sieht.
 | `brandt` | Marshal Oksana Brandt, Pact | präzise, zählt mit, loyal bis zuletzt |
 | `nyx` | Doctor Selene Nyx, Pact | höflich, leise, erschreckend vernünftig |
 | `pell` | Orrin Pell, Leuchtturmwärter | alt, eigensinnig, kennt jede Sandbank |
+
+Finch und Pell führen in der Kampagne niemanden an, im Gefecht schon: Dort stehen sie mit eigenen Befehlen neben den anderen.
 
 Geschlechter nur dort festlegen, wo es der Text oben tut (Okoro, Holt, Nyx: sie); sonst neutral schreiben.
 

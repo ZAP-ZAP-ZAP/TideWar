@@ -741,7 +741,7 @@ test("Nachschub: wird angekündigt, landet zwei Runden später und lässt sich �
 });
 
 // ---------- Kommandeure ----------
-test("Kommandeursbefehle: alle 18 laufen, kosten Punkte und bleiben im Nachspiel gleich", () => {
+test("Kommandeursbefehle: alle laufen, kosten Punkte und bleiben im Nachspiel gleich", () => {
   for (const k in CO)
     CO[k].pw.forEach((w, i) => {
       const S = Sim.create(Maps.classic(0), { seed: 7, co: [k, "stahl"], cp: [12, 12] });
@@ -1065,6 +1065,9 @@ test("Vorschau rechnet den eigenen Kommandeursbefehl ganz ein", () => {
     ["stahl", 1, 10, 10],
     ["stahl", 2, 6, 10],
     ["brandt", 2, 10, 9, 1],
+    ["finch", 2, 10, 10], // Alle treffen härter und ohne Rücksicht auf Deckung
+    ["pell", 1, 6, 10], // Geheilte treffen härter
+    ["pell", 2, 10, 10, 1], // Wer im Nebel steckt, schlägt nicht zurück
   ]) {
     const S = board(["............", "............", "............", wet ? ".....b......" : "............", "............"], {
         co: [co, "okoro"],
@@ -1097,6 +1100,28 @@ test("Vorschau rechnet den eigenen Kommandeursbefehl ganz ein", () => {
   assert.deepEqual(Plan.fix(S, 1, [{ t: "a", u: a.id, e: d.id }, DEFECT]), [DEFECT]);
   // … und nimmt in dieser Runde auch noch keine Befehle an
   assert.equal(Sim.check(S, 1, [DEFECT, { t: "a", u: d.id, e: a.id }]).length, 1);
+});
+test("Finchs Störfunk schwächt jeden Schuss des Gegners, und nur in dieser Runde", () => {
+  const hit = (q, late) => {
+    const S = board(meadow(), { co: ["finch", "stahl"], cp: [12, 12] }),
+      a = add(S, "K", 2, 5, 3),
+      d = add(S, "K", 1, 6, 3);
+    add(S, "K", 1, 11, 0);
+    if (late) Sim.step(S, { 1: q, 2: [] }), Sim.step(S, { 1: [], 2: [] });
+    return Sim.step(S, { 1: late ? [] : q, 2: [{ t: "a", u: a.id, e: d.id }] }).find((e) => e.e == "fight").n;
+  };
+  const plain = hit([]);
+  assert.ok(hit([{ t: "p", i: 0 }]) < plain);
+  assert.equal(hit([{ t: "p", i: 0 }], 1), hit([], 1));
+});
+test("Pells Nebelbank legt das Zielfeld und seine Nachbarn still, sonst niemanden", () => {
+  const S = board(meadow(), { co: ["pell", "stahl"], cp: [12, 12] }),
+    near = [add(S, "K", 2, 5, 3), add(S, "T", 2, 6, 3)],
+    far = add(S, "T", 2, 8, 3),
+    own = add(S, "T", 1, 4, 3);
+  Sim.step(S, { 1: [{ t: "p", i: 2, c: 5, r: 3 }], 2: [] });
+  const stuck = (u) => (get(S, u).st || 0) >= S.rd - 1;
+  assert.deepEqual([...near, far, own].map(stuck), [true, true, false, false]);
 });
 test("Aufklärung lässt sich nicht durch Planen und Zurücknehmen ausprobieren", () => {
   const S = board(meadow(), { co: ["reyes", "stahl"], cp: [12, 12], fog: 1 }),

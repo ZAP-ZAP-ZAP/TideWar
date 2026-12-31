@@ -12,8 +12,8 @@ import { run, enemy, BOOK } from "./lib/missions.mjs";
 // Im Thread ist pool.mjs selbst das Hauptmodul und wartet auf diese Datei: Dort darf sie es nicht einbinden
 const { pool } = isMainThread ? await import("./lib/pool.mjs") : {};
 
-const C = core([], ["CAST", "LOOK", "PROP"]),
-  { AI, Campaign, Sim, Hex, Rules, UN, AT, CO, CAST, LOOK, PROP } = C,
+const C = core([], ["LOOK", "PROP"]),
+  { AI, Campaign, Sim, Hex, Rules, UN, AT, CO, LOOK, PROP } = C,
   FULL = !!process.env.FULL,
   THREADS = 8,
   WIDTH = 110, // Zeichen je Dialogzeile
@@ -92,7 +92,7 @@ export function play({ id, flags = {}, seed = 1, noise = 0, lvl, say = {}, stop 
       if (lines.length > BREATH) fail(was, lines.length + " Dialogzeilen in einer Runde");
       if (torn) fail(was, "zerrissenes Gespräch: " + torn);
       for (const e of lines) {
-        if (!CO[e.who] && !CAST[e.who]) fail(was, "unbekannte Figur " + e.who);
+        if (!CO[e.who]) fail(was, "unbekannte Figur " + e.who);
         if (e.t.length > WIDTH || /[{}]|undefined|NaN/.test(e.t)) fail(was, "Zeile: " + e.t);
       }
       const M = S.mis;
@@ -163,13 +163,13 @@ if (isMainThread) {
       assert.equal(m.medals.length, 3);
       assert.ok(m.par > 5 && [1, 2, 3, 4].includes(m.lvl), m.id);
     }
-    for (const k of ["finch", "pell"]) for (const f of ["n", "rank", "t", "bio"]) assert.ok(CAST[k][f], k + " " + f);
+    for (const k of ["finch", "pell"]) for (const f of ["n", "rank", "t", "bio"]) assert.ok(CO[k][f], k + " " + f);
   });
   test("Dialoge: bekannte Figuren, kurze Zeilen, höchstens drei je Gespräch", () => {
     for (const m of list) {
       const say = (l, where) =>
         l.forEach(({ who, t, mood }) => {
-          assert.ok(CO[who] || CAST[who], `${m.id} ${where}: ${who}`);
+          assert.ok(CO[who], `${m.id} ${where}: ${who}`);
           assert.ok(t.length <= WIDTH, `${m.id} ${where}: ${t.length} Zeichen – ${t}`);
           assert.ok(!mood || MOODS.includes(mood), `${m.id} ${where}: ${mood}`);
           assert.match(t, /^[\x20-\x7e]+$/, `${m.id} ${where}: Sonderzeichen – ${t}`);
@@ -555,7 +555,7 @@ if (isMainThread) {
         const r = Campaign.result(S);
         assert.deepEqual(r.medals, [true, true, !left]);
         for (const { who, t } of m.win) {
-          assert.ok(CO[who] || CAST[who], who);
+          assert.ok(CO[who], who);
           assert.ok(t.length <= WIDTH && !/undefined|\{/.test(t), t);
           seen.add(t);
         }

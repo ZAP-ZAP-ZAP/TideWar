@@ -1107,7 +1107,7 @@ test("Der Stab plant um das herum, was der Spieler schon befohlen hat", async ()
   for (let i = 0; i < 8; i++) {
     const R = rng(77 + i),
       any = (l) => l[Math.floor(R() * l.length)],
-      co = Object.keys(CO)[i % 6];
+      co = Object.keys(CO)[i % Object.keys(CO).length];
     await staff(Maps.classic(i % 2), { seed: 50 + i, co: [co, "brandt"], cp: [12, 12], fog: i % 3 == 2 ? 1 : 0 }, 12, (G, raw) => {
       const S = G.S,
         still = new Set(),

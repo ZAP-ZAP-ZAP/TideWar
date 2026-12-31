@@ -59,7 +59,7 @@ const Menu = (() => {
     if (!a || !a.face) return "";
     return a.face(who, a.MOODS && a.MOODS.includes(mood) ? mood : MOODS[mood] || mood);
   };
-  const who = (k) => CO[k] || (typeof CAST != "undefined" && CAST[k]) || { n: cap(k), rank: "", f: 0 };
+  const who = (k) => CO[k] || { n: cap(k), rank: "", f: 0 };
   const calm = () =>
     document.documentElement.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const touch = () => document.documentElement.classList.contains("touch") || matchMedia("(hover: none)").matches;

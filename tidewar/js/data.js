@@ -440,6 +440,93 @@ const CO = {
       },
     ],
   },
+  // Die beiden Kleinen aus der Kampagne. Dort reden sie nur mit, im Gefecht führen sie selbst
+  finch: {
+    n: "Pip Finch",
+    rank: "Ensign",
+    t: "Sparks",
+    f: 1,
+    bio: "Joined the navy to see the world. So far: one cellar, one radio, one stool.",
+    pd: "Everyone sees 1 hex further. Indirect fire +10% attack.",
+    way: "Listens first, then sends drones, then guns. Gives more orders than anyone asked for.",
+    pas: [
+      { c: "all", s: "vis", v: 1 },
+      { c: "ind", s: "atk", v: 0.1 },
+    ],
+    pw: [
+      {
+        n: "Crosstalk",
+        c: 4,
+        role: "M",
+        d: "Everybody on one frequency. All enemy units -15% attack this round.",
+        fx: [{ t: "buff", c: "all", s: "atk", v: -0.15, n: 1, foe: 1 }],
+      },
+      {
+        n: "All Stations",
+        c: 7,
+        role: "M",
+        d: "All own units +1 move and +1 defence this round.",
+        fx: [
+          { t: "buff", c: "all", s: "mv", v: 1, n: 1 },
+          { t: "buff", c: "all", s: "def", v: 1, n: 1 },
+        ],
+      },
+      {
+        n: "Loud and Clear",
+        c: 10,
+        role: "A",
+        d: "All own units +30% attack and ignore cover this round.",
+        fx: [
+          { t: "buff", c: "all", s: "atk", v: 0.3, n: 1 },
+          { t: "buff", c: "all", s: "pierce", v: 1, n: 1 },
+        ],
+      },
+    ],
+  },
+  pell: {
+    n: "Orrin Pell",
+    rank: "Lightkeeper",
+    t: "Forty Winters",
+    f: 1,
+    bio: "Has written down every tide for forty years. Nobody has ever asked to see the book.",
+    pd: "Infantry units cost 10% less. Ships +1 defence.",
+    way: "Comes on foot, over the flats, with everyone who owns boots. Knows to the minute when to be off them.",
+    pas: [
+      { c: "foot", s: "cost", v: -0.1 },
+      { c: "sea", s: "def", v: 1 },
+    ],
+    pw: [
+      {
+        n: "Between the Brooms",
+        c: 4,
+        role: "M",
+        d: "It’s in the book: low tide for this round and the next. Land units +1 move this round.",
+        fx: [
+          { t: "tide", v: -1, n: 2 },
+          { t: "buff", c: "land", s: "mv", v: 1, n: 1 },
+        ],
+      },
+      {
+        n: "Light the Lamp",
+        c: 6,
+        role: "*",
+        d: "Reveals the whole map for 2 rounds, submarines included. All own units recover 2 HP.",
+        fx: [
+          { t: "reveal", n: 2 },
+          { t: "heal", c: "all", n: 2 },
+        ],
+      },
+      {
+        n: "Fog Bank",
+        c: 10,
+        role: "*",
+        aim: 1,
+        r: 1,
+        d: "Enemy units within 1 hex of the target cannot act this round.",
+        fx: [{ t: "stun", r: 1, n: 1 }],
+      },
+    ],
+  },
 };
 const CPMAX = 12;
 const CPGAIN = { deal: 0.12, take: 0.16, round: 0.5 }; // je Schadenspunkt / je Runde

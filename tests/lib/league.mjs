@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { core } from "./core.mjs";
 
-export const COS = ["holt", "okoro", "reyes", "stahl", "brandt", "nyx"];
+export const COS = ["holt", "okoro", "reyes", "stahl", "brandt", "nyx", "finch", "pell"];
 export const SCRIPTS = ["tanks", "navy", "air", "turtle", "raid", "idle"];
 
 let C = null;

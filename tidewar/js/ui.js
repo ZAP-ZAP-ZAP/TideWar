@@ -46,7 +46,7 @@ const UI = (() => {
     me = () => Game.viewer || (Game.mode == "hot" || !Game.me ? 1 : Game.me),
     /** Spricht die Oberfläche jemanden an („You“) oder berichtet sie nur? */
     you = () => !!Game.viewer,
-    fig = (w) => CO[w] || (typeof CAST != "undefined" && CAST[w]) || null,
+    fig = (w) => CO[w] || null,
     MOOD = { neutral: "calm", smile: "grin", shock: "worried" }, // Drehbuch -> art.js
     face = (w, m = "calm") => (art() && fig(w) ? Art.face(w, MOOD[m] || m).replace("<svg", '<svg preserveAspectRatio="xMidYMin slice"') : ""),
     /** Eigenname, Bezeichnung in der Mission („Supply truck“) oder Gattung. */

@@ -14,24 +14,6 @@
 // wo Texte sie anders nennen als ihre Gattung ("Supply truck" für einen APC); für die Regeln zählt nur k.
 // Zustand liegt nur in S.mis: st = Merker des Drehbuchs, st.said = bestellte Gespräche, st.line = noch offene Gespräche.
 
-/** Nebenfiguren ohne eigene Befehle, Felder wie in CO. */
-const CAST = {
-  finch: {
-    n: "Pip Finch",
-    rank: "Ensign",
-    t: "Sparks",
-    f: 1,
-    bio: "Joined the navy to see the world. So far: one cellar, one radio, one stool.",
-  },
-  pell: {
-    n: "Orrin Pell",
-    rank: "Lightkeeper",
-    t: "Forty Winters",
-    f: 1,
-    bio: "Has written down every tide for forty years. Nobody has ever asked to see the book.",
-  },
-};
-
 const Campaign = (() => {
   const { tile, byId, cells, swamped } = Rules;
 
