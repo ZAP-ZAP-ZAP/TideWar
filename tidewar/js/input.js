@@ -317,7 +317,8 @@ const Input = (() => {
   }
   function key(e) {
     const t = e.target,
-      k = e.key.toLowerCase();
+      // Auf manchen Tastaturen (AZERTY) liegen die Ziffern auf der Umschaltebene: Dann zählt der Platz der Taste
+      k = !e.shiftKey && /^Digit[1-9]$/.test(e.code) ? e.code[5] : e.key.toLowerCase();
     if (writes(t)) {
       if (k == "escape") t.blur();
       return;

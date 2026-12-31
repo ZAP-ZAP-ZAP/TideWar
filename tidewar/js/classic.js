@@ -3733,7 +3733,7 @@ const Classic = (() => {
     G.setTransform(1, 0, 0, 1, 0, 0);
     bolt = max(0, bolt - rt * 3.4);
     flash = max(0, flash - rt * 3);
-    const f = max(calm ? 0 : bolt * 0.32, flash);
+    const f = calm ? 0 : max(bolt * 0.32, flash);
     if (f > 0.01) {
       G.fillStyle = `rgba(232,244,255,${f})`;
       G.fillRect(0, 0, cv.width, cv.height);

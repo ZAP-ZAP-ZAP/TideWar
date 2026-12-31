@@ -282,6 +282,29 @@ describe("Eingaben", { concurrency: 4 }, () => {
     near(await zoom(), z1, z1 * 0.01, "und V führt so nah heran wie vor der Runde");
   });
 
+  scene("Pause: Umschalt+X spielt den Rest der Runde, statt im Standbild zu warten", {}, async (P) => {
+    await start(P);
+    await P.eval("Game.advise(1); Game.end(); 0");
+    await P.until(`Game.phase == "play"`, 8000);
+    await P.page.key("p");
+    assert.equal(await P.eval("Game.pause"), true, "P hält an");
+    await P.page.key("X", "shift");
+    await P.until(`Game.phase == "plan" && Game.S.rd == 2`, 15000);
+    assert.equal(await P.eval("Game.pause"), false, "die nächste Runde beginnt nicht angehalten");
+  });
+
+  scene("Tasten: Ziffern gelten auch auf AZERTY, I auch mit Feststelltaste", {}, async (P) => {
+    await start(P);
+    await P.eval(`window.pw_ = []; Game.power = (i) => pw_.push(i); 0`);
+    // AZERTY: Ohne Umschalttaste liefert die Ziffernreihe Zeichen, mit ihr die Ziffern
+    for (const [d, key] of [["1", "&"], ["2", "é"], ["3", '"']]) await P.page.key(d, "", { key, text: key });
+    await P.page.key("2", "shift");
+    await P.page.key("Numpad3");
+    assert.deepEqual(await P.eval("pw_"), [0, 1, 2, 1, 2]);
+    await P.page.key("I");
+    assert.equal(await P.eval(`!!document.activeElement.closest("#hud")`), true, "I holt die Tastatur in die Oberfläche");
+  });
+
   // Wer schnell weiterdrückt, meint noch, was eben da war; nach kurzer Pause gilt der Druck dem Neuen
   scene("Leertaste: Gehalten zählt sie einmal, weitergetippt schließt sie die nächste Runde nicht ab", {}, async (P) => {
     await P.open("quick=k1&opt=" + encodeURIComponent('{"seed":5}'), { confirm: true });
@@ -410,6 +433,25 @@ describe("Eingaben", { concurrency: 4 }, () => {
     await P.until(`Menu.page == "pause"`, 3000);
     await sleep(350);
     assert.match(await P.eval(`document.querySelector("#menu .m-page:not([inert]) .m-err").textContent`), /Leave, and this battle is gone/);
+  });
+
+  scene("Briefbogen: Verweigert der Browser das Kopieren, sagt der Bogen es, und der Brief gilt nicht als abgeschickt", {}, async (P) => {
+    await P.open("", { confirm: false });
+    await P.eval(`(async () => { await Net.host({ map: "k1", opt: { co: ["holt", "stahl"] }, me: 1, name: "Green Valley" }, "letter"); App.play({ ...Net.last.setup }); return 0 })()`);
+    await P.plan();
+    await sleep(450);
+    await P.page.key(" ");
+    await P.until(`!!document.querySelector("#letter")`, 8000);
+    await sleep(450);
+    const label = await P.text("#letter [for=l-out]"),
+      copy = async (ok) => {
+        await P.eval(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new Error("nein")) } }); document.execCommand = () => ${ok}; 0`);
+        await P.click("#letter [data-a=copy]");
+        await sleep(100);
+        return P.eval(`[document.querySelector("#letter [data-a=copy]").textContent, document.querySelector("#letter [for=l-out]").textContent, document.activeElement.id || document.activeElement.dataset.a, Game.save().net.sent.out || 0]`);
+      };
+    assert.deepEqual(await copy(false), ["Copy", "This browser won’t copy. The letter is selected, copy it yourself.", "l-out", 0]);
+    assert.deepEqual(await copy(true), ["Copied", label, "copy", 1]);
   });
 
   both("Maus: auswählen, befehlen, ziehen, zoomen, abbrechen", async (P, more) => {

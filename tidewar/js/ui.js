@@ -1992,7 +1992,7 @@ const UI = (() => {
       need("act");
     },
     skip: () => Game.skip(1),
-    skipall: () => ((Game.pause = false), Game.skip(2), need("act")),
+    skipall: () => (Game.skip(2), need("act")),
     say: () => advance(),
     skipsay: () => skipSay(),
     ans: (i) => choose(+i),
@@ -2049,8 +2049,9 @@ const UI = (() => {
     // Im Menü und über dem Briefbogen einer Fernpartie (net.js) gehören die Tasten nicht der Partie
     if (!on || e.ctrlKey || e.metaKey || e.altKey || (typeof Menu != "undefined" && Menu.page) || document.getElementById("letter")) return;
     if (e.key == "Tab") return tabKey(e);
-    if (e.key == "i" && !modal()) return enter();
-    const n = /^[1-9]$/.test(e.key) ? +e.key : e.shiftKey && /^Digit[1-9]$/.test(e.code) ? +e.code[5] + 9 : 0;
+    if (e.key.toLowerCase() == "i" && !modal()) return enter();
+    // Die Ziffernreihe zählt nach dem Platz der Taste: Auf AZERTY stehen dort ohne Umschalttaste Zeichen
+    const n = /^Digit[1-9]$/.test(e.code) ? +e.code[5] + (e.shiftKey ? 9 : 0) : /^[1-9]$/.test(e.key) ? +e.key : 0;
     if (!n) return;
     if (!E.ask.hidden) choose(n - 1);
     else if (Game.sel && Game.sel.site && Game.planning() && !modal()) {

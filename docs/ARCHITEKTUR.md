@@ -924,8 +924,8 @@ einmal nachgefragt wurde) · `{ tile, c, r }` nur ansehen · `null`.
 · `drop(u)` · `remove(q)` · `hold(u)` (bleibt mit Absicht stehen oder hält das Feuer; erneut = zurück) · `clear()` ·
 `undo() redo() canUndo() canRedo()` · `advise(all)` (Stab füllt Befehle für Einheiten ohne Befehl auf, liefert Anzahl; wen er
 stehen lässt, für den gilt `hold`; Geld gibt er nur mit `all` aus, das brauchen Tests und Vorführung) · `next(back, feld)` nächste
-Einheit ohne Befehl, von `feld` aus gesehen · `end()` Planung abschließen · `unseal()` doch noch nicht (`duo`) · `skip(1|2)` ·
-`quit()`.
+Einheit ohne Befehl, von `feld` aus gesehen · `end()` Planung abschließen · `unseal()` doch noch nicht (`duo`) · `skip(1|2)`
+bis zum nächsten Takt oder bis zum Ende der Runde, das hebt auch eine Pause auf · `quit()`.
 
 `hold` ist kein Befehl für den Spielkern: Er steht nicht in `Game.l`, reist in keinem Brief mit und gilt nur für die laufende
 Planung. Er sorgt nur dafür, dass `idle()` und `next()` die Einheit nicht mehr als vergessen behandeln.

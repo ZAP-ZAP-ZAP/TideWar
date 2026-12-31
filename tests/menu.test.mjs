@@ -211,14 +211,15 @@ const KIT = `window.Kit = {
       for (let p = e; p; p = p.parentElement) o *= +getComputedStyle(p).opacity;
       if (b.width > 3 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth && o > 0.05) {
         // Was ein Rollbereich gerade abschneidet oder an seinem Rand ausblendet, sieht niemand
-        const t = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-        let cut = 0;
-        for (let p = e; p; p = p.parentElement)
-          if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) {
-            const q = p.getBoundingClientRect();
-            cut |= b.bottom > q.bottom - 44 || b.top < q.top - 1;
-          }
-        if (!cut && t && (t.contains(e) || e.contains(t))) l.push({ x: b.x, y: b.y, w: b.width, h: b.height, c: s.color, o, big: parseFloat(s.fontSize) >= 24, t: n.data.trim().slice(0, 28) });
+        let cut = 0, x0 = b.left, x1 = b.right;
+        for (let p = e; p; p = p.parentElement) {
+          const q = p.getBoundingClientRect(), f = getComputedStyle(p);
+          if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(f.overflowY)) cut |= b.bottom > q.bottom - 44 || b.top < q.top - 1;
+          // Eine Leiste, die seitwärts rollt, schneidet das letzte Wort an: Gemessen wird nur, was davon zu sehen ist
+          if (p.scrollWidth > p.clientWidth + 1 && /auto|scroll/.test(f.overflowX)) (x0 = Math.max(x0, q.left)), (x1 = Math.min(x1, q.right));
+        }
+        const t = document.elementFromPoint((x0 + x1) / 2, b.y + b.height / 2);
+        if (!cut && x1 - x0 > 3 && t && (t.contains(e) || e.contains(t))) l.push({ x: x0, y: b.y, w: x1 - x0, h: b.height, c: s.color, o, big: parseFloat(s.fontSize) >= 24, t: n.data.trim().slice(0, 28) });
       }
     }
     return l;
@@ -512,6 +513,18 @@ describe("Menüs", { concurrency: 2 }, () => {
         assert.deepEqual([(await see()).resume, (await see()).online], ["Green Valley, round 3. Your orders are due.", ""], "die versiegelten Befehle gehören zur Runde davor");
         await mail("bbbbbb", "Green Valley", T + 5e3, 3);
         assert.equal((await see()).resume, "Green Valley, round 3. Your letter is due.", "versiegelt, aber noch nicht abgeschickt");
+        // Verweigert der Browser das Kopieren, bleibt der Brief fällig
+        const send = async (ok) => {
+          await P.eval(`Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => (${ok} ? Promise.resolve() : Promise.reject(new Error("nein"))) } }); document.execCommand = () => false; 0`);
+          await open("online");
+          await P.clickOn(LIVE + '[data-do=resend][data-v="bbbbbb"][data-i="0"]');
+          await sleep(150);
+          return P.eval(`Save.nets().find((s) => s.net.id == "bbbbbb").net.sent.out`);
+        };
+        assert.deepEqual([await send(false), await send(true)], [0, 1]);
+        await P.eval(`delete navigator.clipboard; delete document.execCommand; 0`);
+        await mail("bbbbbb", "Green Valley", T + 5e3, 3);
+        await see();
         await P.eval("App.calls.length = 0; 0");
         await P.clickOn(LIVE + "[data-k=resume]");
         assert.deepEqual(await P.eval("App.calls.filter((c) => c[0] == 'resume')"), [["resume", "bbbbbb"]]);

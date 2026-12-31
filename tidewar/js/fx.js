@@ -2456,7 +2456,8 @@ const Fx = (() => {
       strip(st.strahl, ...p, q[0] - p[0], q[1] - p[1], q[2] - p[2], life, r * (1 - (1 - end) * u), wait, k * (fade ? Math.min(1, u / fade) : 1), col);
     }
   }
-  /** Blitzschlag bei (x, z): drei Schläge durch denselben Kanal, Seitenäste, Licht. o.far: nur Wetterleuchten ohne Einschlag */
+  /** Blitzschlag bei (x, z): drei Schläge durch denselben Kanal, Seitenäste, Licht. o.far: nur Wetterleuchten ohne Einschlag.
+      Mit „Weniger Bewegung“ zuckt nichts: Es bleiben Donner und Einschlag, flash dämpft view3d.js. */
   function bolt(x, z, o = {}) {
     const g = top(x, z),
       c = [9, 11, 17],
@@ -2469,11 +2470,13 @@ const Fx = (() => {
       arms.push(jag(p, e, 3, 0.55));
       if (rnd() < 0.5) arms.push(jag(arms[arms.length - 1][4], [e[0] + pm(1), e[1] - rr(0.3, 1.2), e[2] + pm(1)], 2, 0.3));
     }
+    const still = typeof Tween != "undefined" && Tween.calm();
     for (const [t, life, k] of [[0, 0.07, 1], [0.1, 0.05, 0.6], [0.17, 0.24, 1]]) {
+      after(t, () => glare(k, t > 0.15 ? 9 : 16));
+      if (still) continue;
       trace(main, 0.09, life, t, c, k, 0.9, 0.4);
       for (let i = 12; i < main.length; i += 4) part(st.schein, ...main[i], 0, 0, 0, life, 0.75, 0.75, t, k * Math.min(1, i / 30), [0.3, 0.4, 0.8]);
       for (const l of arms) trace(l, 0.042, life * 0.6, t, c, k * 0.5, 0.3);
-      after(t, () => glare(k, t > 0.15 ? 9 : 16));
       light(x, g + 1.4, z, 7, [4 * k, 5.5 * k, 9 * k], life + 0.1, t);
     }
     if (api.onbolt) api.onbolt(x, z);

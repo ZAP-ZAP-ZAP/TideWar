@@ -24,7 +24,8 @@ const Sim = (() => {
     // Stand der Regeln. Jede Partie behält den, unter dem sie begann: Fernpartien und Wiederholungen rechnen jede Runde nach.
     //   3  Alle Angriffe gelten zugleich, auch wer auf ein schon gefallenes Ziel schießt, bekommt Gegenfeuer
     //   4  Geschossen wird der Reihe nach, wessen Ziel schon gefallen ist, der hält das Feuer
-    RULES = 4;
+    //   5  Aufklärung verlängert eine laufende Sicht auf die ganze Karte, sie verkürzt sie nie
+    RULES = 5;
 
   // ---------- Neues Spiel ----------
   function create(M, o = {}) {
@@ -630,8 +631,7 @@ const Sim = (() => {
           if (n < f.n && t.t == "c" && t.o == p && !at(S, t.c, t.r) && !due(t) && spawn(X, { k: f.k, p, c: t.c, r: t.r }, "rise")) n++;
       }
       if (f.t == "reveal") {
-        S.rev[p] = S.rd + f.n - 1;
-        X.add({ e: "reveal", p, till: S.rev[p] });
+        reveal(X, p, S.rd + f.n - 1);
       }
       if (f.t == "steal") {
         const n = Math.min(f.n, S.fund[foe]);
@@ -860,6 +860,12 @@ const Sim = (() => {
     }
     relieve(X);
   }
+  /** Seite p sieht bis Runde till die ganze Karte, oder länger, falls ihre Sicht schon weiter reicht. */
+  function reveal(X, p, till) {
+    const { S } = X;
+    S.rev[p] = S.v < 5 ? till : Math.max(S.rev[p], till);
+    X.add({ e: "reveal", p, till: S.rev[p] });
+  }
   /** Eine Belagerung endet, sobald der Belagerer weg ist. */
   function relieve(X) {
     const { S } = X;
@@ -921,9 +927,8 @@ const Sim = (() => {
       hurt(X, u, 3, "mine");
     }
     if (k == "intel") {
-      S.rev[u.p] = S.rd + 2;
+      reveal(X, u.p, S.rd + 2);
       touch(S);
-      X.add({ e: "reveal", p: u.p, till: S.rev[u.p] });
     }
   }
   /** Feld für den Nachschub: von beiden Hauptquartieren etwa gleich weit weg. */

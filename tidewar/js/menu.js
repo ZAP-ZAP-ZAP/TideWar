@@ -1940,12 +1940,11 @@ const Menu = (() => {
         }
       },
       deliver: () => lib.app.deliver(post.text),
-      resend(b) {
+      async resend(b) {
         const s = nets().find((x) => x.net.id == b.dataset.v),
           x = s && letters(s.net, s.S.rd)[+b.dataset.i];
         if (!x) return;
-        copy(x.code, `Copied the ${x.n}.`);
-        if (!x.now) return;
+        if (!(await copy(x.code, `Copied the ${x.n}.`)) || !x.now) return;
         s.net.sent.out = 1;
         s.at = Date.now();
         Save.keepNet(s.net.id, s);
@@ -2576,11 +2575,11 @@ const Menu = (() => {
     },
     on: {
       /** Letzter Brief oder Einladung noch einmal, falls unterwegs etwas verloren ging. */
-      resend(b) {
+      async resend(b) {
         const x = letters(lib.game.save().net, lib.game.S.rd)[+b.dataset.i];
         if (!x) return;
-        copy(x.code, `Copied the ${x.n}.`);
-        if (x.now) lib.net.posted();
+        // Nur was wirklich in der Zwischenablage liegt, gilt als abgeschickt
+        if ((await copy(x.code, `Copied the ${x.n}.`)) && x.now) lib.net.posted();
       },
       resume: () => close(),
       report: () => (close(), lib.game.finish()),

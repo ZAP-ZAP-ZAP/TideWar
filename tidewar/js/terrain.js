@@ -1164,7 +1164,18 @@ const Terrain = (() => {
   const IS = 20, // Werte je Exemplar in GL.batch
     SIDE = [[0.36, 0.34, 0.29], [0.06, 0.27, 0.58], [0.62, 0.085, 0.045]],
     side = (p) => (typeof Army != "undefined" && Army.team ? Army.team(p) : SIDE[p] || SIDE[0]);
-  let kits = new Map();
+  let kits = new Map(),
+    made = 0; // Feinheit, in der sie gebaut sind
+  function scrap() {
+    for (const k of kits.values()) for (const p of k.parts) p.B.free(), p.B.m.free();
+    kits = new Map();
+  }
+  /** Nach einem Wechsel der Güte entstehen die Modelle neu, in deren Feinheit (wie Army.renew). Nur rufen, wenn kein Bau mehr an
+      den alten hängt. */
+  function renew() {
+    if (made && made != Shape.fine) scrap();
+    made = Shape.fine;
+  }
   /** Eigene Kleinteile: Pricken am Dammweg, Brückendeck, Schwimmponton, Möwe in fünf Flügelstellungen. */
   const OWN = {
     prick(s) {
@@ -2660,6 +2671,7 @@ const Terrain = (() => {
     NAT = nature();
     blocks = [];
     actors = [];
+    renew();
     sow();
     strew();
     for (const t of V.G) if (house(t)) yield void kit(house(t), 1);
@@ -2984,8 +2996,7 @@ const Terrain = (() => {
     /** Gibt Texturen und Stapel frei; load() baut alles neu. */
     free() {
       drop();
-      for (const k of kits.values()) for (const p of k.parts) p.B.free();
-      kits = new Map();
+      scrap();
       R = V = morph = null;
       tiles = [];
       blocks = [];

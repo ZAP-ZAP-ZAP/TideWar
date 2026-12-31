@@ -1203,8 +1203,10 @@ const Game = (() => {
     fold,
     resume,
     replay,
-    /** Abspielen beschleunigen: 1 = bis zum nächsten Takt, 2 = bis zum Ende der Runde. */
+    /** Abspielen beschleunigen: 1 = bis zum nächsten Takt, 2 = bis zum Ende der Runde. Das hebt eine Pause auf, sonst stünde das
+        Bild weiter still, gleich ob Knopf, Taste oder Platz am geteilten Bildschirm. */
     skip: (n = 1) => {
+      if (n > 1) X.pause = false;
       if (X.phase == "play") X.rush = Math.max(X.rush, n);
       emit("skip", n);
     },

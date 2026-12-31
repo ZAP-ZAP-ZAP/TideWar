@@ -672,6 +672,28 @@ if (isMainThread) {
     Campaign.hook(S, "moved", X);
     assert.equal(out.filter((e) => e.e == "heal").length, 0, "der Kasten ist danach leer");
   });
+  test("Kestrel: „Eyes in the Sky“ nimmt niemandem die Kamera, und wer damit bezahlt hat, behält seine Sicht", () => {
+    // In Runde 3 steht die Streife am Wrack; in den Runden aus use fällt der Befehl
+    const go = (use, v) => {
+      const S = start("kestrel");
+      if (v) S.v = v;
+      S.cp[1] = 9;
+      while (S.rd < 4) {
+        if (S.rd == 3) {
+          const u = Rules.byId(S, S.mis.st.walk[0].u[0]);
+          [u.c, u.r] = Hex.nb(S.W, S.H, 2, 2).find(([c, r]) => !Rules.at(S, c, r) && Rules.stand(S, u, r * S.W + c));
+          Rules.touch(S);
+        }
+        Sim.step(S, { 1: use.includes(S.rd) ? [{ t: "p", i: 0 }] : [], 2: [] });
+      }
+      return [!!S.mis.st.said.wreck, S.rev[1] - S.rd];
+    };
+    assert.deepEqual(go([]), [true, -1], "ist das Wrack gefunden, ist die Kamera aus");
+    assert.deepEqual(go([1]), [true, -1], "ein früher Befehl ändert daran nichts");
+    assert.deepEqual(go([3]), [true, 0], "eben erst bezahlt: Diese Runde sieht man noch alles");
+    // Unter den alten Regeln ging die Kamera mit dem Befehl aus, und Reyes sagte nichts dazu
+    assert.deepEqual(go([1], 4), [false, -2]);
+  });
   test("Night Landing, Kestrel: Die Verfolger wissen nur, wo Finch oder Reyes zuletzt zu sehen war", () => {
     // Zwei Stände, die sich allein darin unterscheiden, wo die Gesuchte im Dunkeln steckt: gleiches Ziel, gleicher Plan
     const none = () => {};

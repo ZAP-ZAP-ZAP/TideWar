@@ -188,6 +188,59 @@ describe("3D-Darstellung", { concurrency: 3 }, () => {
     assert.ok(r.n > 80, "geprüfte Ereignisse: " + r.n);
   });
 
+  scene("Belagertes Hauptquartier: Es qualmt, solange die Belagerung steht, auch nach dem Laden mittendrin, und danach nicht mehr", "map=k1", async (page) => {
+    const r = await page.eval(`(async () => {
+      const S = Sim.create(Gen.list.find((m) => m.id == "k1").make(), { fog: 0, wx: 0, tide: 0, drops: 0 });
+      S.U.length = 0;
+      Rules.touch(S);
+      const V = show_(S), out = [], n = () => (tick_(0.05), out.push(Fx.stats.emits)),
+        play = async (e) => {
+          let end = false;
+          Promise.resolve(View.play(e, V, { n: 0, of: 1 })).then(() => (end = true));
+          if (!(await see_(() => end, { max: 10 }))) throw new Error(e.e + " endet nicht");
+          Sim.apply(V, e);
+        };
+      for (const p of [1, 2]) {
+        const h = V.G.find((t) => t.t == "H" && t.o == p);
+        n();
+        await play({ e: "siege", c: h.c, r: h.r, p: 3 - p, id: 1 });
+        n();
+        View.load(V, 1);
+        n();
+        await play({ e: "relief", p });
+        n();
+      }
+      return out;
+    })()`);
+    // Schornsteine rauchen ohnehin, es zählt, was dazukommt
+    assert.deepEqual(r.map((n) => n - r[0]), [0, 1, 1, 0, 0, 1, 1, 0], "Quellen: " + r);
+  });
+
+  scene("Andere Güte: Auch die Bauten entstehen neu, in der Feinheit der neuen Stufe, und die alten werden frei", "map=k1", async (page) => {
+    const r = await page.eval(`(async () => {
+      const V = show_(Sim.create(Gen.list.find((m) => m.id == "k1").make(), { fog: 0, wx: 0, tide: 0 })),
+        mesh = GL.mesh, live = new Set(), out = [],
+        has = (biome) => Props.get("hq1", biome).parts.every((p) => [...live].some((m) => m.s === p.mesh));
+      GL.mesh = (s) => {
+        const m = mesh(s), free = m.free;
+        live.add(m);
+        m.free = () => (live.delete(m), free());
+        return m;
+      };
+      for (const l of ["high", "low", "high"]) {
+        GL.setLevel(l);
+        View.resize(innerWidth, innerHeight, 1);
+        View.load(V, 1, true);
+        for (let i = 0; i < 3; i++) tick_(0.1);
+        out.push([l, has(V.biome), live.size, GL.gl.getError()]);
+      }
+      GL.mesh = mesh;
+      return out;
+    })()`);
+    assert.deepEqual(r.map(([l, ok, , e]) => [l, ok, e]), [["high", true, 0], ["low", true, 0], ["high", true, 0]]);
+    assert.equal(r[2][2], r[0][2], "alte Modelle bleiben liegen: " + JSON.stringify(r));
+  });
+
   scene("Kein Auftritt bleibt hängen: Einheit fehlt, Kamera gezogen, neue Partie, andere Güte oder Ansicht", "map=k1", async (page) => {
     const r = await page.eval(`(async () => {
       const late = {},
@@ -348,8 +401,8 @@ describe("3D-Darstellung", { concurrency: 3 }, () => {
         await see_(null, { max: 2 });
         // Gewitter: Geblitzt wird, aber das Bild leuchtet nicht auf
         Fx.weather("storm", 1);
-        out.bolt = out.flash = 0;
-        await see_(null, { max: 40, each: () => ((out.bolt = Math.max(out.bolt, Fx.flash)), (out.flash = Math.max(out.flash, View.env.flash))) });
+        out.bolt = out.flash = out.lamp = 0;
+        await see_(null, { max: 40, each: () => ((out.bolt = Math.max(out.bolt, Fx.flash)), (out.flash = Math.max(out.flash, View.env.flash)), (out.lamp = Math.max(out.lamp, Fx.stats.lights))) });
         Fx.weather("clear", 0);
         // Titelfahrt
         Cinema.title(true);
@@ -371,10 +424,10 @@ describe("3D-Darstellung", { concurrency: 3 }, () => {
       b = await run(false);
     assert.ok(a.end && b.end, "Szene endet nicht");
     // Zum Vergleich ohne die Einstellung: Alles bewegt sich, sonst prüft der Test nichts
-    assert.ok(b.go < 0.5 && b.jolt > 0.05 && b.flash > 0.2 && b.title > 0.2 && b.cuts > 20 && b.slow < 1, "ohne: " + JSON.stringify(b));
+    assert.ok(b.go < 0.5 && b.jolt > 0.05 && b.flash > 0.2 && b.lamp > 0 && b.title > 0.2 && b.cuts > 20 && b.slow < 1, "ohne: " + JSON.stringify(b));
     assert.ok(a.go > 3, "die Fahrt ist ein Schnitt: " + a.go);
     assert.ok(a.bolt > 0.2, "es gab gar keinen Blitz");
-    assert.deepEqual([a.jolt < 1e-6, a.flash, a.title < 1e-6, a.slow], [true, 0, true, 1], "mit: " + JSON.stringify(a));
+    assert.deepEqual([a.jolt < 1e-6, a.flash, a.lamp, a.title < 1e-6, a.slow], [true, 0, 0, true, 1], "mit: " + JSON.stringify(a));
     assert.ok(a.cuts <= 6, "Kamerastände in der Szene: " + a.cuts);
   });
 

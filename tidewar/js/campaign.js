@@ -1735,7 +1735,8 @@ const Campaign = (() => {
           }
           if (S.rd == 2) talk(S, X, "lights");
           if (S.rev[1] == 99 && units(S, 2).some((u) => Hex.dist(u, { c: 2, r: 2 }) <= 1)) {
-            S.rev[1] = S.rd - 1;
+            // Wer eben erst selbst aufgeklärt hat, behält die Sicht, für die er bezahlt hat
+            S.rev[1] = X.ev.some((e) => e.e == "power" && e.p == 1) ? S.rd : S.rd - 1;
             Rules.touch(S);
             X.add({ e: "reveal", p: 1, till: S.rev[1] });
             talk(S, X, "wreck");

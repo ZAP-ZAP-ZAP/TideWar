@@ -1299,3 +1299,22 @@ test("Umfassung zählt niemanden, den das Ziel nicht bemerkt: Die Vorschau verr�
   Rules.touch(S);
   assert.ok(Rules.fore(S, a, d).q > f.q);
 });
+
+test("Aufklärung verlängert eine laufende Sicht auf die ganze Karte und verkürzt sie nie", () => {
+  const eyes = CO.reyes.pw.findIndex((q) => q.fx.some((f) => f.t == "reveal")),
+    run = (v, was) => {
+      const S = board(meadow(), { v, fog: 1, co: ["reyes", "holt"], cp: [9, 0] });
+      add(S, "T", 1, 1, 1);
+      add(S, "T", 2, 10, 6);
+      S.rev[1] = was;
+      const V = Sim.clone(S),
+        ev = Sim.step(S, { 1: [{ t: "p", i: eyes }], 2: [] });
+      for (const e of ev) Sim.apply(V, e);
+      assert.equal(ev.find((e) => e.e == "reveal").till, S.rev[1]);
+      assert.equal(V.rev[1], S.rev[1], "die Anzeige rechnet anders");
+      return S.rev[1];
+    };
+  assert.deepEqual([run(5, 0), run(5, 1), run(5, 99)], [2, 2, 99]);
+  // Eine Partie, die unter den alten Regeln begann, rechnet weiter wie damals
+  assert.deepEqual([run(4, 0), run(4, 99)], [2, 2]);
+});

@@ -364,7 +364,7 @@ const Split = (() => {
     if (Cinema.active) return void ((Cinema.opening || /^(go|right)$/.test(c)) && Cinema.skip()); // das Schlussbild beendet jede
     if (Game.phase != "play") return;
     if (c == "go") Game.skip(1);
-    if (c == "right") (Game.pause = false), Game.skip(2);
+    if (c == "right") Game.skip(2);
   }
   /** Schickt dem Platz p einen Schritt in die Richtung aller gehaltenen Tasten. d: die zuletzt gedrückte; fix: Sie gehört noch zum
       vorigen Schritt, aus zwei geraden wird ein schräger. on: Die Aktionstaste ist noch unten. */

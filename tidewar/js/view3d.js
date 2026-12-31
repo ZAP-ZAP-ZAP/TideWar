@@ -126,6 +126,13 @@ const Render = (() => {
     const [x, z] = Hex.pos(c, r);
     return { x, z };
   };
+  /** Ein belagertes Hauptquartier qualmt, solange die Belagerung im gezeigten Stand steht: auch nach dem Laden mittendrin. */
+  function trouble() {
+    for (const p of [1, 2]) {
+      const t = V.siege && V.siege[p] && V.G.find((t) => t.t == "H" && t.o == p);
+      Fx.emit("siege" + p, "smoke", t ? place3(t.c, t.r, 0.9) : null, { size: 1.1 });
+    }
+  }
   /** Beendet alles, was gerade vorgeführt wird: Seine Abläufe gehen nicht weiter, und wer darauf wartet, ist frei. */
   function halt(keep) {
     gen++;
@@ -310,6 +317,7 @@ const Render = (() => {
     else L.sel[2] = 0;
     Terrain.frame(dt, L, cam);
     L.water = Terrain.level;
+    trouble();
     // Figuren
     falling = falling.filter((f) => !f.gone);
     Army.clear();
@@ -746,13 +754,11 @@ const Render = (() => {
     },
     async siege(e) {
       Fx.burst("sparks", place3(e.c, e.r, 0.7), { size: 1.2 });
-      Fx.emit("siege" + e.p, "smoke", place3(e.c, e.r, 0.9), { size: 1.1 });
       snd("siege", e.c, e.r);
       Tags.pop(at3(e.c, e.r, 1.1), "HQ UNDER SIEGE", "bad", { big: 1, ms: 1.8 });
       await wait(900);
     },
-    relief(e) {
-      Fx.emit("siege" + e.p, "smoke", null);
+    relief() {
       Sfx.play("relief");
       return wait(300);
     },

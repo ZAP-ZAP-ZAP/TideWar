@@ -231,6 +231,11 @@ test("Bedienoberfläche", { concurrency: true, timeout: 120000 }, async (t) => {
         await drawn(p);
         assert.equal(await text(p, ".h-peek b"), await p.eval(`UN[Game.sel.list[${n}]].n`));
       }
+      // AZERTY: Ohne Umschalttaste liefert die Ziffernreihe Zeichen
+      await p.eval("Game.clear()");
+      await p.key("2", "", { key: "é", text: "é" });
+      await until(p, "Game.l.length==1");
+      assert.equal(await p.eval("Game.l[0].k==Game.sel.list[1]"), true, "é ist die Taste 2");
       await p.eval("Game.clear(),Game.cancel()");
     });
 

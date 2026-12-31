@@ -439,16 +439,28 @@ const Net = (() => {
     box.onclick = async (e) => {
       const a = e.target.dataset && e.target.dataset.a;
       if (a == "copy") {
+        const out = $("#l-out"),
+          note = $("[for=l-out]"),
+          ask = (note.dataset.ask ??= note.textContent),
+          mail = cur && cur.sent,
+          was = mail && mail.out;
+        let done = false;
+        // Gilt sofort als abgeschickt: Wer gleich darauf den Brief der Gegenseite einfügt, soll nicht noch einmal kopieren müssen
         posted();
-        snd("confirm");
-        e.target.textContent = "Copied";
         try {
           await navigator.clipboard.writeText(u);
+          done = true;
         } catch (x) {
-          // Ohne Zugriff auf die Zwischenablage (file://) wenigstens markieren
-          $("#l-out").select();
-          document.execCommand && document.execCommand("copy");
+          // Ohne Zugriff auf die Zwischenablage (file://) über das markierte Feld
+          out.select();
+          done = !!document.execCommand && document.execCommand("copy");
+          if (done) e.target.focus({ preventScroll: true });
         }
+        if (!done && mail) mail.out = was;
+        if (!out.isConnected) return; // inzwischen liegt ein anderer Bogen da
+        note.textContent = done ? ask : "This browser won’t copy. The letter is selected, copy it yourself.";
+        snd(done ? "confirm" : "deny");
+        e.target.textContent = done ? "Copied" : "Copy";
       }
       if (a == "share")
         navigator
