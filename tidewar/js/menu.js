@@ -932,7 +932,7 @@ const Menu = (() => {
       const side = (c) => `<div class="m-edge ${c}" aria-hidden="true"><i></i></div>`;
       return (
         `<div class="m-shade"></div>${side("t")}${side("b")}${side("l")}${side("r")}` +
-        `<header class="m-mast"><h1 class="m-logo" aria-label="TideWar">${logo()}</h1><p>${tr("Twice a day the sea leaves the door open.", "Zweimal am Tag lässt das Meer den Weg frei.")}</p></header>` +
+        `<header class="m-mast"><h1 class="m-logo" aria-label="TideWar">${logo()}</h1><p>${tr("Twice a day the sea leaves the door open.", "Zweimal am Tag macht das Meer den Weg frei.")}</p></header>` +
         `<nav class="m-toc" aria-label="${tr("Main menu", "Hauptmenü")}"><div class="m-staff" aria-hidden="true"><i></i></div><b class="m-hand" aria-hidden="true"></b><ul>` +
         (g ? item("resume", tr("Continue", "Fortsetzen"), "", `${whereAt(g)}.${g.net ? ` <em>${turnOf(g).due}.</em>` : ""}`) : "") +
         item("campaign", tr("Campaign", "Kampagne"), campNote(), wait("camp")) +

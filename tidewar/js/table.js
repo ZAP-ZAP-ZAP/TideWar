@@ -395,6 +395,15 @@ const Table = (() => {
     return s.done({ ao: 0.8 });
   }
 
+  // Der langsamste Hang erreicht die Platte bei 3,54 / (1 - 0,09 - 0,0315).
+  // Platz für das letzte Gitterdreieck und die Strichstärke der Kartusche lassen.
+  const shore = 4.2;
+  function paper([x0, z0, x1, z1]) {
+    const a = 0.045, w = x1 - x0 + 11,
+      margin = shore + 3.3 + (w / 2) * Math.sin(a);
+    return { w, h: z1 - z0 + 2 * margin, c: Math.cos(a), s: Math.sin(a) };
+  }
+
   /** Verteilt die Gegenstände um den Block: Flaches auf die Kartenränder, Hohes hinten und seitlich aufs Holz und so weit
       weg, dass es aus keiner Richtung das Spielfeld verdeckt. Der Würfel verrückt sie, damit keine zwei Karten gleich aussehen. */
   function lay([x0, z0, x1, z1], paper, seed = 1) {
@@ -406,17 +415,20 @@ const Table = (() => {
       l = [],
       put = (k, x, z, a, v = 0.1) => l.push({ k, x: x + (dice() - 0.5) * 0.7, z: z + (dice() - 0.5) * 0.4, a: a + (dice() - 0.5) * 2 * v });
     dice();
-    put("dividers", x0 + w * 0.2, z0 - 2.6, 0.1);
-    put("compass", x1 - 3.4, z0 - 3.4, 0.1, 0.25);
-    put("books", x0 - 7, z0 - 6.6, 1.25);
-    put("telescope", x0 + w * 0.6, z0 - mz - 2.2, 0.05, 0.06);
-    put("lamp", x1 + 8, z0 - 8, -0.8);
-    put("mug", x1 + mx + 2.6, z0 + d * 0.36, 0.9, 0.5);
-    put("lens", x1 + 2.7, z0 + d * 0.66, 0.75, 0.2);
-    put("rolls", x0 - mx - 2.4, z0 + d * 0.62, 1.62, 0.04);
-    put("ruler", x0 + w * 0.62, z1 + 2.3, -0.05, 0.05);
-    put("pencil", x0 + w * 0.3, z1 + 2, 2.95, 0.12);
-    put("weight", x1 + 3.6, z1 + 3, 0);
+    // Abstand ab dem Fuß der Böschung. Drehung und zufälliger Versatz zählen mit.
+    const north = z0 - shore, south = z1 + shore, east = x1 + shore;
+    put("dividers", x0 + w * 0.2, north - 2, 0.04, 0.05);
+    put("compass", x1 - 3.4, north - 3.1, 0.1, 0.2);
+    put("books", x0 - 9.5, z0 - 8, 1.25);
+    put("telescope", x0 + w * 0.55, z0 - mz - 3.3, 0.05, 0.06);
+    put("lamp", x1 + 11, z0 - 8, -0.8);
+    put("mug", x1 + mx + 4, z0 + d * 0.22, 0.9, 0.5);
+    put("lens", east + 3.25, z0 + d * 0.7, 0.75, 0.2);
+    put("rolls", x0 - mx - 3.3, z0 + d * 0.62, 1.62, 0.04);
+    // Links bleiben sieben Einheiten für die Kartusche frei, auch auf der kleinsten Karte.
+    put("ruler", x0 + Math.max(22.2, w * 0.62), south + 1.95, -0.025, 0.035);
+    put("pencil", x0 + Math.max(14.4, w * 0.3), south + 0.75, 2.95, 0.12);
+    put("weight", east + 1.25, south + 1.25, 0);
     return l;
   }
 
@@ -586,5 +598,5 @@ const Table = (() => {
     }
   }
 
-  return { FLOOR, KIT, build, lay, load, frame, solid, still };
+  return { FLOOR, KIT, build, lay, paper, load, frame, solid, still };
 })();

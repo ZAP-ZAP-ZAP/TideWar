@@ -513,6 +513,17 @@ describe("Gütestufen", { skip, concurrency: 3 }, () => {
       return ((x - w/2) * Math.sin(.045) + (y - h/2) * Math.cos(.045)) / k - (z1 - z0)/2;
     })()`);
     if (edge < 4.04) problems.push("Rahmen auf Böschung bei " + edge.toFixed(2));
+    // Bis zum Anschlag nach Südwesten schwenken. Der gesamte Druckrahmen muss erreichbar sein.
+    await P.eval("Stage.go(4, 6, { d: 49, ms: 0, yaw: 0, tilt: 0 }); Stage.pan(4000, -4000); App.touch(); 0");
+    await sleep(350);
+    const frame = await P.eval(`(() => {
+      const [x,y,w,h] = printed, [x0,z0,x1,z1] = Terrain.box, k = w / (x1 - x0 + 11);
+      return [[0,0],[11,0],[0,2.2],[11,2.2]].map(([u,v]) => {
+        const a = (x - w/2)/k + u, b = (y - h/2)/k + v, c = Math.cos(.045), s = Math.sin(.045);
+        return Stage.toScreen((x0+x1)/2 + a*c - b*s, Table.FLOOR, (z0+z1)/2 + a*s + b*c).slice(0,2);
+      });
+    })()`);
+    for (const [x, y] of frame) if (x < 0 || y < 0 || x >= 1440 || y >= 810) problems.push([x, y]);
     assert.deepEqual(problems, []);
     await P.page.clickOn('[data-a="hint"]');
     await P.until("document.querySelector('.h-hint').hidden");

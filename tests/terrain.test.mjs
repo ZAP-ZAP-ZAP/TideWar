@@ -249,7 +249,7 @@ test("Aufbauzeit der größten Karte", (t) => {
   assert.ok(l[0] < 900, "langsam: " + l[0]);
 });
 
-test("Kartentisch: Gegenstände liegen neben dem Block, nicht ineinander, und Hohes verdeckt das Spielfeld nicht", () => {
+test("Kartentisch: Gegenstände lassen Hang, Kartentitel und einander frei", () => {
   const { Table, Shape } = core(["shape", "table"], ["Table", "Shape"]),
     net = {};
   Shape.fine = 2;
@@ -262,9 +262,12 @@ test("Kartentisch: Gegenstände liegen neben dem Block, nicht ineinander, und Ho
     net[k] = { box: m.box, p: Array.from({ length: m.n }, (_, i) => [f[i * w], f[i * w + 1], f[i * w + 2]]) };
   }
   assert.ok(sum < 25000, `${sum} Dreiecke`);
-  for (const { id, R } of maps) {
+  const missions = C.Campaign.list.map(({ id, make }) => ({ id, R: Terrain.relief(game(make({}).M)) }));
+  for (const { id, R } of [...maps, ...missions]) {
     const [x0, z0, x1, z1] = [R.x0 + R.i0 * R.sx, R.z0 + R.j0 * R.sz, R.x0 + R.i1 * R.sx, R.z0 + R.j1 * R.sz],
-      put = Table.lay([x0, z0, x1, z1], { w: x1 - x0 + 11, h: z1 - z0 + 10 }, 1 + ((R.seed * 1e4) | 0)).map(({ k, x, z, a }) => {
+      box = [x0, z0, x1, z1],
+      paper = Table.paper(box),
+      put = Table.lay(box, paper, 1 + ((R.seed * 1e4) | 0)).map(({ k, x, z, a }) => {
         const at = (u, v) => [x + u * Math.cos(a) - v * Math.sin(a), z + u * Math.sin(a) + v * Math.cos(a)],
           [[a0, , b0], [a1, , b1]] = net[k].box;
         // Aus 50° Höhe gesehen darf nichts, was über den Block ragt, vor ihm stehen, egal aus welcher Richtung
@@ -272,9 +275,20 @@ test("Kartentisch: Gegenstände liegen neben dem Block, nicht ineinander, und Ho
           const [px, pz] = at(u, v);
           return Math.hypot(Math.max(x0 - px, px - x1, 0), Math.max(z0 - pz, pz - z1, 0)) - Math.max(0, y - 2.3) * 0.84;
         }));
-        assert.ok(free > 0.05, `${id}: ${k} steht zu nah (${free.toFixed(2)})`);
+        assert.ok(free > 3.54 / 0.8785, `${id}: ${k} steht zu nah (${free.toFixed(2)})`);
         return { k, a, q: [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)] };
       });
+    // Der gedrehte Druckrahmen darf auch auf kleinen Karten nicht unter dem Bleistift liegen.
+    const corners = [];
+    for (const u of [1.3, 12.5])
+      for (const v of [0.86, 3.3]) {
+        const a = u - paper.w / 2, b = paper.h / 2 - v,
+          x = (x0 + x1) / 2 + a * paper.c - b * paper.s,
+          z = (z0 + z1) / 2 + a * paper.s + b * paper.c;
+        assert.ok(z > z1 + 3.54 / 0.8785, id + ": Kartentitel auf Böschung");
+        corners.push([x, z]);
+      }
+    put.push({ k: "Kartentitel", a: Math.atan2(paper.s, paper.c), q: corners });
     for (const p of put)
       for (const o of put)
         if (p != o)

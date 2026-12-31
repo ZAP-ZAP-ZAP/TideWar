@@ -78,6 +78,9 @@ Befehle = exakt gleiches Ergebnis (Online-Modus, Wiederholungen, Spielstände).
 
 ### Sprachwahl
 
+Der Untertitel in Hauptmenü und Vorspann lautet „Zweimal am Tag macht das Meer den Weg frei.“
+Auf Englisch bleibt er bei „Twice a day the sea leaves the door open.“ (menu.js und film.js).
+
 Die beiden Tasten auf dem Titel laden das Spiel mit der neuen Sprache neu. Englisch bleibt die Vorgabe. Die Wahl liegt
 in `localStorage` unter `tidewar-lang`, getrennt von Partien und Profil. `?lang=de` und `?lang=en` gelten für diesen Aufruf.
 Damit klappt die Wahl auch bei gesperrtem Speicher. Die beiden Plätze am Tisch übernehmen die Sprache des Rahmens.
@@ -853,7 +856,14 @@ die bisherigen Schnittflächen als Abschluss gebraucht. Für das Standbild des M
 Die Kartusche mit dem Kartennamen liegt vollständig auf der ebenen Seekarte. Der Papierüberstand in
 Nord-Süd-Richtung enthält den längsten möglichen Hang (3,54 / 0,8785), den Druckrand und die Verschiebung
 der linken Ecke durch die Drehung des Papiers. Die Bildbreite der Textur bleibt bei 2048 Pixeln.
-Ändert sich der Auslauf in `RIM_VS`, auch den Abstand in `Terrain.load` und den Low-Light-Test prüfen.
+`Table.paper(box)` berechnet die Maße für Druck und Platzierung. `Table.lay` hält die Gegenstände auch
+nach Drehung und zufälligem Versatz außerhalb des Hangs. Dafür sind 4,2 Welteinheiten am Rand reserviert.
+Links unten bleibt Platz für den gedrehten Rahmen mit dem Titel in der gewählten Sprache.
+Ändert sich der Auslauf in `RIM_VS`, auch `shore`, den Kartentisch-Test und den Low-Light-Test prüfen.
+
+Beim Herauszoomen erweitert `Stage.hold` den Schwenkbereich im Westen und Süden, damit der ganze
+Titelrahmen ins Bild passt. Die Übersicht (`Stage.all`) nutzt weiter `far`. Manuell reicht der Zoom bis
+`desk` und gibt in der Höhe bis zu acht zusätzliche Welteinheiten frei. Die Nahansicht bleibt gleich.
 
 **Offene See und Himmel.** In Kampfszenen, hinter dem Titelbild und im
 Vorspann wird es zur Welt: `Stage.open` (0 Modell … 1 Welt) lässt ringsum das Meer auslaufen und zieht einen Himmel darüber.

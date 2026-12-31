@@ -2184,7 +2184,7 @@ const Terrain = (() => {
       if (i % 2) for (const y of [m - l, ch - m]) g.fillRect(x, y, Math.min(st / 6, cw - m - x), l);
     for (let y = m, i = 0; y < ch - m; y += st / 6, i++)
       if (i % 2) for (const x of [m - l, cw - m]) g.fillRect(x, y, l, Math.min(st / 6, ch - m - y));
-    // Flache Kartusche im unteren Druckrand, außerhalb der Böschung (siehe Papiermaß in load).
+    // Flache Kartusche im unteren Druckrand, außerhalb der Böschung (siehe Table.paper).
     const tx = 6.9 * k,
       ty = ch - 2.08 * k;
     g.fillStyle = "#e9dec2";
@@ -2650,13 +2650,7 @@ const Terrain = (() => {
     skirt = fringe(tiles);
     cuts.set(walls(R, 1));
     sides.set(walls(R, RIPPLE));
-    // Karte: etwas größer als der Block und leicht verdreht
-    const a = 0.045,
-      w = bx[2] - bx[0] + 11,
-      // Die gedrehte linke Ecke rückt um bis zu w/2 · sin(a) nach innen. Der Hang reicht
-      // bis 3,54 / (1 - 0,09 - 0,0315) vom Feld. Darunter 3,3 für Rahmen und Gradleiter.
-      margin = 4.2 + 3.3 + (w / 2) * Math.sin(a),
-      paper = { w, h: bx[3] - bx[1] + 2 * margin, c: Math.cos(a), s: Math.sin(a) };
+    const paper = Table.paper(bx);
     Table.load({ box: bx, paper, img: chart(R, I18n.t(S.n || "Uncharted"), paper), seed: 1 + ((R.seed * 1e4) | 0) });
     ocean.set(rings(R));
     R.col = lin3([...look.grass, look.floor, ...look.rock, look.sand, look.mud, ...look.bed, look.road, look.town, look.cap, ...look.water, look.alga, look.lawn, ...look.crop]);

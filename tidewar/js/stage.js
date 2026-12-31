@@ -17,6 +17,7 @@ const Stage = (() => {
     H = 1,
     cam = null,
     far = 40,
+    desk = 40, // manuell noch über die Spielübersicht hinaus bis zum gedruckten Kartenrand
     free = false, // Spieler hat während des Abspielens selbst geschwenkt
     slack = 0, // So viele Bildpunkte darf es rechts über den Kartenrand hinausgehen
     shake = 0,
@@ -35,7 +36,7 @@ const Stage = (() => {
   };
   /** Hält den Blickpunkt so, dass der Kartenrand am Bildrand bleibt; je Himmelsrichtung nach Blickwinkel verschieden. */
   const hold = () => {
-    A.d = clamp(A.d, near, far);
+    A.d = clamp(A.d, near, desk);
     const d = A.d * wide(),
       side = 0.3 * d * min(1, W / H / 1.6),
       m = (dx, dz) => {
@@ -47,9 +48,20 @@ const Stage = (() => {
       // die nahe Hälfte wirkt größer, dafür rückt der Blickpunkt zu ihm hin
       c = cos(pitch(A.d, A.tilt)) / d,
       mid = (a, b, k) => (a + b) / 2 + k * ((b - a) / 2) ** 2 * c,
-      fitIn = (v, a, b, l, r, k, more = 0) => (b - a <= l + r ? clamp(v, mid(a, b, k), mid(a, b, k) + more) : clamp(v, a + l, b - r + more));
-    A.x = fitIn(A.x, box.x0, box.x1, m(-1, 0), m(1, 0), sin(A.yaw), (slack * 2 * tan(FOV / 2) * d) / H);
-    A.z = fitIn(A.z, box.z0, box.z1, m(0, -1), m(0, 1), cos(A.yaw));
+      // Am linken und unteren Anschlag muss die gedruckte Kartusche erreichbar sein.
+      // Bis zum Startabstand bleibt der Blick bei den Figuren, darüber reicht er aufs Papier.
+      edge = clamp((A.d - 21) / 18, 0, 1),
+      fitIn = (v, a, b, l, r, k, before, after) => {
+        if (b - a <= l + r) a = b = mid(a, b, k);
+        else {
+          a += l;
+          b -= r;
+        }
+        return clamp(v, a - before, b + after);
+      };
+    const extra = (slack * 2 * tan(FOV / 2) * d) / H;
+    A.x = fitIn(A.x, box.x0, box.x1, m(-1, 0), m(1, 0), sin(A.yaw), 5.5 * edge, extra);
+    A.z = fitIn(A.z, box.z0, box.z1, m(0, -1), m(0, 1), cos(A.yaw), 0, 9.4 * edge);
     A.yaw = A.yaw - 2 * PI * Math.round(A.yaw / (2 * PI));
     A.tilt = clamp(A.tilt, -0.3, 0.3);
   };
@@ -63,6 +75,9 @@ const Stage = (() => {
       w = box.x1 - box.x0,
       h = box.z1 - box.z0;
     far = clamp(max((w * H) / W / t + h * 0.25, (h * 1.05) / t) / wide(), 16, 130);
+    // „Ganze Karte“ behält ihren Maßstab. Von dort noch um die Breite eines Papierrands
+    // herauszoomen lassen, ohne die Figuren unnötig zu verkleinern.
+    desk = min(130, far + 8 / (t * wide()));
   }
   function size(w, h) {
     W = w;
@@ -257,7 +272,7 @@ const Stage = (() => {
     stop();
     free = true;
     const d0 = A.d;
-    A.d = clamp(A.d / f, near, far);
+    A.d = clamp(A.d / f, near, desk);
     if (px != null && cam) {
       const g = toGround(px, py);
       if (g) {

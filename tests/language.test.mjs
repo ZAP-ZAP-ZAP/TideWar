@@ -52,7 +52,10 @@ scene("Sprachwahl auf dem Titel bleibt lokal erhalten und lässt die Partie unan
     await P.until(`document.documentElement.lang == "${k}" && window.frames_ > 3 && Menu.page == "title"`, 12000);
     assert.equal(await P.eval('document.querySelector(".m-lang [aria-pressed=true]").dataset.k'), k);
   };
+  const motto = () => P.text(".m-mast p");
+  assert.equal(await motto(), "Twice a day the sea leaves the door open.");
   await swap("de");
+  assert.equal(await motto(), "Zweimal am Tag macht das Meer den Weg frei.");
   await P.open("view=2d&mission=light");
   await P.plan();
   assert.equal(await P.eval("I18n.de"), true);

@@ -316,7 +316,7 @@ const Film = (() => {
     box.setAttribute("aria-label", I18n.pick("Opening film", "Vorspann"));
     box.innerHTML =
       `<div class="f-bar"></div><div class="f-bar f-low"></div>` +
-      `<div class="f-title"><div class="m-logo" role="img" aria-label="TideWar">${Art.logo()}</div><p>${I18n.pick("Twice a day the sea leaves the door open.", "Zweimal am Tag lässt das Meer den Weg frei.")}</p></div>` +
+      `<div class="f-title"><div class="m-logo" role="img" aria-label="TideWar">${Art.logo()}</div><p>${I18n.pick("Twice a day the sea leaves the door open.", "Zweimal am Tag macht das Meer den Weg frei.")}</p></div>` +
       `<p class="f-say" aria-live="polite"></p>` +
       `<div class="f-black"></div>` +
       `<button type="button" class="f-skip"><span>${I18n.pick("Skip", "Überspringen")}</span><kbd>Esc</kbd></button>`;
