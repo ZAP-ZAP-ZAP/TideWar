@@ -824,6 +824,11 @@ Das Spiel bekommt keine zusätzlichen Felder. Auswahl, Wegsuche, Sicht und Minik
 Die Böschung braucht weder eine neue Textur noch einen eigenen Bildpuffer. Nur während des Öffnens werden
 die bisherigen Schnittflächen als Abschluss gebraucht. Für das Standbild des Menüs bleibt der Ring weg.
 
+Die Kartusche mit dem Kartennamen liegt vollständig auf der ebenen Seekarte. Der Papierüberstand in
+Nord-Süd-Richtung enthält den längsten möglichen Hang (3,54 / 0,8785), den Druckrand und die Verschiebung
+der linken Ecke durch die Drehung des Papiers. Die Bildbreite der Textur bleibt bei 2048 Pixeln.
+Ändert sich der Auslauf in `RIM_VS`, auch den Abstand in `Terrain.load` und den Low-Light-Test prüfen.
+
 **Offene See und Himmel.** In Kampfszenen, hinter dem Titelbild und im
 Vorspann wird es zur Welt: `Stage.open` (0 Modell … 1 Welt) lässt ringsum das Meer auslaufen und zieht einen Himmel darüber.
 Gezeichnet wird beides nur bei `open > 0`: `sea-open` ist `SEA_FS` mit `#define OPEN` auf einem Ring um den Block, `sky` eine
@@ -1223,7 +1228,10 @@ aus dessen Vorrat kommen. Was in `ground.js` dazukommt, verlängert also den Sta
 
 **Selbsteinstellung** (`gfx: auto`): `pace.js` entscheidet, `Auto` in `main.js` misst und schaltet. Los geht es mit dem, was auf
 dieser Grafikkarte zuletzt flüssig lief (`Save.prof.tune`), sonst mit einer Schätzung nach ihrem Namen, im Zweifel eine Stufe zu
-tief.
+tief. Bei einer großen Einzelansicht auf High darf die Schätzung eine Stufe mehr Auflösung wählen,
+wenn das Bild noch mindestens zwei Millisekunden Reserve bis zum 60-Hz-Takt hat. Bei Low entfällt auf
+schnellen Karten ohne Speicherengpass der zusätzliche Faktor 0,75. Die Obergrenze der Leinwand und die
+dynamische Regelung bleiben aktiv. Die Oberfläche wird separat in CSS-Pixeln gezeichnet.
 
 | Es ruckelt, weil … | erst | dann |
 | --- | --- | --- |
@@ -1284,6 +1292,11 @@ UI.stay()        // der Spieler ist da: Eine leere Runde wartet auf ihn
 UI.drift         // true: Diese Runde lief von selbst weiter
 UI.stage(on)     // Kampfszene läuft: alles außer Schildern der Szene ausblenden
 ```
+
+**Einsteigertipps.** `placeHint()` misst den aktiven Hinweis, sein Bezugsfeld und die sichtbaren Instrumente
+bei der Anzeige und beim Neuanordnen. Bevorzugt wird ein freier Platz nahe dem Bezugsfeld. Reicht der
+Platz nicht, gewinnt die kleinste Überdeckung. Die Überschrift wird mit vorgelesen. Der Browser-Test
+„Low Light“ in `tests/quality.test.mjs` prüft Ziele, Anzeigen und Titelrahmen auch beim Formatwechsel.
 
 **Kartenrolle und Zettel.** Bei mindestens 1120 × 700 Punkten zeigt `h-brief` den Rundenzettel, die angeheftete
 Übersichtskarte und die Kommandeursmappe. Die geteilte Partie behält ihre eigene Anordnung. Im freien Gefecht

@@ -1361,6 +1361,9 @@ const GL = (() => {
   /** Haushalt der Stufe l auf diesem Gerät. */
   function budget(l) {
     const q = { ...LV[l] };
+    // Low begrenzt die Leinwand bereits auf rund 1,3 Mio. Punkte. Auf schnellen Karten genügt das
+    // auch bei einem großen Fenster. Die Automatik kann über dyn bei Bedarf weiter verkleinern.
+    if (!q.tier && !tight && typeof Pace != "undefined" && Pace.might(GL.card || "") >= 0.4) q.scale = 1;
     if (tight) Object.assign(q, { mats: Math.min(q.mats, 256), shadow: Math.min(q.shadow, 2048) });
     // Jede Schattenstufe und der Tiefendurchlauf schicken alle Netze noch einmal zur Karte
     if (less) Object.assign(q, { casc: 1, lazy: 1, parts: q.parts * 0.6 });

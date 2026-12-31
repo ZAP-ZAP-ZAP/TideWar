@@ -131,7 +131,7 @@ const UI = (() => {
     <div class="h-ban" data-n="ban" aria-hidden="true" hidden></div>
     <div class="h-note" data-n="note" aria-hidden="true" hidden></div>
     <div class="h-ui h-toast slate" data-n="toast" hidden></div>
-    <div class="h-ui h-hint sheet" data-n="hint" role="note" hidden></div>
+    <div class="h-ui h-hint slate" data-n="hint" role="note" hidden></div>
     <div class="h-say" data-n="say" role="dialog" aria-label="Message" hidden></div>
     <div class="h-ask" data-n="ask" role="dialog" aria-modal="true" aria-label="Decision" hidden></div>
     <div class="h-wheel" data-n="wheel" aria-hidden="true" hidden></div>
@@ -1825,7 +1825,7 @@ const UI = (() => {
   // [Kennung, wann, woran, Text]; höchstens einer zugleich, jeder nur einmal
   const free = () => Game.planning() && !modal() && E.toast.hidden;
   const HINTS = [
-    ["swap", () => Game.role() == "M", "duel", "You move, they attack. Next round it is the other way round. Both sides plan in secret. Strikes land first, then whatever is left moves."],
+    ["swap", () => Game.role() == "M", "duel", "Both sides plan in secret. Your surviving units move after the attack. Next round, you attack."],
     ["fire", () => Game.role() == "A", "duel", "This round you attack while they move. The numbers over a target hold unless their commander steps in. No dice in this war."],
     ["aim", () => Game.sel && Game.sel.aim != null, "fore", "Tap the target again, or press Attack, to give the order."],
     ["undo", () => Game.l.length > 0, "act", "Orders are written in pencil. Change them as often as you like until you commit."],
@@ -1835,6 +1835,31 @@ const UI = (() => {
     ["cp", () => { const c = CO[Game.S.co[Game.p]]; return !!c && c.pw.some((w, i) => powState(Game.S, Game.p, i)[0] == "ready" && !harm("ready", i)); }, "co", "Fighting earns command points. Your commander has an order ready."],
     ["danger", () => Game.role() == "M" && Game.S.rd > 4, "tools", "Enemy reach shows every hex they could hit after their next move."],
   ];
+  const HINT_TITLE = {
+    swap: "Attacks land first", fire: "Your turn to attack", aim: "Confirm your target", undo: "Change an order",
+    flood: "Units in the water", tide: "Read the tide", yard: "Build a unit", cp: "Commander ready", danger: "Check enemy reach",
+  };
+  // Nur beim Einblenden oder bei Änderungen der Instrumente messen, nie in der Bildschleife.
+  function placeHint() {
+    if (!hintK) return;
+    const a = E[HINTS.find(([k]) => k == hintK)[2]].getBoundingClientRect(),
+      el = E.hint, w = el.offsetWidth, h = el.offsetHeight, pad = 8 * U, gap = 14 * U,
+      blocks = [...hud.querySelectorAll(".h-duel,.h-side>*,.h-alert,.h-tide,.h-purse,.h-desk>*,.h-co,.h-dos,.h-fore,.h-panel,.h-look,.h-toast")]
+        .map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height),
+      cx = a.left + a.width / 2, cy = a.top + a.height / 2,
+      xs = [a.right + gap, a.left - w - gap, cx - w / 2, ...blocks.flatMap((b) => [b.right + gap, b.left - w - gap])],
+      ys = [a.top, a.bottom + gap, a.top - h - gap, ...blocks.flatMap((b) => [b.bottom + gap, b.top - h - gap])];
+    let best = Infinity, left = 0, top = 0;
+    for (const x0 of xs) for (const y0 of ys) {
+      const x = round(max(pad, min(W * U - w - pad, x0))), y = round(max(pad, min(H * U - h - pad, y0)));
+      const hit = blocks.reduce((sum, b) => sum + max(0, min(b.right + pad, x+w) - max(b.left - pad, x)) *
+        max(0, min(b.bottom + pad, y+h) - max(b.top - pad, y)), 0);
+      const cost = hit * 1000 + Math.hypot(x + w/2 - cx, y + h/2 - cy);
+      if (cost < best) (best = cost), (left = x), (top = y);
+    }
+    el.style.left = left + "px";
+    el.style.top = top + "px";
+  }
   let hintK = "",
     hintT = 0;
   function hints() {
@@ -1848,19 +1873,12 @@ const UI = (() => {
       stay();
       seen[(hintK = h[0])] = 1;
       Save.store();
-      put(E.hint, `<p>${h[3]}</p><div>${bt("nohints", "h-link", "No more hints")}${bt("hint", "bt", "Understood")}</div>`);
+      const title = HINT_TITLE[hintK];
+      put(E.hint, `<h3>${ic("book")}${title}</h3><p>${h[3]}</p><div>${bt("nohints", "h-link", "No more hints")}${bt("hint", "bt main", "Understood")}</div>`);
       hide(E.hint, false);
-      const b = E[h[2]].getBoundingClientRect(),
-        w = 280 * U,
-        up = b.top > (H * U) / 2,
-        x = max(8, min(W * U - w - 8, b.left + b.width / 2 - w / 2));
-      E.hint.style.left = x + "px";
-      E.hint.style.top = up ? "auto" : b.bottom + 12 * U + "px";
-      E.hint.style.bottom = up ? H * U - b.top + 12 * U + "px" : "auto";
-      E.hint.style.setProperty("--tail", max(14, min(w - 14, b.left + b.width / 2 - x)) + "px");
-      E.hint.classList.toggle("h-under", !up);
-      move(E.hint, { opacity: 0, transform: `translateY(${up ? 8 : -8}px)` }, { opacity: 1, transform: "none" }, 200, { fill: "none" });
-      speak(h[3]);
+      placeHint();
+      move(E.hint, { opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }, 185, { fill: "none" });
+      speak(title + ". " + h[3]);
     }, 700);
   }
   /** Hinweis weglegen. */
@@ -2156,6 +2174,7 @@ const UI = (() => {
     hud.dataset.jam = lay == "flat" && over > 0 ? 1 : "";
     const p = lay == "wide" ? round(over) : 0;
     if (p != push) hud.style.setProperty("--push", (push = p) + "px");
+    placeHint();
   }
 
   // ---------- Anbindung ----------

@@ -291,6 +291,8 @@ describe("Selbsteinstellung", () => {
       [win("NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786)"), "mid", 1920, 1080, 1, { cores: 2 }],
     ])
       assert.equal(at(card, ...o), want, card);
+    const big = Pace.guess({ card: mac("Apple M4 Pro"), dpr: 2, px: px(2409, 1390, 2) });
+    assert.ok(big.l == "high" && big.d >= 0.9, JSON.stringify(big));
     // Unbekannte und namenlose Karten beginnen in der Mitte, niemals oben
     for (const c of ["", "Zufall 9000", "WebKit WebGL"]) assert.ok(["mid", "high"].includes(at(c)), c);
     for (const l of L) assert.ok(Pace.might(l) >= 0);
@@ -477,6 +479,44 @@ describe("Gütestufen", { skip, concurrency: 3 }, () => {
     assert.ok(m > 12 && s > 6, `${what}: Helligkeit ${m.toFixed(0)}, Streuung ${s.toFixed(0)}`);
     assert.equal(await P.eval("GL.gl.getError()"), 0, what);
   };
+
+  game("Low Light: Kartentitel auf ebenem Papier, Hinweis neben freien Instrumenten", async (P) => {
+    // Wo liegt die obere linke Ecke des gedruckten Titelrahmens in der fertigen 3D-Szene?
+    await P.page.before(`{
+      const ctx = CanvasRenderingContext2D.prototype, stroke = ctx.strokeRect, text = ctx.fillText;
+      ctx.strokeRect = function(x, y, ...a) { this.corner = [x, y]; return stroke.call(this, x, y, ...a); };
+      ctx.fillText = function(s, ...a) {
+        if (s == "LOW LIGHT" && this.corner) window.printed = [...this.corner, this.canvas.width, this.canvas.height];
+        return text.call(this, s, ...a);
+      };
+    }`);
+    await P.page.resize(1440, 810, 1, false);
+    await P.open("mission=light&gfx=low", { hints: true });
+    if (await P.eval("UI.state == 'say'")) await P.eval("UI.back()");
+    await P.until("!!document.querySelector('.h-hint')?.offsetWidth && !!window.printed", 12000);
+    const problems = [];
+    for (const [w, h] of [[1440, 810], [1024, 700], [390, 844], [844, 390], [1440, 810]]) {
+      await P.page.resize(w, h, 1, false);
+      await sleep(350);
+      const hits = await P.eval(`(() => {
+        const a = document.querySelector(".h-hint").getBoundingClientRect();
+        const l = [...document.querySelectorAll(".h-duel,.h-side>*,.h-tide,.h-purse,.h-alert,.h-co,.h-desk>*")];
+        const hits = l.filter(e => { const b = e.getBoundingClientRect(); return b.width && b.height &&
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.className);
+        if (!a.width || a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) hits.push("außerhalb");
+        return hits;
+      })()`);
+      if (hits.length) problems.push(w + " px: " + hits.join(", "));
+    }
+    const edge = await P.eval(`(() => {
+      const [x,y,w,h] = printed, [x0,z0,x1,z1] = Terrain.box, k = w / (x1 - x0 + 11);
+      return ((x - w/2) * Math.sin(.045) + (y - h/2) * Math.cos(.045)) / k - (z1 - z0)/2;
+    })()`);
+    if (edge < 4.04) problems.push("Rahmen auf Böschung bei " + edge.toFixed(2));
+    assert.deepEqual(problems, []);
+    await P.page.clickOn('[data-a="hint"]');
+    await P.until("document.querySelector('.h-hint').hidden");
+  });
 
   game("Einstellungen: Güte mitten in der Runde wechseln, Filmeffekte, Bildrate", async (P) => {
     await P.open("quick=k1");

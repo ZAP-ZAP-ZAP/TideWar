@@ -1697,24 +1697,27 @@ div.h-full {
   margin-top: calc(3 * var(--x));
 }
 .h-hint {
-  width: calc(280 * var(--x));
-  padding: calc(12 * var(--x)) calc(14 * var(--x)) calc(8 * var(--x));
+  width: min(calc(312 * var(--x)), 100% - 16 * var(--x));
+  padding: calc(12 * var(--x)) calc(15 * var(--x)) calc(10 * var(--x));
+  color: #fff7e2;
+  background: var(--navy);
+  border: 1px solid #d5b474;
+  border-top: calc(3 * var(--x)) solid #edbf6c;
+  box-shadow: var(--lift);
 }
-.h-hint::after {
-  content: "";
-  position: absolute;
-  left: var(--tail);
-  bottom: calc(-6 * var(--x));
-  width: calc(12 * var(--x));
-  height: calc(12 * var(--x));
-  margin-left: calc(-6 * var(--x));
-  background: var(--paper);
-  transform: rotate(45deg);
+#hud .h-hint h3 {
+  display: flex;
+  gap: .55em;
+  align-items: center;
+  font-size: calc(18 * var(--x));
+  letter-spacing: 0;
+  text-transform: none;
+  color: #ffda8b;
 }
-.h-hint.h-under::after {
-  bottom: auto;
-  top: calc(-6 * var(--x));
-}
+.h-hint h3 .ic { width: 1.23em; height: 1.23em; flex: none }
+.h-hint p { margin-top: .5em; font-size: calc(15 * var(--x)); line-height: 1.34 }
+.h-hint .h-link { color: #efe6cf; text-decoration-color: #efe6cf88 }
+.h-hint .bt.main { background: linear-gradient(#ffe1a0, #e6ae4d); color: #0e2534; min-height: calc(38 * var(--x)) }
 .h-hint > div {
   display: flex;
   justify-content: space-between;

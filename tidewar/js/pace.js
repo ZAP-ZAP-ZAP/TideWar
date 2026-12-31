@@ -81,7 +81,11 @@ const Pace = (() => {
       ms = (i, d) => n * (COST[LEVELS[i]] / k) * area((px[i] * d * d) / 2.07e6);
     for (let i = LEVELS.indexOf(top); i > 0; i--)
       // Auf feinen Bildschirmen fällt ein etwas kleineres Bild nicht auf
-      for (let d = 1; d >= (dpr >= 1.5 || px[i] > 5e6 ? 0.7 : 1); d = step(d, -1)) if (ms(i, d) < 14) return { l: LEVELS[i], d };
+      for (let d = 1; d >= (dpr >= 1.5 || px[i] > 5e6 ? 0.7 : 1); d = step(d, -1)) if (ms(i, d) < 14) {
+        // Große Einzelansicht: den nächstschärferen Schritt auf High zulassen, wenn noch 2 ms bis zum Bildwechsel bleiben.
+        const more = i == 2 && d < 1 && !touch && n == 1 && px[i] > 5e6 && ms(i, step(d, 1)) < FILM - 2;
+        return { l: LEVELS[i], d: more ? step(d, 1) : d };
+      }
     let d = 1;
     while (d > LOW && ms(0, d) > 20) d = step(d, -1);
     return { l: "low", d };
