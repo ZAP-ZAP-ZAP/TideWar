@@ -839,7 +839,7 @@ const Game = (() => {
       z = T.mis && !(T.mis.goal && T.mis.goal[p]) ? (T.mis.zones || []).filter((z) => !z.p || z.p == p).flatMap((z) => z.hex) : [];
     if (z.length) T.mis.goal = { ...T.mis.goal, [p]: z };
     for (const id of calm) by.add(id);
-    const more = AI.plan(T, p, 3, { w: { pow: 0, slip: 1e9, save: 1, stay: 0.5 }, by, hurt }).filter((q) => q.t != "p" && q.t != "x" && (q.t != "b" || all));
+    const more = AI.plan(T, p, 3, { w: { pow: 0, slip: 1e9, save: 1, stay: 0.5 }, plain: 1, by, hurt }).filter((q) => q.t != "p" && q.t != "x" && (q.t != "b" || all));
     // Alles auf einmal: Oft macht einer das Feld frei, auf das der Nächste zieht
     let o = Plan.fix(S, p, [...l, ...more]);
     if (!l.every((q) => o.includes(q))) o = l;

@@ -1487,7 +1487,7 @@ const UI = (() => {
       if (!c) return ["Enemy commander", ""];
       return [
         esc(`${c.rank} ${c.n}`),
-        `<p>${esc(c.pd)}</p>${cpLine(S.cp[f], 0)}` +
+        `<p>${esc(c.pd)}</p>${Game.mode == "ai" && !S.mis ? `<p class="dim">${esc(c.way)}</p>` : ""}${cpLine(S.cp[f], 0)}` +
           c.pw
             .map(
               (w) =>

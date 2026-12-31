@@ -27,7 +27,7 @@ const add = (S, k, p, c, r, more = {}) => {
 };
 const get = (S, u) => S.U.find((x) => x.id === u.id);
 const at = (S, c, r) => S.G[r * S.W + c];
-const pair = (i) => [COS[i % 6], COS[(i * 5 + 1 + ((i / 6) | 0)) % 6]];
+const pair = (i, n = COS.length) => [COS[i % n], COS[(i * 5 + 1 + ((i / n) | 0)) % n]];
 
 // Partien unter Aufsicht: kurze mit allen Stufen, mit und ohne Nebel, und lange, in denen es eng wird
 const BOARDS = [...maps().map((m) => m.id), ...["temperate", "arctic", "desert", "tropic"].map((biome, i) => ({ seed: 40 + i, size: "small", biome }))];
@@ -513,6 +513,71 @@ test("Stab: Er rettet, wer sonst im Wasser stünde, und räumt keine bedrohte St
 
 test("Stufen: Keine übersieht mehr Bedrohungen als die darunter", () => {
   for (const l of OFFICERS) assert.ok(AI.LV[l].blind <= AI.LV[l - 1].blind, `Stufe ${l}: ${AI.LV[l].blind} nach ${AI.LV[l - 1].blind}`);
+});
+
+// ---------- Spielweisen ----------
+test("Spielweise: Jeder Kommandeur hat eine und sagt sie; in Missionen und für den Stab gilt sie nicht", () => {
+  const { CO } = C;
+  for (const k in CO) {
+    assert.ok(AI.STYLE[k], k);
+    assert.match(CO[k].way, /^[A-Z].+\.$/, k);
+    // Gebaut werden kann nur, was es gibt, und gedreht nur an Gewichten, die es gibt
+    for (const u in AI.STYLE[k].like) assert.ok(UN[u] && !UN[u].off, k + " " + u);
+    for (const w in AI.STYLE[k]) assert.ok(w == "like" || w in AI.LV[3], k + " " + w);
+  }
+  for (const co of Object.keys(CO)) {
+    const S = Sim.create(Maps.classic(1), { seed: 5, co: [co, "okoro"], fund: [900, 900] });
+    let other = 0;
+    for (let i = 0; i < 6; i++) {
+      const own = AI.plan(S, 1, 3),
+        flat = AI.plan(S, 1, 3, { plain: 1 }),
+        Z = Sim.clone(S);
+      if (JSON.stringify(own) != JSON.stringify(flat)) other++;
+      Z.mis = { id: "x", st: {}, flags: {}, obj: [], zones: [] };
+      assert.deepEqual(AI.plan(Z, 1, 3), AI.plan(Z, 1, 3, { plain: 1 }), co + ": Mission");
+      Sim.step(S, { 1: own, 2: AI.plan(S, 2, 3) });
+    }
+    assert.ok(other, co + ": Alle sechs Pläne sind wie ohne Spielweise");
+  }
+});
+test("Spielweise: Man erkennt jeden an dem, was er baut und tut", async (t) => {
+  // Jeder gegen sich selbst ohne Spielweise. Was: [Name, Messwert einer Seite, mindestens so viel mal mehr]
+  const share = (f) => (r, s) => {
+      const b = Object.entries(r.built[s]),
+        sum = (g) => b.reduce((a, [k, n]) => a + (g(UN[k], k) ? UN[k].c * n : 0), 0);
+      return sum(f) / Math.max(1, sum(() => 1));
+    },
+    guns = share((u) => u.ind && !u.sea),
+    dug = (r, s) => r.way[s].dug,
+    MARK = {
+      holt: ["Schiffe", share((u) => u.sea), 1.4],
+      okoro: ["Eingraben", dug, 1.2],
+      reyes: ["Flugzeuge", share((u) => u.fly), 1.3],
+      stahl: ["Panzer", share((u) => u.cl == "p"), 1.6],
+      brandt: ["Geschütze", guns, 2],
+      nyx: ["Späher, Drohnen, Jagdpanzer, U-Boote", share((u, k) => "ROJQ".includes(k)), 1.5],
+    },
+    N = 12,
+    R = await pool(
+      LEAGUE,
+      "game",
+      Object.keys(MARK).flatMap((c, x) =>
+        Array.from({ length: N }, (_, i) => {
+          const own = { lvl: 3 },
+            flat = { lvl: 3, plain: 1 };
+          return { map: KLASSISCH[(i >> 1) % 5], seed: 4000 + 100 * x + (i >> 1), fog: i % 6 > 3 ? 1 : 0, max: 26, co: [c, c], who: i & 1 ? [flat, own] : [own, flat] };
+        }),
+      ),
+      THREADS,
+    ),
+    bad = [];
+  Object.entries(MARK).forEach(([c, [name, f, least]], x) => {
+    const l = R.slice(x * N, x * N + N),
+      [a, b] = [0, 1].map((o) => l.reduce((s, r, i) => s + f(r, (i & 1) ^ o), 0) / N);
+    t.diagnostic(`${c}: ${name} ${a.toFixed(2)} statt ${b.toFixed(2)}`);
+    if (a < b * least) bad.push(`${c}: ${name} ${a.toFixed(2)}, ohne Spielweise ${b.toFixed(2)}`);
+  });
+  assert.deepEqual(bad, []);
 });
 
 test("Stufen: Jede schlägt die vorige, und Partien enden", async (t) => {

@@ -186,6 +186,7 @@ const DAY = 16; // Runden pro Tag
 const NIGHT = [10, 14]; // Runde im Tag (ab 0): von einschließlich, bis ausschließlich
 
 // ---------- Kommandeure ----------
+// way: wie die KI mit diesem Kommandeur spielt, für den Spieler; die Gewichte dazu stehen in AI.STYLE
 // pas: dauerhafte Zu-/Abschläge { c: Gruppe, s: Wert, v: Betrag }
 //   Gruppen: all land foot armor sea air ind direct · Werte: atk def mv rng vis dig cost cap
 // pw: drei Befehle { n, c: Kosten in Kommandopunkten, role: "M" Zug / "A" Angriff / "*", aim: Zielfeld nötig,
@@ -198,6 +199,7 @@ const CO = {
     f: 1,
     bio: "Raised on a lighthouse that no longer stands. She reads the sea better than any chart.",
     pd: "Ships +10% attack and +1 move.",
+    way: "Comes by water wherever there is any. Everyone on foot is there to hold the beach.",
     pas: [
       { c: "sea", s: "atk", v: 0.1 },
       { c: "sea", s: "mv", v: 1 },
@@ -240,6 +242,7 @@ const CO = {
     f: 1,
     bio: "Held the Saltgate for nineteen days with engineers, cooks and one working gun.",
     pd: "Infantry +1 defence, digs in one level deeper. Captures pay 50.",
+    way: "Takes towns on foot, digs in, and is still there in the morning.",
     pas: [
       { c: "foot", s: "def", v: 1 },
       { c: "foot", s: "dig", v: 1 },
@@ -276,6 +279,7 @@ const CO = {
     f: 1,
     bio: "Grounded twice for flying under bridges. Promoted once for the same thing.",
     pd: "Aircraft cost 5% less and see 1 hex further.",
+    way: "Comes over your line rather than through it, at whatever you left alone.",
     pas: [
       { c: "air", s: "cost", v: -0.05 },
       { c: "air", s: "vis", v: 1 },
@@ -320,6 +324,7 @@ const CO = {
     f: 2,
     bio: "Believes in three things: armour, punctuality, and more armour.",
     pd: "Tanks +10% attack.",
+    way: "Buys tanks, keeps them together, and sends them straight at you.",
     pas: [{ c: "armor", s: "atk", v: 0.1 }],
     pw: [
       {
@@ -361,6 +366,7 @@ const CO = {
     f: 2,
     bio: "Counts seconds between flash and thunder. Has never been wrong about either.",
     pd: "Indirect fire +1 range. Direct fire -5% attack.",
+    way: "Digs in, lets the guns do the walking, and saves command points for the big order.",
     pas: [
       { c: "ind", s: "rng", v: 1 },
       { c: "direct", s: "atk", v: -0.05 },
@@ -401,6 +407,7 @@ const CO = {
     f: 2,
     bio: "Nobody remembers appointing her. Every file that could tell has been misplaced.",
     pd: "Infantry sees 1 hex further. Buildings pay 10% more.",
+    way: "Waits until someone stands alone, and spends command points like other people’s money.",
     pas: [
       { c: "foot", s: "vis", v: 1 },
       { c: "all", s: "inc", v: 0.1 },

@@ -1,14 +1,14 @@
 // Misst die Spielbalance: Die KI spielt viele Partien gegen sich selbst und druckt Tabellen.
-//   node tests/balance.mjs                      alles, gut eine Minute auf 12 Threads
+//   node tests/balance.mjs                      alles, gut zwei Minuten auf 12 Threads
 //   node tests/balance.mjs karten n=5           nur ein Teil, fünfmal so viele Partien (schmalere Streuung)
 //   THREADS=6 node tests/balance.mjs stufen     weniger Threads, wenn nebenher anderes läuft
-// Teile: karten neue stufen kommandeure bau gegner zeit. Weitere Angaben: stufe=3 (sonst 2), saat=1000 (andere Partien).
+// Teile: karten neue stufen kommandeure charakter bau gegner zeit. Weitere Angaben: stufe=3 (sonst 2), saat=1000 (andere Partien).
 // Jede Zahl hat eine Streuung (±, 95 %): Ein Ziel gilt als verfehlt, wenn auch der Rand der Streuung daneben liegt.
 import { availableParallelism } from "node:os";
 import { COS, SCRIPTS, game, kern, maps, span, tally } from "./lib/league.mjs";
 import { pool } from "./lib/pool.mjs";
 
-const PARTS = ["karten", "neue", "stufen", "kommandeure", "bau", "gegner", "zeit"],
+const PARTS = ["karten", "neue", "stufen", "kommandeure", "charakter", "bau", "gegner", "zeit"],
   arg = process.argv.slice(2),
   bad = arg.filter((a) => !PARTS.includes(a) && !/^(n|stufe|saat)=\d+$/.test(a));
 if (bad.length) {
@@ -36,8 +36,9 @@ function plan(l) {
 }
 /** Zwei Kommandeure zur Partie k; benachbarte Partien tauschen die Seiten. */
 function pair(k) {
-  const a = COS[k % 6],
-    b = COS[(k * 5 + 1 + ((k / 6) | 0)) % 6];
+  const n = COS.length,
+    a = COS[k % n],
+    b = COS[(k * 5 + 1 + ((k / n) | 0)) % n];
   return [a, b];
 }
 const mirror = (map, n, lvl) =>
@@ -76,12 +77,25 @@ if (on("kommandeure"))
           for (let m = 0; m < 5; m++)
             duels.push({
               map: KLASSISCH[m],
-              seed: 100000 + SEED + k * 1000 + COS.indexOf(a) * 6 + COS.indexOf(b) + m * 97,
+              seed: 100000 + SEED + k * 1000 + COS.indexOf(a) * COS.length + COS.indexOf(b) + m * 97,
               fog: (k + m) % 3 == 2 ? 1 : 0,
               co: [a, b],
               who: [LV, LV],
             });
 const duel = plan(duels);
+// Jeder Kommandeur in seiner Spielweise gegen denselben ohne sie, reihum auf den klassischen Karten und mit getauschten Seiten
+const twin = on("charakter")
+  ? COS.map((c, x) =>
+      plan(
+        Array.from({ length: 40 * N }, (_, i) => {
+          const k = i >> 1,
+            own = { lvl: LV },
+            flat = { lvl: LV, plain: 1 };
+          return { map: KLASSISCH[k % 5], seed: 200000 + SEED + x * 1000 + k, fog: k % 3 == 2 ? 1 : 0, co: [c, c], who: i & 1 ? [flat, own] : [own, flat] };
+        }),
+      ),
+    )
+  : [];
 if (jobs.length) console.log(`${jobs.length} Partien auf ${Math.min(THREADS, jobs.length)} Threads …`);
 const R = jobs.length ? await pool(new URL("./lib/league.mjs", import.meta.url).href, "game", jobs, THREADS) : [];
 
@@ -167,6 +181,29 @@ if (on("kommandeure")) {
       "  " + CO[c].pw.map((w, i) => `${w.n} ${(l.reduce((s, r) => s + (r.power[c + i]?.n || 0), 0) / mine.length).toFixed(1)}`).join(", "),
     );
   }
+}
+if (on("charakter")) {
+  head(`Spielweise, Stufe ${LV}: jeder Kommandeur in seiner eigenen gegen sich selbst ohne sie (Ziel: mindestens 45 %)`);
+  const { CO, UN } = kern(),
+    ARMS = { Fußvolk: (d) => d.foot, Panzer: (d) => d.cl == "p", Geschütze: (d) => d.ind && !d.sea, Luft: (d) => d.fly, See: (d) => d.sea };
+  row("".padEnd(16), "Siege".padEnd(12), "".padEnd(15), "mit / ohne Eigenart: wie weit vorn, Gebäude, Befehle je Partie, Anteil am Geld in %");
+  COS.forEach((c, x) => {
+    const l = twin[x](),
+      t = tally(l, (i) => 1 + (i & 1)),
+      both = (f, n = 0) => [0, 1].map((o) => avg(l.map((r, i) => f(r, (i & 1) ^ o)), (x) => x).toFixed(n)).join(" / "),
+      part = (f) => (r, s) => {
+        const b = Object.entries(r.built[s]),
+          sum = (g) => b.reduce((a, [k, n]) => a + (g(UN[k]) ? UN[k].c * n : 0), 0);
+        return (100 * sum(f)) / Math.max(1, sum(() => 1));
+      };
+    row(
+      CO[c].n.padEnd(16),
+      `${pct(t.q)} ±${(100 * t.e).toFixed(0).padStart(2)}`,
+      aim(t.q, t.e, 0.45, 1).padEnd(15),
+      `vorn ${both((r, s) => 100 * r.way[s].front)}, Gebäude ${both((r, s) => r.way[s].held, 1)}, Befehle ${both((r, s) => r.way[s].orders, 1)}, ` +
+        Object.entries(ARMS).map(([n, f]) => `${n} ${both(part(f))}`).join(", "),
+    );
+  });
 }
 if (on("bau")) {
   head(`Bauanteile, Stufe ${LV} (Ziel: keine Einheit über 30 % des ausgegebenen Geldes)`);

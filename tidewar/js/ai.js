@@ -61,6 +61,7 @@ const AI = (() => {
     raid: 0.2, // Drang auf ein schwach bewachtes HQ, Anteil an win
     ring: 150, // Belagerer abschirmen
     keep: 0.3, // eigenes HQ sichern, Anteil an win
+    dig: 0, // Geldwert je Punkt Deckung und Eingrabung, den ein Platz über den Kampfwert hinaus zählt
     swap: 1, // Plätze tauschen: Wer vorn mehr nützt, darf nach vorn
     // Vorlieben beim Bauen, abgelesen an der Tauschbilanz vieler Partien (angerichteter durch erlittenen Schaden),
     // mit einem Zuschlag für alles, was sonst nie gebaut würde: für den Kampfwert …
@@ -99,6 +100,36 @@ const AI = (() => {
     { ...BASE, hq: 4000, prog: 1.5, starts: [1], noise: 20, blind: 0.08, lapse: 0.08 },
     { ...BASE, look: 4, forms: [{ hq: 4000, prog: 1.5, lam: 0.5 }, { lam: 0.35 }, { lam: 1.4 }] },
   ];
+
+  // ---------- Spielweisen ----------
+  // Jeder Kommandeur spielt anders: Faktoren auf die Gewichte der Stufe, dazu Vorlieben beim Bauen (like, Faktoren auf pref).
+  // Die Stufe sagt, wie gut jemand spielt, die Spielweise, wie. Den Satz dazu liest der Spieler in CO (way). In Missionen gilt
+  // sie nicht, dort steht im Drehbuch, wer stürmt und wer hält. Wer daran dreht, misst nach: tests/balance.mjs charakter.
+  const STYLE = {
+    // Schiffe zuerst, an Land mit Geduld
+    holt: { hq: 0.7, storm: 0.7, isle: 1.5, like: { P: 3, D: 3, Q: 3, Y: 3, C: 1.5, s: 3, r: 2, I: 0.6, X: 0.6 } },
+    // Nimmt Städte ein und bleibt darin
+    okoro: { dig: 25, hq: 0.7, prop: 1.6, watch: 1.5, keep: 2, like: { T: 2, Z: 2.6, E: 1.7, F: 1.5, I: 0.7, X: 0.7, H: 0.7 } },
+    // Aus der Luft und um die Front herum, dorthin, wo keiner steht
+    reyes: { hq: 0.55, storm: 0.7, raid: 2.5, like: { I: 2.2, X: 2.6, H: 2.8, U: 2, R: 1.5, T: 0.8, M: 0.5, K: 0.5 } },
+    // Geradeaus, früh und mit Panzern
+    stahl: { storm: 0.4, mass: 1.4, like: { L: 3, K: 3.5, M: 3, J: 3, b: 1.5, F: 1.3, Z: 1.2, r: 0.7, U: 0.6, I: 0.6, X: 0.6, A: 0.6, W: 0.6 } },
+    // Gräbt sich ein und lässt die Geschütze arbeiten
+    brandt: { storm: 0.5, prog: 0.7, prop: 0.6, watch: 2, cp: 1.3, dig: 40, like: { A: 3, W: 3, S: 2, F: 1.3, r: 0.7, I: 0.8, X: 0.8 } },
+    // Wartet, bis jemand allein steht, und gibt Kommandopunkte aus wie fremdes Geld
+    nyx: { storm: 0.8, cp: 0.5, loc: 1.5, mass: 1.5, like: { R: 3, O: 3, Z: 1.5, J: 3, Q: 2, S: 1.5 } },
+  };
+  /** Gewichte W in der Spielweise des Kommandeurs co in Runde rd. */
+  function bend(W, co, rd) {
+    const { like = {}, ...T } = STYLE[co] || {},
+      Z = { ...W, pref: { ...W.pref } },
+      // Irgendwann muss auch der Geduldigste das gegnerische HQ nehmen: Was ihn davon abhält, verliert sich mit den Runden
+      shy = Math.min(1, Math.max(0, 1 - (rd - W.from) / 10));
+    for (const k of ["hq", "storm", "prog"]) if (T[k] < 1) T[k] = 1 - (1 - T[k]) * shy;
+    for (const k in T) Z[k] = W[k] ? W[k] * T[k] : T[k]; // was die Stufe gar nicht kennt (0), gilt so, wie es dasteht
+    for (const k in like) Z.pref[k] = (W.pref[k] ?? 1) * like[k];
+    return Z;
+  }
 
   /** Fester Würfel 0..1 aus Partie, Runde, Seite und Merkmalen: Fehler sind wiederholbar. */
   const luck = (X, ...a) => Hex.hash(X.S.seed, X.S.rd, X.p, ...a) / 4294967296;
@@ -1125,6 +1156,7 @@ const AI = (() => {
         s -= u.c * W.wet + (dry > 1 ? Math.min(u.hp, 3 * (dry - 1)) * u.v * 1.3 + (dry > 2 ? u.c * 0.4 : 0) : 0);
       }
       if (d.sea && X.ground[h]) s -= u.c * 0.25;
+      if (W.dig && d.land && !u.home) s += W.dig * (td2[h] + (h == u.i ? Math.min(Rules.digMax(K, u.u), u.dig + 1) : 0));
       if (W.noise) s += (luck(X, 0, u.id, h) - 0.5) * W.noise;
       return s;
     }
@@ -2340,19 +2372,21 @@ const AI = (() => {
   }
   /** Spielt jeden Plan in Gedanken n Runden weiter und liefert die Nummer des besten. Läuft dann eine Belagerung, geht es
       zwei Runden länger: Erst dann steht fest, ob das HQ fällt. */
-  function* foresee(X, lists, n) {
+  function* foresee(X, lists, n, foe) {
     const { S, p, W } = X,
-      Q = { ...LV[3], ...W, starts: [1], pow: 0, look: 0, noise: 0, blind: 0, lapse: 0 },
+      calm = { starts: [1], pow: 0, look: 0, noise: 0, blind: 0, lapse: 0 },
+      Q = { ...LV[3], ...W, ...calm },
+      R = { ...LV[3], ...foe, ...calm }, // Wie der Gegner spielt, wissen wir nicht: ohne Eigenart
       Z0 = guess(X);
     let best = 0,
       bs = -INF;
-    const first = yield* quick(Z0, 3 - p, Q);
+    const first = yield* quick(Z0, 3 - p, R);
     for (let i = 0; i < lists.length; i++) {
       const Z = Sim.clone(Z0);
       for (let r = 0; (r < n || (r < n + 2 && (Z.siege[1] || Z.siege[2]))) && !Z.over; r++) {
         const o = {};
         o[p] = r ? yield* quick(Z, p, Q) : lists[i];
-        o[3 - p] = r ? yield* quick(Z, 3 - p, Q) : first;
+        o[3 - p] = r ? yield* quick(Z, 3 - p, R) : first;
         Sim.step(Z, o);
         yield;
       }
@@ -2365,14 +2399,18 @@ const AI = (() => {
     return best;
   }
 
-  /** Plant eine Runde für Seite p. o.w: andere Gewichte. Für den Stab, der um die Befehle eines Menschen herum plant:
+  /** Plant eine Runde für Seite p. o.w: andere Gewichte, o.plain: ohne die Spielweise des Kommandeurs.
+      Für den Stab, der um die Befehle eines Menschen herum plant:
       o.by = Einheiten, die keine Befehle mehr brauchen (Set), o.hurt = { id: schon eingeplanter Schaden }. */
   function* think(S, p, lvl = 3, o = {}) {
     if (S.over) return [];
     // Ab hier zählt nur, was p kennt. Sonst verriete schon die Vorschau eines Überläufers, was nur er sehen kann.
     S = Rules.known(S, p);
     const V = LV[lvl] || LV[3],
-      W = { ...V, ...(S.opt.mode == "domination" ? V.dom : {}), ...(o.w || {}) },
+      co = o.plain || S.mis ? null : S.co && S.co[p],
+      flat = { ...V, ...(S.opt.mode == "domination" ? V.dom : {}) },
+      own = (f) => ({ ...bend({ ...flat, ...f }, co, S.rd), ...(o.w || {}) }),
+      W = own(),
       free = new Set(S.U.filter((u) => u.p == p && !(o.by && o.by.has(u.id))).map((u) => u.id)),
       // Lagebild mit eingeplantem Kommandeursbefehl q. Wer erst durch ihn dazukommt, nimmt noch keine Befehle an.
       ahead = (q, w = W) => {
@@ -2415,12 +2453,12 @@ const AI = (() => {
     if (W.look && X.M) {
       const lists = [O];
       for (const f of W.forms) {
-        const Y = ahead(best.q, { ...W, ...f }),
+        const Y = ahead(best.q, own(f)),
           l = yield* march(Y);
         lists.push(build(Y, best.q ? [best.q, ...l] : l));
         yield;
       }
-      O = lists[yield* foresee(X, lists, W.look)];
+      O = lists[yield* foresee(X, lists, W.look, { ...flat, ...(o.w || {}) })];
     }
     return Sim.check(S, p, [...ask, ...O]);
   }
@@ -2432,5 +2470,5 @@ const AI = (() => {
       if (r.done) return r.value;
     }
   }
-  return { plan, think, LV };
+  return { plan, think, LV, STYLE };
 })();

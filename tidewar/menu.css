@@ -1793,6 +1793,16 @@ a.m-link {
 .m-co.big .m-swap .m-photo {
   width: calc(84px * var(--u));
 }
+.m-way {
+  grid-column: 1 / -1;
+  color: var(--dim);
+}
+/* Sonst rutschen auf niedrigen Schirmen die Stufen aus dem Bild; der Satz steht auch in der Personalakte */
+@media (max-height: 839px) and (min-width: 1081px) {
+  .m-way {
+    display: none;
+  }
+}
 .m-side-of {
   display: flex;
   align-items: center;
@@ -1949,6 +1959,7 @@ a.m-link {
 .m-file .pas {
   font-weight: 600;
 }
+.m-file .way,
 .m-file .pw {
   color: var(--dim);
 }

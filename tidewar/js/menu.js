@@ -1553,6 +1553,7 @@ const Menu = (() => {
     return (
       `<article class="m-co sheet${big ? " big" : ""}"><button class="m-swap" data-do="cast" data-v="${i}" data-k="cast-${i}" data-s="open" aria-label="${t}: ${esc(c.n)}. Choose another commander">${photo(k, mine ? "calm" : "grim")}</button>` +
       `<div><p class="m-side-of">${emblem(p)}${t}, ${FACTION[p].n}</p><h3>${esc(c.n)}</h3><p>${esc(c.pd)}</p></div>` +
+      (G.mode == "ai" && !mine ? `<p class="m-way">${esc(c.way)}</p>` : "") +
       (G.mode == "hot" ? hand(p) : "") +
       (big ? `<ul class="m-powers">${c.pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)}</span></li>`).join("")}</ul>` : "") +
       `</article>`
@@ -1649,7 +1650,7 @@ const Menu = (() => {
         `<div class="m-files" role="radiogroup" aria-label="Commanders">${l
           .map(
             (k) =>
-              `<button role="radio" aria-checked="${k == G.co[i]}" data-do="take" data-v="${k}" data-s="confirm"${k == G.co[i] ? " data-first" : ""}>${photo(k, k == G.co[i] ? "grin" : "calm")}<span class="m-file"><b>${esc(CO[k].n)}</b><i>${esc(CO[k].rank)}, “${esc(CO[k].t)}”${k == other ? ". Already on the other side" : ""}</i><span>${esc(CO[k].bio)}</span><span class="pas">${esc(CO[k].pd)}</span>` +
+              `<button role="radio" aria-checked="${k == G.co[i]}" data-do="take" data-v="${k}" data-s="confirm"${k == G.co[i] ? " data-first" : ""}>${photo(k, k == G.co[i] ? "grin" : "calm")}<span class="m-file"><b>${esc(CO[k].n)}</b><i>${esc(CO[k].rank)}, “${esc(CO[k].t)}”${k == other ? ". Already on the other side" : ""}</i><span>${esc(CO[k].bio)}</span><span class="pas">${esc(CO[k].pd)}</span>${G.mode == "ai" && i + 1 != G.me ? `<span class="way">${esc(CO[k].way)}</span>` : ""}` +
               `<span class="pw">${CO[k].pw.map((w) => `<b>${esc(w.n)}</b> ${esc(w.d)}`).join("<br>")}</span></span></button>`,
           )
           .join("")}</div>`,
@@ -2293,10 +2294,10 @@ const Menu = (() => {
     );
   }
   const staff = () =>
-    `<p class="m-lead">Your commander collects command points: a little every round, more for every hit given and taken. The most you can keep is ${CPMAX}.</p><ul class="m-dossiers">${Object.keys(CO)
+    `<p class="m-lead">Your commander collects command points: a little every round, more for every hit given and taken. The most you can keep is ${CPMAX}. In a skirmish against the computer each of them also fights in a way of their own.</p><ul class="m-dossiers">${Object.keys(CO)
       .map(
         (k) =>
-          `<li data-find>${photo(k)}<div><h3>${esc(CO[k].n)}</h3><p class="dim">${esc(CO[k].rank)}, ${FACTION[CO[k].f].n}. “${esc(CO[k].t)}”</p><p>${esc(CO[k].bio)}</p><p><b>${esc(CO[k].pd)}</b></p>` +
+          `<li data-find>${photo(k)}<div><h3>${esc(CO[k].n)}</h3><p class="dim">${esc(CO[k].rank)}, ${FACTION[CO[k].f].n}. “${esc(CO[k].t)}”</p><p>${esc(CO[k].bio)}</p><p><b>${esc(CO[k].pd)}</b></p><p>As your opponent: ${esc(CO[k].way[0].toLowerCase() + CO[k].way.slice(1))}</p>` +
           `<ul class="m-powers">${CO[k].pw.map((w) => `<li><b>${esc(w.n)}</b><i class="num">${w.c}</i><span>${esc(w.d)} <span class="dim">Use it ${ROLE[w.role]}.</span></span></li>`).join("")}</ul></div></li>`,
       )
       .join("")}</ul>`;

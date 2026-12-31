@@ -219,6 +219,13 @@ wurden, `"rush"` stürmt auf Ziel bzw. HQ. `S.mis.goal[p]` nennt Felder, die die
 Einzige Ausnahme für `"hold"`: Käme das Wasser, weicht der Posten auf das nächste trockene Feld aus und hält dort.
 
 - **Gewichte** stehen in `BASE` und `LV` (je Stufe). Wer daran dreht, misst nach: `tests/balance.mjs`.
+- **Spielweise:** Die Stufe sagt, wie gut jemand spielt, der Kommandeur, wie. `STYLE` enthält je Kommandeur Faktoren auf die
+  Gewichte der Stufe und mit `like` Vorlieben beim Bauen; `bend` rechnet beides zusammen, auch für die Zugvarianten des Admirals.
+  Was der Spieler darüber wissen soll, steht als `way` in `CO` (Gefecht, Personalakte, Handbuch, gegnerische Akte im Spiel). In
+  Missionen gilt sie nicht: Dort ist jede Lage auf ihre KI abgestimmt, und das Drehbuch sagt, wer stürmt und wer hält. Auch der
+  Stab rät ohne sie (`plain`), und der Admiral rechnet bei seinem Gegner nicht damit. Ein neuer Kommandeur braucht einen Eintrag in
+  `CO`, einen in `STYLE`, ein Porträt und seinen Namen in `COS` (`tests/lib/league.mjs`); dann misst
+  `node tests/balance.mjs kommandeure charakter`, ob er mithält und ob man ihn erkennt.
 - **Eigenes HQ:** `dues` schätzt für jeden Gegner die Züge bis dorthin (`e.due`) und was es wert ist, ihn aufzuhalten
   (`e.rush`). Die Nächsten bleiben als Wache zurück, bis sie dem Anmarsch gewachsen sind (`u.home`).
 - **Übers Meer:** `u.cut` heißt, zu Fuß führt auch bei Ebbe kein Weg zum gegnerischen HQ. Solche Einheiten gehen ans Ufer,
@@ -236,8 +243,8 @@ Einzige Ausnahme für `"hold"`: Käme das Wasser, weicht der Posten auf das näc
   Runden vorher ankündigt (`guess`). Der Test dazu ändert genau das und verlangt denselben Plan.
 - **Admiral** spielt vier Pläne in Gedanken vier Runden weiter (`foresee`) und sechs, wenn dann eine Belagerung läuft.
 
-**Der Stab** (Taste T, `Game.advise`) ist dieselbe KI für den Menschen: `AI.plan(T, p, 3, { w, by, hurt })` auf dem Stand `T` aus
-`Plan.after(S, p, Befehle)` – alles schon Befohlene ist dort ausgeführt. `by`: Einheiten, die nichts mehr brauchen, `hurt`: schon
+**Der Stab** (Taste T, `Game.advise`) ist dieselbe KI für den Menschen: `AI.plan(T, p, 3, { w, plain, by, hurt })` auf dem Stand
+`T` aus `Plan.after(S, p, Befehle)` – alles schon Befohlene ist dort ausgeführt. `by`: Einheiten, die nichts mehr brauchen, `hurt`: schon
 verplanter Schaden je Gegner, `w`: abweichende Gewichte (`pow: 0`: keine Kommandeursbefehle, die gibt nur der Mensch; `slip`: Vor
 dem Wasser darf man auf die eigene Fabrik; `save`: Wem kein trockenes Feld bleibt, der steigt in einen Transporter daneben;
 `stay`: Eine Fabrik, die sonst nächste Runde fällt, bleibt besetzt). `S.open = p` heißt: p sieht in diesem gedachten Stand alles,

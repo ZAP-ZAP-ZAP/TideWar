@@ -22,7 +22,8 @@ export function board(id) {
   return { M: m.make(), opt: m.opt || {} };
 }
 
-/** Spieler aus einer Angabe: Zahl = KI-Stufe, Name = Skriptgegner, { lvl, w, file } = KI mit anderen Gewichten oder Datei. */
+/** Spieler aus einer Angabe: Zahl = KI-Stufe, Name = Skriptgegner, { lvl, w, plain, file } = KI mit anderen Gewichten, ohne die
+    Spielweise ihres Kommandeurs oder aus einer anderen Datei. */
 export function player(who) {
   const K = kern();
   if (typeof who == "string") return script(who);
@@ -32,16 +33,18 @@ export function player(who) {
     if (!bots.has(o.file)) bots.set(o.file, K.run(readFileSync(o.file, "utf8") + "\n;AI"));
     ai = bots.get(o.file);
   }
-  return (S, p) => ai.plan(S, p, o.lvl || 3, o.w ? { w: o.w } : undefined);
+  return (S, p) => ai.plan(S, p, o.lvl || 3, { w: o.w, plain: o.plain });
 }
 
 /**
  * Eine Partie. j: { map, seed, co: [a, b], who: [spieler, spieler], fog, wild, max: letzte Runde, opt, trial }
  * trial: misst den Nutzen jedes Kommandeursbefehls, indem die Runde auch ohne ihn gespielt wird.
  * over: 1 oder 2 = Sieger, 3 = unentschieden, 0 = bis zur letzten Runde offen.
+ * way: je Seite im Mittel über die Runden 3 bis 12: front = wie weit vorn ihre Truppen stehen (0 am eigenen HQ, 1 am
+ * gegnerischen), held = eigene Gebäude, dug = wie tief sie sich eingraben; orders = Kommandeursbefehle der ganzen Partie.
  */
 export function game(j) {
-  const { Sim, Rules, UN } = kern(),
+  const { Sim, Rules, UN, Hex } = kern(),
     { M, opt } = board(j.map),
     S = Sim.create(M, { ...opt, seed: j.seed, fog: j.fog, wild: j.wild, co: j.co || [null, null], ...(j.opt || {}) }),
     P = [null, player(j.who[0]), player(j.who[1])],
@@ -52,7 +55,9 @@ export function game(j) {
     power = {},
     trade = {},
     of = (k) => (trade[k] = trade[k] || { n: 0, deal: 0, loss: 0 }),
-    kind = new Map(S.U.map((u) => [u.id, u.k]));
+    kind = new Map(S.U.map((u) => [u.id, u.k])),
+    way = [0, 1, 2].map(() => ({ front: 0, held: 0, dug: 0, orders: 0, n: 0 })),
+    hq = [1, 2].map((p) => S.G.find((t) => t.t == "H" && t.o == p));
   let bad = 0,
     most = 0,
     fights = 0;
@@ -67,12 +72,22 @@ export function game(j) {
       bad += o[p].length - Sim.check(S, p, o[p]).length;
       const w = o[p].find((q) => q.t == "p");
       if (w) {
+        way[p].orders++;
         const x = (power[S.co[p] + w.i] = power[S.co[p] + w.i] || { n: 0, v: 0 });
         x.n++;
         if (j.trial) x.v += worth(S, p, o, P);
       }
     }
     most = Math.max(most, S.U.length);
+    if (S.rd >= 3 && S.rd <= 12 && hq[0] && hq[1])
+      for (const p of [1, 2]) {
+        const l = S.U.filter((u) => u.p == p && u.in == null && UN[u.k].armed && !UN[u.k].off),
+          d = (u, h) => Hex.dist(u, h);
+        way[p].front += l.reduce((s, u) => s + d(u, hq[p - 1]) / Math.max(1, d(u, hq[p - 1]) + d(u, hq[2 - p])), 0) / Math.max(1, l.length);
+        way[p].held += S.G.filter((t) => t.o == p).length;
+        way[p].dug += l.reduce((s, u) => s + u.dig, 0) / Math.max(1, l.length);
+        way[p].n++;
+      }
     for (const e of Sim.step(S, o)) {
       if (e.e == "spawn") {
         kind.set(e.u.id, e.u.k);
@@ -107,6 +122,7 @@ export function game(j) {
     bad,
     most,
     fights: fights / n,
+    way: way.slice(1).map((w) => ({ front: w.front / Math.max(1, w.n), held: w.held / Math.max(1, w.n), dug: w.dug / Math.max(1, w.n), orders: w.orders })),
   };
 }
 
